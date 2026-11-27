@@ -1,0 +1,540 @@
+/* ============================================================
+   MEDDONATE PUBLIC SITE SHARED STYLES (site-shared.css)
+   Shared navbar, footer, dark mode, tokens, cards, and modals
+   for index.html, about.html, and get-involved.html.
+   ============================================================ */
+:root {
+  --bg: #EFF2EA;
+  --surface: #FBFCF9;
+  --surface-2: #E7ECE2;
+  --ink: #1B231E;
+  --ink-soft: #566259;
+  --line: #D3DBCC;
+  --green-900: #16382F;
+  --green-700: #1F5C4E;
+  --green-600: #2A7663;
+  --green-100: #DCEAE3;
+  --gold-500: #E3A23F;
+  --gold-600: #C8862A;
+  --gold-100: #FBEBD2;
+  --red-600: #B3452F;
+  --red-100: #F5DFD6;
+  --blue-600: #2C6E91;
+  --blue-100: #E1EFF7;
+  --radius-card: 12px;
+  --radius-input: 8px;
+  --radius-pill: 999px;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Work Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+:root[data-theme="dark"],
+body.dark-mode {
+  --bg: #101B16;
+  --surface: #16241D;
+  --surface-2: #1D2F26;
+  --ink: #E9EEE8;
+  --ink-soft: #9BAA9F;
+  --line: #2A3B31;
+  --green-900: #0E251F;
+  --green-700: #2A7663;
+  --green-600: #4E9A82;
+  --green-100: #1E3730;
+  --gold-500: #E3A23F;
+  --gold-600: #F0B85C;
+  --gold-100: #3A2E17;
+  --red-600: #D97E64;
+  --red-100: #3A241D;
+  --blue-600: #5AA1C8;
+  --blue-100: #1A3140;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0 0 10px;
+  color: var(--ink-soft);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: inherit;
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--green-600);
+  outline-offset: 2px;
+}
+
+.site-container {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.site-main {
+  flex: 1;
+}
+
+/* ========================== STICKY NAVBAR ========================== */
+.site-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  background: rgba(251, 252, 249, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+
+body.dark-mode .site-navbar {
+  background: rgba(22, 36, 29, 0.92);
+}
+
+.site-nav-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 680;
+  font-size: 1.24rem;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.brand .mark {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, var(--green-700), var(--green-600));
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.site-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.site-nav-link {
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: background 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.site-nav-link:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.site-nav-link.active {
+  background: var(--green-100);
+  color: var(--green-700);
+  font-weight: 600;
+}
+
+body.dark-mode .site-nav-link.active {
+  color: #81c995;
+}
+
+.site-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-burger {
+  display: none;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.15rem;
+}
+
+.site-mobile-menu {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.site-mobile-menu.open {
+  display: flex;
+}
+
+/* ========================== BUTTONS & BADGES ========================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  padding: 10px 18px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--green-700);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--green-600);
+}
+
+.btn-gold {
+  background: var(--gold-500);
+  color: #16382F;
+}
+
+.btn-gold:hover {
+  background: var(--gold-600);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.btn-ghost:hover {
+  border-color: var(--green-600);
+  background: var(--surface-2);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.badge-green {
+  background: var(--green-100);
+  color: var(--green-700);
+}
+
+.badge-gold {
+  background: var(--gold-100);
+  color: var(--gold-600);
+}
+
+.badge-red {
+  background: var(--red-100);
+  color: var(--red-600);
+}
+
+body.dark-mode .badge-green {
+  color: #81c995;
+}
+
+/* ========================== SHARED SECTION UTILITIES ========================== */
+.pub-section {
+  padding: 44px 0;
+}
+
+.pub-section-alt {
+  background: var(--surface-2);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.pub-section-head {
+  text-align: center;
+  max-width: 620px;
+  margin: 0 auto 28px;
+}
+
+.pub-eyebrow {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--green-700);
+  background: var(--green-100);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  margin-bottom: 10px;
+}
+
+body.dark-mode .pub-eyebrow {
+  color: #81c995;
+}
+
+.pub-section-head h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  margin-bottom: 8px;
+}
+
+.pub-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 22px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pub-card:hover {
+  border-color: var(--green-600);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(31, 92, 78, 0.08);
+}
+
+/* CTA Banner shared across pages */
+.pub-cta-banner {
+  background: linear-gradient(135deg, var(--green-900), var(--green-700));
+  border-radius: 16px;
+  padding: 36px 32px;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.pub-cta-banner h2 {
+  color: #ffffff;
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  margin-bottom: 6px;
+}
+
+.pub-cta-banner p {
+  color: rgba(255, 255, 255, 0.8);
+  margin: 0;
+  max-width: 52ch;
+}
+
+.pub-cta-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ========================== SHARED FOOTER ========================== */
+.site-footer {
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 38px 20px 24px;
+  margin-top: auto;
+}
+
+.site-footer-grid {
+  max-width: 1120px;
+  margin: 0 auto 26px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
+  gap: 26px;
+}
+
+.site-footer h4 {
+  font-size: 0.92rem;
+  margin-bottom: 10px;
+}
+
+.site-footer ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+
+.site-footer ul a:hover {
+  color: var(--green-700);
+  text-decoration: underline;
+}
+
+body.dark-mode .site-footer ul a:hover {
+  color: #81c995;
+}
+
+.site-footer-bottom {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.79rem;
+  color: var(--ink-soft);
+}
+
+/* ========================== SHARED TOAST ========================== */
+#siteToast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 300;
+  background: var(--green-900);
+  color: #ffffff;
+  padding: 11px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 0.86rem;
+  font-weight: 500;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  max-width: min(340px, calc(100vw - 44px));
+}
+
+#siteToast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#siteToast.is-error {
+  background: var(--red-600);
+}
+
+/* ========================== FORM HELPERS ========================== */
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.81rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 5px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--green-600);
+  outline: none;
+}
+
+/* ========================== RESPONSIVE ========================== */
+@media (max-width: 860px) {
+  .site-nav-links {
+    display: none;
+  }
+  .site-burger {
+    display: inline-flex;
+  }
+  .site-footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .site-nav-inner {
+    padding: 10px 14px;
+  }
+  .site-nav-actions .btn-donate-nav {
+    display: none;
+  }
+  .site-footer-grid {
+    grid-template-columns: 1fr;
+  }
+  .pub-section {
+    padding: 30px 0;
+  }
+  .pub-cta-banner {
+    padding: 24px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
