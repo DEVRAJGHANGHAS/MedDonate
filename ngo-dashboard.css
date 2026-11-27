@@ -1988,6 +1988,139 @@ body.dark-mode .hm-filter-count {
   }
 }
 
+.hm-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.hm-insight-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--green-100);
+  color: var(--green-900);
+  border: 1px solid rgba(31, 92, 78, 0.22);
+  border-radius: var(--radius-card);
+  padding: 11px 16px;
+  margin-bottom: 16px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+body.dark-mode .hm-insight-banner {
+  background: rgba(31, 92, 78, 0.28);
+  color: #d6f5e3;
+  border-color: rgba(129, 201, 149, 0.28);
+}
+
+.hm-insight-icon {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.heatmap-main-grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.hm-ranking-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  display: flex;
+  flex-direction: column;
+}
+
+.hm-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.hm-panel-head h3 {
+  font-size: 1.02rem;
+}
+
+.hm-ranking-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.hm-ranking-table th,
+.hm-ranking-table td {
+  padding: 10px 10px;
+  font-size: 0.82rem;
+}
+
+.hm-rank-row {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.hm-rank-row:hover {
+  background: var(--green-100) !important;
+}
+
+body.dark-mode .hm-ranking-card {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+body.dark-mode .hm-rank-row:hover {
+  background: rgba(31, 92, 78, 0.35) !important;
+}
+
+.hm-score-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 96px;
+}
+
+.hm-score-num {
+  font-weight: 700;
+  font-size: 0.78rem;
+  width: 24px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.hm-score-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.hm-score-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+@media (max-width: 960px) {
+  .heatmap-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .hm-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .heatmap-card {
   background: var(--surface);
   border: 1px solid var(--line);

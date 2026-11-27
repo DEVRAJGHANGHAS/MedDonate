@@ -322,19 +322,76 @@
       <div class="hm-filter-count" id="hmShowingCount">Showing 0 requests</div>
     </div>
 
-    <div class="heatmap-card">
-      <div class="heatmap-map-wrapper">
-        <div id="demandMap" class="heatmap-map-box" aria-label="Medicine demand interactive map"></div>
-        <div class="heatmap-empty-overlay" id="heatmapEmptyOverlay" style="display:none;">
-          No requests match these filters
+    <!-- Summary Cards -->
+    <div class="hm-summary-grid">
+      <div class="batch-summary-card">
+        <div class="b-icon">📋</div>
+        <div>
+          <div class="b-val" id="hmStatTotal">0</div>
+          <div class="b-lbl">Total Requests</div>
         </div>
-        <div class="heatmap-legend" id="heatmapLegend">
-          <span class="legend-title">Demand Intensity</span>
-          <div class="legend-bar"></div>
-          <div class="legend-labels">
-            <span>Low demand</span>
-            <span>High demand</span>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">🔥</div>
+        <div>
+          <div class="b-val" id="hmStatHottest" style="font-size:1.25rem;">—</div>
+          <div class="b-lbl">Hottest Area</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">🚨</div>
+        <div>
+          <div class="b-val text-red" id="hmStatCritical">0</div>
+          <div class="b-lbl">Critical Requests</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plain-English Insight Banner -->
+    <div class="hm-insight-banner" id="hmInsightBanner">
+      <span class="hm-insight-icon">💡</span>
+      <span id="hmInsightText">Analyzing regional medicine demand…</span>
+    </div>
+
+    <!-- Map + Top 5 Ranking Grid -->
+    <div class="heatmap-main-grid">
+      <div class="heatmap-card">
+        <div class="heatmap-map-wrapper">
+          <div id="demandMap" class="heatmap-map-box" aria-label="Medicine demand interactive map"></div>
+          <div class="heatmap-empty-overlay" id="heatmapEmptyOverlay" style="display:none;">
+            No requests match these filters
           </div>
+          <div class="heatmap-legend" id="heatmapLegend">
+            <span class="legend-title">Demand Intensity</span>
+            <div class="legend-bar"></div>
+            <div class="legend-labels">
+              <span>Low demand</span>
+              <span>High demand</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hm-ranking-card">
+        <div class="hm-panel-head">
+          <h3>Top 5 Demand Areas</h3>
+          <span style="font-size:0.75rem; color:var(--ink-soft);">Click a row to focus map</span>
+        </div>
+        <div class="hm-ranking-table-wrap">
+          <table class="batch-table hm-ranking-table" id="hmTopAreasTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Area</th>
+                <th>Reqs</th>
+                <th>Crit</th>
+                <th>Demand Score</th>
+              </tr>
+            </thead>
+            <tbody id="hmTopAreasBody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -2977,6 +3034,119 @@
     renderHeatmapScene();
   }
 
+  // Aggregates requests by area, computes raw demand weights, and normalizes scores 0-100
+  function rankAreas(requests) {
+    var byArea = {};
+    HEATMAP_CONFIG.AREAS.forEach(function (a) {
+      byArea[a.name] = {
+        area: a.name,
+        lat: a.lat,
+        lng: a.lng,
+        count: 0,
+        criticalCount: 0,
+        rawScore: 0,
+        score: 0,
+        catCounts: {},
+        medCounts: {}
+      };
+    });
+
+    requests.forEach(function (r) {
+      var bucket = byArea[r.area];
+      if (!bucket) return;
+      bucket.count += 1;
+      if (r.urgency === 'Critical') bucket.criticalCount += 1;
+      bucket.rawScore += getRequestWeight(r);
+      bucket.catCounts[r.category] = (bucket.catCounts[r.category] || 0) + 1;
+      bucket.medCounts[r.medicine] = (bucket.medCounts[r.medicine] || 0) + 1;
+    });
+
+    var list = Object.keys(byArea).map(function (k) {
+      var item = byArea[k];
+      var topCat = '';
+      var topCatN = 0;
+      Object.keys(item.catCounts).forEach(function (c) {
+        if (item.catCounts[c] > topCatN) { topCatN = item.catCounts[c]; topCat = c; }
+      });
+      var topMed = '';
+      var topMedN = 0;
+      Object.keys(item.medCounts).forEach(function (m) {
+        if (item.medCounts[m] > topMedN) { topMedN = item.medCounts[m]; topMed = m; }
+      });
+      item.topCategory = topCat || 'General';
+      item.topMedicine = topMed || 'N/A';
+      return item;
+    });
+
+    list.sort(function (a, b) {
+      if (b.rawScore !== a.rawScore) return b.rawScore - a.rawScore;
+      return b.count - a.count;
+    });
+
+    var maxScore = list.length > 0 ? list[0].rawScore : 0;
+    list.forEach(function (item) {
+      item.score = maxScore > 0 ? Math.round((item.rawScore / maxScore) * 100) : 0;
+    });
+
+    return list;
+  }
+
+  function renderHeatmapSummary(filtered, ranked) {
+    var elTotal   = document.getElementById('hmStatTotal');
+    var elHottest = document.getElementById('hmStatHottest');
+    var elCrit    = document.getElementById('hmStatCritical');
+    var elInsight = document.getElementById('hmInsightText');
+
+    var totalCount = filtered.length;
+    var critTotal = filtered.filter(function (r) { return r.urgency === 'Critical'; }).length;
+    var topArea = ranked && ranked.length > 0 && ranked[0].count > 0 ? ranked[0] : null;
+
+    if (elTotal) elTotal.textContent = formatIndian(totalCount);
+    if (elCrit)  elCrit.textContent  = formatIndian(critTotal);
+    if (elHottest) elHottest.textContent = topArea ? topArea.area : '—';
+
+    if (elInsight) {
+      if (!topArea || totalCount === 0) {
+        elInsight.textContent = 'No requests match the current filters. Try widening the time range or resetting filters.';
+      } else {
+        var activeAreas = ranked.filter(function (a) { return a.count > 0; }).length || 1;
+        var avgReqs = totalCount / activeAreas;
+        var ratio = avgReqs > 0 ? (topArea.count / avgReqs).toFixed(1) : '1.0';
+        var critPct = Math.round((topArea.criticalCount / topArea.count) * 100);
+        elInsight.textContent =
+          'Demand in ' + topArea.area + ' is ' + ratio + 'x the average. ' +
+          critPct + '% of its requests are critical, mostly ' + topArea.topCategory + ' medicines.';
+      }
+    }
+  }
+
+  function renderTopAreasTable(ranked) {
+    var tbody = document.getElementById('hmTopAreasBody');
+    if (!tbody) return;
+
+    var top5 = ranked.filter(function (a) { return a.count > 0; }).slice(0, 5);
+    if (!top5.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--ink-soft);">No matching area data</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = top5.map(function (a, idx) {
+      var barColor = a.score >= 80 ? '#B3452F' : (a.score >= 50 ? '#E3A23F' : '#1F5C4E');
+      return '<tr class="hm-rank-row" data-area="' + esc(a.area) + '" title="Click to fly to ' + esc(a.area) + '">' +
+        '<td><strong>#' + (idx + 1) + '</strong></td>' +
+        '<td><strong>' + esc(a.area) + '</strong></td>' +
+        '<td>' + a.count + '</td>' +
+        '<td><span class="text-red" style="font-weight:600;">' + a.criticalCount + '</span></td>' +
+        '<td>' +
+          '<div class="hm-score-cell">' +
+            '<span class="hm-score-num">' + a.score + '</span>' +
+            '<div class="hm-score-track"><div class="hm-score-fill" style="width:' + a.score + '%; background:' + barColor + ';"></div></div>' +
+          '</div>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
   function renderHeatmapScene() {
     if (!demandMap) return;
     var filtered = getFilteredRequests();
@@ -2999,6 +3169,11 @@
 
     // Update clickable area circle markers
     renderAreaMarkers(filtered);
+
+    // Rank areas and update summary, insight & Top 5 table
+    var ranked = rankAreas(filtered);
+    renderHeatmapSummary(filtered, ranked);
+    renderTopAreasTable(ranked);
   }
 
   function renderAreaMarkers(filtered) {
@@ -3140,6 +3315,26 @@
         if (urgSel) urgSel.value = 'all';
         renderHeatmapScene();
         if (typeof toast === 'function') toast('Heatmap filters reset', 'success');
+      });
+    }
+
+    // Click row in Top 5 table to fly map to area and open popup
+    var topBody = document.getElementById('hmTopAreasBody');
+    if (topBody) {
+      topBody.addEventListener('click', function (e) {
+        var row = e.target.closest('.hm-rank-row');
+        if (!row || !demandMap) return;
+        var areaName = row.getAttribute('data-area');
+        var areaObj = HEATMAP_CONFIG.AREAS.find(function (a) { return a.name === areaName; });
+        if (!areaObj) return;
+
+        demandMap.flyTo([areaObj.lat, areaObj.lng], 13, { duration: 0.7 });
+        var marker = areaMarkersByName[areaName];
+        if (marker) {
+          setTimeout(function () {
+            marker.openPopup();
+          }, 450);
+        }
       });
     }
 
