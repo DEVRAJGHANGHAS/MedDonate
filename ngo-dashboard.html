@@ -9,7 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,680&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ngo-dashboard.css">
   <link rel="stylesheet" href="animations.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
 </head>
 <body>
 <div id="shell">
@@ -40,8 +44,37 @@
     </div>
   </header>
 
+  <!-- ===== DASHBOARD TAB BAR ===== -->
+  <nav class="dash-tab-bar" id="dashTabBar" role="tablist" aria-label="Dashboard sections">
+    <button type="button" class="dash-tab active" role="tab" id="tabBtnOverview" data-tab="overview" aria-controls="tabPanelOverview" aria-selected="true">
+      <span class="tab-ico" aria-hidden="true">📊</span>
+      <span>Overview</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnMedicines" data-tab="medicines" aria-controls="tabPanelMedicines" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">💊</span>
+      <span>Medicines</span>
+      <span class="tab-badge" id="tabBadgeMedicines" style="display:none;">0</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnBatches" data-tab="batches" aria-controls="tabPanelBatches" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">📦</span>
+      <span>Batches</span>
+      <span class="tab-badge tab-badge-warn" id="tabBadgeBatches" style="display:none;">0</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnImpact" data-tab="impact" aria-controls="tabPanelImpact" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">🗺️</span>
+      <span>Impact</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnJourney" data-tab="journey" aria-controls="tabPanelJourney" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">🌱</span>
+      <span>Our Journey</span>
+    </button>
+  </nav>
+
+  <!-- ===== TAB PANELS CONTAINER ===== -->
+  <main class="tab-panels" id="dashTabPanels">
+    <section role="tabpanel" class="tab-panel active" id="tabPanelOverview" aria-labelledby="tabBtnOverview">
   <!-- ===== HERO ===== -->
-  <section class="hero-banner" id="heroBanner">
+  <section class="hero-banner hero-collapsed" id="heroBanner">
     <div>
       <h1 id="heroTitle">Welcome, Healthcare Partner!</h1>
       <p id="heroSubtitle">Review nearby donor medicine listings, accept what your facility needs, and coordinate pickups directly with donors.</p>
@@ -58,7 +91,10 @@
       </div>
     </div>
     <div class="hero-actions">
-      <button class="btn btn-gold" id="simulateDemoBtn" title="Add simulated donor listings for testing">
+      <button type="button" class="btn btn-ghost btn-sm hero-toggle-btn" id="heroToggleBtn" aria-expanded="false">
+        Show banner
+      </button>
+      <button class="btn btn-gold btn-sm" id="simulateDemoBtn" title="Add simulated donor listings for testing">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
         Simulate Incoming Listings
       </button>
@@ -69,22 +105,22 @@
   <section class="overview-stats">
     <div class="o-stat-card">
       <div class="icon">📦</div>
-      <div class="o-val">1,245</div>
+      <div class="o-val" id="oStat0" data-target="1245" data-suffix="">0</div>
       <div class="o-lbl">Total Donations</div>
     </div>
     <div class="o-stat-card">
       <div class="icon">🧑‍🤝‍🧑</div>
-      <div class="o-val">84</div>
+      <div class="o-val" id="oStat1" data-target="84" data-suffix="">0</div>
       <div class="o-lbl">Volunteers</div>
     </div>
     <div class="o-stat-card">
       <div class="icon">💖</div>
-      <div class="o-val">4,500+</div>
+      <div class="o-val" id="oStat2" data-target="4500" data-suffix="+">0</div>
       <div class="o-lbl">Beneficiaries Helped</div>
     </div>
     <div class="o-stat-card">
       <div class="icon">🚀</div>
-      <div class="o-val">12</div>
+      <div class="o-val" id="oStat3" data-target="12" data-suffix="">0</div>
       <div class="o-lbl">Active Projects</div>
     </div>
   </section>
@@ -119,6 +155,9 @@
     </section>
   </div>
 
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelMedicines" aria-labelledby="tabBtnMedicines" hidden>
   <!-- ===== SERVICE RANGE BAR ===== -->
   <div class="range-bar">
     <div class="range-label">
@@ -185,6 +224,303 @@
   <div class="listings-grid" id="listingsContainer">
     <!-- Rendered dynamically -->
   </div>
+
+  <!-- ===== MY REQUESTS ===== -->
+  <section class="my-requests-section" id="myRequestsSection" style="display:none;">
+    <div class="section-header" style="margin-top:32px;">
+      <h2>My Medicine Requests</h2>
+    </div>
+    <div class="my-requests-wrap">
+      <table class="my-requests-table" id="myRequestsTable">
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Qty</th>
+            <th>Date</th>
+            <th>Requester</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="myRequestsBody">
+          <!-- Rendered by JS -->
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelBatches" aria-labelledby="tabBtnBatches" hidden>
+  <!-- ===== BATCH TRACKING ===== -->
+  <section class="batch-tracking-section" id="batchTrackingSection">
+    <div class="section-header" style="margin-top: 36px; margin-bottom: 16px;">
+      <div>
+        <h2>Batch Tracking</h2>
+        <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Manage medicine batches, generate verifiable QR stickers, and track distribution status.</p>
+      </div>
+      <button class="btn btn-primary" id="openRegisterBatchBtn">
+        + Register Batch
+      </button>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="batch-summary-grid">
+      <div class="batch-summary-card">
+        <div class="b-icon">📦</div>
+        <div>
+          <div class="b-val" id="bStatTotal">0</div>
+          <div class="b-lbl">Total Batches</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">⚠️</div>
+        <div>
+          <div class="b-val text-red" id="bStatExpiring">0</div>
+          <div class="b-lbl">Expiring Soon (&le;30d)</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">🚚</div>
+        <div>
+          <div class="b-val text-green" id="bStatDelivered">0</div>
+          <div class="b-lbl">Delivered</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="batch-toolbar">
+      <div class="batch-search-wrap">
+        <input type="text" id="batchSearchInput" placeholder="Search by batch ID or medicine..." autocomplete="off">
+      </div>
+      <div class="batch-filter-wrap">
+        <label for="batchStatusFilter" style="font-size:0.82rem; font-weight:600; color:var(--ink-soft);">Status:</label>
+        <select id="batchStatusFilter" class="batch-select">
+          <option value="all">All Statuses</option>
+          <option value="Received">Received</option>
+          <option value="In Stock">In Stock</option>
+          <option value="Dispatched">Dispatched</option>
+          <option value="Delivered">Delivered</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Batches Table -->
+    <div class="batch-table-wrap">
+      <table class="batch-table" id="batchTable">
+        <thead>
+          <tr>
+            <th style="width:50px;">QR</th>
+            <th>Batch ID</th>
+            <th>Medicine</th>
+            <th>Qty</th>
+            <th>Donor</th>
+            <th>Expiry</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="batchTableBody">
+          <!-- Rendered dynamically -->
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelImpact" aria-labelledby="tabBtnImpact" hidden>
+  <!-- ===== DEMAND HEATMAP & CAMP LOCATION ADVISOR ===== -->
+  <section class="heatmap-section" id="demandHeatmapSection">
+    <div class="section-header" style="margin-top: 36px; margin-bottom: 16px;">
+      <div>
+        <h2>Demand Heatmap</h2>
+        <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Visualize regional medicine request density, identify coverage gaps, and find optimal locations for mobile medical camps.</p>
+      </div>
+      <div class="hm-export-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="hmDownloadCsvBtn">📄 Download data (CSV)</button>
+        <button type="button" class="btn btn-primary btn-sm" id="hmDownloadReportBtn">🖨️ Download report</button>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="heatmap-filter-bar">
+      <div class="hm-filter-controls">
+        <div class="hm-filter-group">
+          <label for="hmTimeFilter">Time Range</label>
+          <select id="hmTimeFilter" class="batch-select">
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90" selected>Last 90 days</option>
+            <option value="all">All</option>
+          </select>
+        </div>
+        <div class="hm-filter-group">
+          <label for="hmCategoryFilter">Category</label>
+          <select id="hmCategoryFilter" class="batch-select">
+            <option value="all">All Categories</option>
+            <option value="Pain Relief">Pain Relief</option>
+            <option value="Antibiotics">Antibiotics</option>
+            <option value="Vitamins">Vitamins</option>
+            <option value="Chronic Care">Chronic Care</option>
+            <option value="First Aid">First Aid</option>
+          </select>
+        </div>
+        <div class="hm-filter-group">
+          <label for="hmUrgencyFilter">Min Urgency</label>
+          <select id="hmUrgencyFilter" class="batch-select">
+            <option value="all">All</option>
+            <option value="Medium">Medium and above</option>
+            <option value="High">High and above</option>
+            <option value="Critical">Critical only</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="hmResetFiltersBtn">Reset filters</button>
+        <label class="hm-toggle-label" for="hmToggleCamps">
+          <input type="checkbox" id="hmToggleCamps" checked>
+          <span>Show camp coverage</span>
+        </label>
+      </div>
+      <div class="hm-filter-count" id="hmShowingCount">Showing 0 requests</div>
+    </div>
+
+    <!-- Summary & Coverage Cards -->
+    <div class="hm-summary-grid">
+      <div class="batch-summary-card">
+        <div class="b-icon">📋</div>
+        <div>
+          <div class="b-val" id="hmStatTotal">0</div>
+          <div class="b-lbl">Total Requests</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">🔥</div>
+        <div>
+          <div class="b-val" id="hmStatHottest" style="font-size:1.25rem;">—</div>
+          <div class="b-lbl">Hottest Area</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">🚨</div>
+        <div>
+          <div class="b-val text-red" id="hmStatCritical">0</div>
+          <div class="b-lbl">Critical Requests</div>
+        </div>
+      </div>
+      <div class="batch-summary-card" id="hmCoverageCard">
+        <div class="b-icon">⛺</div>
+        <div>
+          <div class="b-val" id="hmCoverageDisplay" style="font-size:0.98rem; line-height:1.3;">Demand covered: 0% | Uncovered: 100%</div>
+          <div class="b-lbl" id="hmCoverageSub">0 of 0 requests inside 3 km camp radius</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plain-English Insight Banner -->
+    <div class="hm-insight-banner" id="hmInsightBanner">
+      <span class="hm-insight-icon">💡</span>
+      <span id="hmInsightText">Analyzing regional medicine demand…</span>
+    </div>
+
+    <!-- Map + Top 5 Ranking Grid -->
+    <div class="heatmap-main-grid">
+      <div class="heatmap-card">
+        <div class="heatmap-map-wrapper">
+          <div id="demandMap" class="heatmap-map-box" aria-label="Medicine demand interactive map"></div>
+          <div class="heatmap-empty-overlay" id="heatmapEmptyOverlay" style="display:none;">
+            No requests match these filters
+          </div>
+          <div class="heatmap-legend" id="heatmapLegend">
+            <span class="legend-title">Demand Intensity</span>
+            <div class="legend-bar"></div>
+            <div class="legend-labels">
+              <span>Low demand</span>
+              <span>High demand</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hm-ranking-card">
+        <div class="hm-panel-head">
+          <h3>Top 5 Demand Areas</h3>
+          <span style="font-size:0.75rem; color:var(--ink-soft);">Click a row to focus map</span>
+        </div>
+        <div class="hm-ranking-table-wrap">
+          <table class="batch-table hm-ranking-table" id="hmTopAreasTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Area</th>
+                <th>Reqs</th>
+                <th>Crit</th>
+                <th>Demand Score</th>
+              </tr>
+            </thead>
+            <tbody id="hmTopAreasBody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Next Camp Location Advisor -->
+    <div class="hm-advisor-panel" id="hmAdvisorPanel">
+      <div class="hm-advisor-head">
+        <div>
+          <h3>Next Camp Advisor</h3>
+          <p style="font-size:0.82rem; color:var(--ink-soft); margin:2px 0 0;">Find the highest-impact site for a new 3 km mobile camp, or test your own coordinates on the map.</p>
+        </div>
+        <div class="hm-advisor-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="hmSuggestCampBtn">🎯 Suggest next camp location</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="hmTestSpotBtn">📍 Test your own spot</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="hmClearAdvisorBtn" style="display:none;">Clear</button>
+        </div>
+      </div>
+
+      <div id="hmTestSpotHint" class="hm-test-hint" style="display:none;">
+        Click anywhere on the map above to drop a draggable test camp marker and see live coverage gains.
+      </div>
+
+      <div id="hmAdvisorResult" class="hm-advisor-result" style="display:none;">
+        <!-- Populated dynamically by recommendCamp() or evaluateCustomSpot() -->
+      </div>
+
+      <details class="hm-algo-note">
+        <summary>How the score works</summary>
+        <div class="hm-algo-body">
+          Each candidate locality is evaluated in a <strong>3 km radius</strong> against filtered demand that is <em>not already covered</em> by any existing camp (measured using the Haversine great-circle distance formula):
+          <ul>
+            <li><strong>Uncovered Demand Value:</strong> Each uncovered request within 3 km contributes its urgency weight (<em>Low = 0.25, Medium = 0.5, High = 0.8, Critical = 1.0</em>).</li>
+            <li><strong>Overlap Penalty:</strong> If the candidate sits closer than 6 km (twice the camp radius) to an existing camp, a proportional overlap penalty is subtracted so new camps avoid duplicating existing coverage.</li>
+            <li><strong>Final Score:</strong> <code>Uncovered Urgency Score &minus; Overlap Penalty</code>. The locality with the highest score is ranked #1 (best site), and #2 is marked as the runner-up.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelJourney" aria-labelledby="tabBtnJourney" hidden>
+  <!-- ===== OUR JOURNEY (MILESTONE TIMELINE) ===== -->
+  <section class="timeline-section" id="journeySection">
+    <div class="section-header" style="margin: 32px 0 20px;">
+      <h2 style="font-size:1.1rem;">Our Journey</h2>
+    </div>
+    <div class="timeline" id="timelineContainer">
+      <!-- Milestones rendered dynamically via JavaScript -->
+    </div>
+  </section>
+
+    </section>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="dash-footer">
+    <p>&copy; 2026 MedDonate &middot; Connecting Generosity with Healthcare</p>
+  </footer>
 
 </div><!-- /shell -->
 
@@ -284,13 +620,182 @@
   </div>
 </div>
 
+<!-- ===== REQUEST MEDICINE MODAL ===== -->
+<div class="modal-overlay" id="requestModal">
+  <div class="modal-content">
+    <div class="modal-head">
+      <div>
+        <h3>Request Medicine</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;" id="requestModalSubtitle">Fill in your details to request this medicine.</p>
+      </div>
+      <button class="close-btn" id="closeRequestModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="reqName">Requester Name *</label>
+        <input type="text" id="reqName" placeholder="e.g. Dr. Sunita Sharma" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="reqPhone">Phone Number * <span style="font-weight:400;">(10 digits)</span></label>
+        <input type="tel" id="reqPhone" placeholder="e.g. 9811234567" maxlength="10" autocomplete="tel">
+      </div>
+      <div class="form-group">
+        <label for="reqQty">Quantity Requested *</label>
+        <input type="number" id="reqQty" placeholder="e.g. 5" min="1">
+        <p class="hint" id="reqQtyHint"></p>
+      </div>
+      <div class="form-group">
+        <label for="reqArea">Area / Locality *</label>
+        <select id="reqArea"></select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="cancelRequestBtn">Cancel</button>
+      <button class="btn btn-primary" id="confirmRequestBtn">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== REGISTER BATCH MODAL ===== -->
+<div class="modal-overlay" id="registerBatchModal">
+  <div class="modal-content">
+    <div class="modal-head">
+      <div>
+        <h3>Register Medicine Batch</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;">Create a new tracked inventory batch with auto-generated ID and QR code.</p>
+      </div>
+      <button class="close-btn" id="closeRegisterBatchModal">&times;</button>
+    </div>
+    <form id="registerBatchForm">
+      <div class="modal-body">
+        <div id="batchFormAlert" style="display:none; padding:8px 12px; border-radius:var(--radius-input); background:var(--red-100); color:var(--red-600); font-size:0.82rem; margin-bottom:12px;"></div>
+        <div class="form-group">
+          <label for="rbMedicine">Medicine Name *</label>
+          <input type="text" id="rbMedicine" placeholder="e.g. Amoxicillin 500mg" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="rbQuantity">Quantity (strips/boxes) *</label>
+          <input type="number" id="rbQuantity" placeholder="e.g. 50" min="1" required>
+        </div>
+        <div class="form-group">
+          <label for="rbDonor">Donor Name *</label>
+          <input type="text" id="rbDonor" placeholder="e.g. Apollo Pharmacy CSR / Dr. Sharma" required autocomplete="off">
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label for="rbDateReceived">Date Received *</label>
+            <input type="date" id="rbDateReceived" required>
+          </div>
+          <div class="form-group">
+            <label for="rbExpiry">Expiry Date *</label>
+            <input type="date" id="rbExpiry" required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelRegisterBatchBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submitRegisterBatchBtn">Create Batch &amp; QR</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== VIEW QR & PRINT LABEL MODAL ===== -->
+<div class="modal-overlay" id="qrViewModal">
+  <div class="modal-content" style="max-width:440px;">
+    <div class="modal-head">
+      <div>
+        <h3 id="qrModalTitle">Batch QR Code</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;" id="qrModalSubtitle">B-1001 • Medicine Name</p>
+      </div>
+      <button class="close-btn" id="closeQrModalBtn">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div id="qrLargeDisplay" class="qr-large-wrap" style="margin:10px auto 16px; width:200px; height:200px; display:flex; align-items:center; justify-content:center; background:#fff; padding:12px; border-radius:12px; border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,0.06);">
+        <!-- QR Code rendered dynamically -->
+      </div>
+      <div id="qrModalDetails" style="font-size:0.85rem; margin-bottom:14px; text-align:left; background:var(--surface-2); padding:10px 14px; border-radius:var(--radius-input); border:1px solid var(--line);">
+        <!-- Filled by JS -->
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label style="font-size:0.75rem; color:var(--ink-soft); text-align:left;">Direct Scan URL</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="qrModalUrlInput" readonly style="font-size:0.75rem; padding:6px 8px; background:var(--surface); cursor:text;">
+          <button type="button" class="btn btn-ghost btn-sm" id="qrModalCopyBtn" title="Copy tracking link">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <button type="button" class="btn btn-ghost" id="qrModalPrintBtn">🖨️ Print</button>
+      <button type="button" class="btn btn-primary" id="qrModalDownloadBtn">💾 Download Label</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PRINT CONTAINERS ===== -->
+<div id="batchPrintArea" class="batch-print-area" style="display:none;"></div>
+<div id="heatmapPrintReport" class="heatmap-print-report" style="display:none;"></div>
+
+<!-- ===== BATCH SCAN RESULT VIEW (Activated by #batch= URL hash) ===== -->
+<div id="batchScanView" class="batch-scan-view" style="display:none;">
+  <div class="scan-container">
+    <div class="scan-nav">
+      <div class="brand">
+        <span class="mark">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M7 17L17 7M9.5 4.5L4.5 9.5C2.7 11.3 2.7 14.2 4.5 16C6.3 17.8 9.2 17.8 11 16L16 11C17.8 9.2 17.8 6.3 16 4.5C14.2 2.7 11.3 2.7 9.5 4.5Z" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        MedDonate
+      </div>
+      <button class="btn btn-ghost btn-sm" id="scanBackBtn">
+        &larr; Back to Dashboard
+      </button>
+    </div>
+
+    <div class="scan-card" id="scanCardContent">
+      <!-- Populated dynamically: Batch details + vertical timeline or Error -->
+    </div>
+  </div>
+</div>
+
 <!-- ===== TOAST ===== -->
-<div id="toast"></div>
+<!-- Supports types: success (green) and error (red). Slides in from bottom-right. -->
+<div id="toastContainer" aria-live="polite"></div>
 
 
 <script>
 (function(){
   'use strict';
+
+  /* ============================================================
+     HEATMAP & CITY CONFIGURATION (Edit city/areas/camps here)
+     ============================================================ */
+  var HEATMAP_CONFIG = {
+    CITY_NAME: 'Delhi NCR',
+    CITY_CENTER: [28.6139, 77.2090], // [lat, lng]
+    DEFAULT_ZOOM: 11,
+    AREAS: [
+      { name: 'Connaught Place', lat: 28.6315, lng: 77.2167 },
+      { name: 'Rohini',          lat: 28.7325, lng: 77.1190 },
+      { name: 'Dwarka',          lat: 28.5921, lng: 77.0460 },
+      { name: 'Lajpat Nagar',    lat: 28.5677, lng: 77.2433 },
+      { name: 'Shahdara',        lat: 28.6731, lng: 77.2896 },
+      { name: 'Karol Bagh',      lat: 28.6514, lng: 77.1907 },
+      { name: 'Saket',           lat: 28.5245, lng: 77.2066 },
+      { name: 'Janakpuri',       lat: 28.6219, lng: 77.0878 },
+      { name: 'Pitampura',       lat: 28.7033, lng: 77.1323 },
+      { name: 'Mayur Vihar',     lat: 28.6047, lng: 77.2950 },
+      { name: 'Okhla',           lat: 28.5355, lng: 77.2732 },
+      { name: 'Najafgarh',       lat: 28.6092, lng: 76.9798 }
+    ],
+    DEFAULT_CAMP_RADIUS_KM: 3,
+    EXISTING_CAMPS: [
+      { name: 'Central Relief Camp (CP)',      lat: 28.6315, lng: 77.2167, radiusKm: 3 },
+      { name: 'South Delhi Camp (Lajpat Ngr)', lat: 28.5677, lng: 77.2433, radiusKm: 3 },
+      { name: 'West Delhi Camp (Janakpuri)',   lat: 28.6219, lng: 77.0878, radiusKm: 3 }
+    ]
+  };
 
   /* ============================================================
      DATA & STATE
@@ -303,6 +808,43 @@
   var rejectTargetId = null;
   var selectedRejectReason = '';
   var callTimer = null;
+
+  /* Medicine inventory: keyed by listing id. Stock + expiry used for badges/requests. */
+  var MEDICINE_STOCK = {
+    d1:    { qty: 14,  expiry: futureDateStr(4)  },
+    d2:    { qty: 30,  expiry: futureDateStr(10) },
+    d3:    { qty: 20,  expiry: futureDateStr(8)  },
+    d4:    { qty: 5,   expiry: futureDateStr(1.5)},
+    d5:    { qty: 0,   expiry: futureDateStr(14) },
+    d6:    { qty: 28,  expiry: futureDateStr(22) },
+    live1: { qty: 6,   expiry: futureDateStr(6)  },
+    live2: { qty: 10,  expiry: futureDateStr(18) },
+    live3: { qty: 4,   expiry: futureDateStr(20) }
+  };
+
+  /* Request modal state */
+  var requestTargetId = null;
+
+  /* Persisted medicine requests */
+  var medicineRequests = [];
+  try {
+    var rr = localStorage.getItem('meddonate_requests');
+    if (rr) medicineRequests = JSON.parse(rr);
+  } catch(e) {}
+
+  /* Persist stock overrides (so stock reductions survive refresh) */
+  try {
+    var sr = localStorage.getItem('meddonate_stock');
+    if (sr) Object.assign(MEDICINE_STOCK, JSON.parse(sr));
+  } catch(e) {}
+
+  function saveRequests() {
+    try { localStorage.setItem('meddonate_requests', JSON.stringify(medicineRequests)); } catch(e) {}
+  }
+  function saveStock() {
+    try { localStorage.setItem('meddonate_stock', JSON.stringify(MEDICINE_STOCK)); } catch(e) {}
+  }
+
   var liveInterval = null;
   var lastLiveCheck = Date.now();
 
@@ -408,13 +950,21 @@
   /* ============================================================
      UTILITY
      ============================================================ */
-  function toast(msg) {
-    var t = document.getElementById('toast');
-    if (!t) return;
+
+  /* Toast — bottom-right, supports type: 'success' | 'error' (default 'success') */
+  function toast(msg, type) {
+    var container = document.getElementById('toastContainer');
+    if (!container) return;
+    var t = document.createElement('div');
+    t.className = 'toast-item toast-' + (type === 'error' ? 'error' : 'success');
     t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(t._h);
-    t._h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+    container.appendChild(t);
+    // Trigger slide-in after paint
+    requestAnimationFrame(function(){ t.classList.add('toast-show'); });
+    setTimeout(function(){
+      t.classList.remove('toast-show');
+      setTimeout(function(){ if (t.parentNode) t.parentNode.removeChild(t); }, 350);
+    }, 3000);
   }
 
   function esc(s) {
@@ -422,6 +972,7 @@
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
   }
+  var escapeHtml = esc;
 
   function expiryDaysLeft(dateStr) {
     if (!dateStr) return 999;
@@ -436,6 +987,44 @@
     var d = new Date(dateStr);
     return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
+
+  /* Format number in Indian style: 1245 → "1,245", 125000 → "1,25,000" */
+  function formatIndian(n) {
+    var s = String(Math.round(n));
+    if (s.length <= 3) return s;
+    var last3 = s.slice(-3);
+    var rest = s.slice(0, -3);
+    // Group remaining digits in pairs from right
+    rest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    return rest + ',' + last3;
+  }
+
+  /* Get current stock entry for a listing id (falls back to a safe default) */
+  function getStock(id) {
+    return MEDICINE_STOCK[id] || { qty: 0, expiry: '' };
+  }
+
+  /* Build stock badge HTML — reuses existing .badge classes */
+  function stockBadgeHTML(qty) {
+    if (qty === 0) return '<span class="badge badge-rejected">Out of Stock</span>';
+    if (qty < 20)  return '<span class="badge badge-pending">Low Stock (' + qty + ')</span>';
+    return '<span class="badge badge-accepted">In Stock (' + qty + ')</span>';
+  }
+
+  /* Build expiry badge HTML */
+  function expiryBadgeHTML(expiry) {
+    var days = expiryDaysLeft(expiry);
+    if (days < 0) return '<span class="badge badge-rejected">Expired</span>';
+    if (days < 30) return '<span class="expiry-badge-warn">Expires in ' + days + ' day' + (days !== 1 ? 's' : '') + '</span>';
+    return '';
+  }
+
+  /* Today's date string for request log */
+  function todayStr() {
+    return new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+
 
   /* ============================================================
      INITIALISE HEADER & META
@@ -550,6 +1139,7 @@
     }).join('');
 
     updateStats();
+    if (typeof updateTabBadges === 'function') updateTabBadges();
   }
 
   function buildCard(l) {
@@ -614,7 +1204,23 @@
         '</div>';
     }
 
-    return '<div class="listing-card ' + l.status + (l._justArrived ? ' new-incoming' : '') + '" id="card-' + l.id + '">' +
+    /* ── Feature 2: stock & expiry badges ── */
+    var stock = getStock(l.id);
+    var isExpired = expiryDaysLeft(stock.expiry) < 0;
+    var isOutOfStock = stock.qty === 0;
+    var requestDisabled = (isExpired || isOutOfStock) ? ' disabled' : '';
+    var stockBadge = stockBadgeHTML(stock.qty);
+    var expBadge   = expiryBadgeHTML(stock.expiry);
+    var expiredClass = isExpired ? ' card-expired' : '';
+
+    /* ── Feature 3: Request button (shown on every card) ── */
+    var requestBtn = '<button class="btn btn-gold btn-sm"' + requestDisabled +
+      ' data-action="open-request" data-id="' + l.id + '"' +
+      ' title="' + (isExpired ? 'Medicine expired' : isOutOfStock ? 'Out of stock' : 'Request this medicine') + '">' +
+      '📋 Request' +
+      '</button>';
+
+    return '<div class="listing-card ' + l.status + expiredClass + (l._justArrived ? ' new-incoming' : '') + '" id="card-' + l.id + '">' +
       imagePart +
       '<div class="card-body">' +
         '<div class="card-top">' +
@@ -626,6 +1232,8 @@
           '<span class="meta-pill">📦 ' + esc(l.qty) + '</span>' +
           '<span class="meta-pill ' + (isUrgent ? 'text-red' : '') + '">⏳ Exp: ' + formatDate(l.expiry) + '</span>' +
         '</div>' +
+        /* Stock & expiry badges row */
+        '<div class="stock-badges">' + stockBadge + expBadge + '</div>' +
         (l.notes ? '<p style="font-size:0.8rem; color:var(--ink-soft); margin:0;">' + esc(l.notes) + '</p>' : '') +
         urgencyWarning +
         rejectionBox +
@@ -639,9 +1247,14 @@
           '<span class="distance-badge">📍 ' + l.distance + ' km</span>' +
         '</div>' +
       '</div>' +
-      cardActions +
+      /* Card actions row — append Request button */
+      (cardActions
+        ? cardActions.replace('</div>', requestBtn + '</div>')
+        : '<div class="card-actions">' + requestBtn + '</div>') +
     '</div>';
   }
+
+
 
   /* ============================================================
      DEMO SIMULATION
@@ -1030,6 +1643,7 @@
     if (action === 'reject') { openRejectModal(id); return; }
     if (action === 'open-chat') { openChat(id); return; }
     if (action === 'call-donor') { startCall(id); return; }
+    if (action === 'open-request') { openRequestModal(id); return; }  // Feature 3
     if (action === 'mark-pickedup') {
       if (confirm('Mark this medicine as picked up? This completes the donation.')) {
         markPickedUp(id);
@@ -1110,11 +1724,127 @@
   });
 
   /* ============================================================
+     REQUEST MEDICINE MODAL (Feature 3)
+     ============================================================ */
+  function openRequestModal(id) {
+    var l = listings.find(function(x){ return x.id === id; });
+    var stock = getStock(id);
+    if (!l) return;
+
+    requestTargetId = id;
+    // Update subtitle with medicine name and available qty
+    document.getElementById('requestModalSubtitle').textContent =
+      l.name + ' — ' + stock.qty + ' unit(s) available';
+    // Hint label for quantity field
+    document.getElementById('reqQtyHint').textContent = 'Max available: ' + stock.qty;
+    document.getElementById('reqQty').max = stock.qty;
+    // Pre-fill name from NGO contact if blank
+    if (!document.getElementById('reqName').value) {
+      document.getElementById('reqName').value = ngoData.org.contactName || '';
+    }
+    if (!document.getElementById('reqPhone').value) {
+      document.getElementById('reqPhone').value = ngoData.org.contactPhone || ngoData.phone || '';
+    }
+    document.getElementById('requestModal').classList.add('open');
+  }
+
+  function closeRequestModal() {
+    document.getElementById('requestModal').classList.remove('open');
+    requestTargetId = null;
+  }
+
+  function submitRequest() {
+    var name  = document.getElementById('reqName').value.trim();
+    var phone = document.getElementById('reqPhone').value.trim();
+    var qty   = parseInt(document.getElementById('reqQty').value, 10);
+    var stock = getStock(requestTargetId);
+
+    // Validation
+    if (!name) { toast('Please enter a requester name.', 'error'); return; }
+    if (!/^\d{10}$/.test(phone)) { toast('Phone must be exactly 10 digits.', 'error'); return; }
+    if (!qty || qty < 1) { toast('Quantity must be at least 1.', 'error'); return; }
+    if (qty > stock.qty) { toast('Quantity exceeds available stock (' + stock.qty + ').', 'error'); return; }
+
+    var l = listings.find(function(x){ return x.id === requestTargetId; });
+    if (!l) return;
+
+    var reqAreaEl = document.getElementById('reqArea');
+    var selectedArea = (reqAreaEl && reqAreaEl.value) ? reqAreaEl.value : HEATMAP_CONFIG.AREAS[0].name;
+
+    // Save request (includes area for Demand Heatmap integration)
+    medicineRequests.push({
+      id: Date.now(),
+      medId: requestTargetId,
+      medicine: l.name,
+      category: mapListingToHeatmapCategory(l.category),
+      qty: qty,
+      area: selectedArea,
+      urgency: qty >= 20 ? 'High' : 'Medium',
+      date: todayStr(),
+      isoDate: new Date().toISOString().split('T')[0],
+      requester: name,
+      phone: phone,
+      status: 'Pending'
+    });
+    saveRequests();
+
+    // Reduce stock & persist — ensure entry exists for live listings
+    if (!MEDICINE_STOCK[requestTargetId]) {
+      MEDICINE_STOCK[requestTargetId] = { qty: 0, expiry: stock.expiry };
+    }
+    MEDICINE_STOCK[requestTargetId].qty = Math.max(0, stock.qty - qty);
+    saveStock();
+
+    closeRequestModal();
+    renderListings();
+    renderMyRequests();
+    if (typeof refreshHeatmapData === 'function') refreshHeatmapData();
+    toast('✓ Request submitted for ' + l.name + '!', 'success');
+  }
+
+  /* Request modal listeners */
+  document.getElementById('closeRequestModal').addEventListener('click', closeRequestModal);
+  document.getElementById('cancelRequestBtn').addEventListener('click', closeRequestModal);
+  document.getElementById('confirmRequestBtn').addEventListener('click', submitRequest);
+  document.getElementById('requestModal').addEventListener('click', function(e){
+    if (e.target === this) closeRequestModal();
+  });
+
+  /* ============================================================
+     MY REQUESTS TABLE (Feature 3)
+     ============================================================ */
+  function renderMyRequests() {
+    var section = document.getElementById('myRequestsSection');
+    var tbody   = document.getElementById('myRequestsBody');
+    if (!section || !tbody) return;
+
+    if (medicineRequests.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+    section.style.display = '';
+
+    tbody.innerHTML = medicineRequests.slice().reverse().map(function(r) {
+      return '<tr>' +
+        '<td>' + esc(r.medicine) + '</td>' +
+        '<td>' + r.qty + '</td>' +
+        '<td>' + esc(r.date) + '</td>' +
+        '<td>' + esc(r.requester) + '</td>' +
+        '<td><span class="badge badge-pending">Pending</span></td>' +
+        '</tr>';
+    }).join('');
+
+    if (typeof updateTabBadges === 'function') updateTabBadges();
+  }
+
+  /* ============================================================
      BOOT
      ============================================================ */
   initHeader();
   renderListings();
+  renderMyRequests();   // restore from localStorage on load
   startLiveSimulation();
+
 
   // Auto-load demo listings on first visit
   try {
@@ -1124,16 +1854,26 @@
   } catch(e) {}
 
   /* ============================================================
-     NEW FEATURES (Dark Mode, Chart, Search Filter)
+     NEW FEATURES (Dark Mode, Chart, Search Filter, Animated Counters)
      ============================================================ */
-  
-  // 1. Dark Mode Toggle
+
+  // 1. Dark Mode Toggle — fires a typed toast (Feature 4) & syncs shared theme
   var darkToggleBtn = document.getElementById('darkModeToggle');
   if (darkToggleBtn) {
+    try {
+      if (localStorage.getItem('meddonate_theme') === 'dark') {
+        document.body.classList.add('dark-mode');
+        document.documentElement.setAttribute('data-theme', 'dark');
+        darkToggleBtn.textContent = '☀️ Light';
+      }
+    } catch (e) {}
     darkToggleBtn.addEventListener('click', function() {
       document.body.classList.toggle('dark-mode');
       var isDark = document.body.classList.contains('dark-mode');
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      try { localStorage.setItem('meddonate_theme', isDark ? 'dark' : 'light'); } catch (e) {}
       this.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+      toast(isDark ? '🌙 Dark mode enabled' : '☀️ Light mode enabled', 'success');
     });
   }
 
@@ -1151,9 +1891,10 @@
   }
 
   // 3. Render Chart.js
+  var donationsChartInstance = null;
   var ctx = document.getElementById('donationsChart');
   if (ctx && typeof Chart !== 'undefined') {
-    new Chart(ctx, {
+    donationsChartInstance = new Chart(ctx, {
       type: 'bar',
       data: {
         labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
@@ -1171,6 +1912,2485 @@
         scales: { y: { beginAtZero: true } }
       }
     });
+  }
+
+  // 4. Animated Overview Stat Counters (Feature 1)
+  // Reads data-target, data-prefix, data-suffix from each .o-val element.
+  function animateOverviewStats() {
+    var els = document.querySelectorAll('.o-val[data-target]');
+    els.forEach(function(el) {
+      var target   = parseInt(el.getAttribute('data-target'), 10);
+      var prefix   = el.getAttribute('data-prefix') || '';
+      var suffix   = el.getAttribute('data-suffix') || '';
+      var duration = 1500; // ms
+      var start    = null;
+
+      function easeOut(t) { return 1 - Math.pow(1 - t, 3); }  // cubic ease-out
+
+      function step(timestamp) {
+        if (!start) start = timestamp;
+        var elapsed  = timestamp - start;
+        var progress = Math.min(elapsed / duration, 1);
+        var value    = Math.round(easeOut(progress) * target);
+        el.textContent = prefix + formatIndian(value) + suffix;
+        if (progress < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  }
+  animateOverviewStats();
+
+  /* ============================================================
+     5. MILESTONE TIMELINE ("OUR JOURNEY")
+     ============================================================ */
+  const milestones = [
+    {
+      year: "2021",
+      title: "NGO Founded",
+      description: "Aarogya Seva Medical Trust was established to bridge the critical gap between medicine surplus and underserved healthcare clinics.",
+      icon: "🌱"
+    },
+    {
+      year: "2022",
+      title: "First Medicine Drive",
+      description: "Conducted our inaugural doorstep collection campaign across Delhi NCR, securing vital antibiotics and pain relievers.",
+      icon: "📦"
+    },
+    {
+      year: "2023",
+      title: "500 People Helped",
+      description: "Crossed our first major milestone of safely redistributing verified medications to over 500 low-income patients in need.",
+      icon: "💖"
+    },
+    {
+      year: "2024",
+      title: "First Health Camp",
+      description: "Organized a multi-specialty health camp in Alwar, providing free medical checkups and prescribed treatments to 300+ families.",
+      icon: "🏥"
+    },
+    {
+      year: "2025",
+      title: "1,000 People Helped",
+      description: "Expanded partnerships with 15 community dispensaries, scaling our monthly distribution to reach more than 1,000 beneficiaries.",
+      icon: "🤝"
+    },
+    {
+      year: "2026",
+      title: "50 Volunteers Joined",
+      description: "Expanded our rapid-response volunteer courier network to 50 active members for doorstep pickup and verification.",
+      icon: "🚀"
+    }
+  ];
+
+  // Render milestone cards from array
+  function renderMilestones() {
+    var container = document.getElementById('timelineContainer');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    milestones.forEach(function(m, idx) {
+      var isLatest = (idx === milestones.length - 1);
+      var sideClass = (idx % 2 === 0) ? 'timeline-left' : 'timeline-right';
+
+      var item = document.createElement('div');
+      item.className = 'timeline-item ' + sideClass + (isLatest ? ' is-latest' : '');
+      item.setAttribute('data-index', idx);
+
+      var marker = document.createElement('div');
+      marker.className = 'timeline-marker';
+      marker.setAttribute('aria-hidden', 'true');
+      marker.textContent = m.icon || '📍';
+
+      var card = document.createElement('div');
+      card.className = 'timeline-card';
+
+      var header = document.createElement('div');
+      header.className = 'timeline-card-header';
+
+      var year = document.createElement('span');
+      year.className = 'timeline-year';
+      year.textContent = m.year;
+      header.appendChild(year);
+
+      if (isLatest) {
+        var badge = document.createElement('span');
+        badge.className = 'status-badge badge-latest';
+        badge.textContent = 'Latest';
+        header.appendChild(badge);
+      }
+
+      var title = document.createElement('h3');
+      title.className = 'timeline-title';
+      title.textContent = m.title;
+
+      var desc = document.createElement('p');
+      desc.className = 'timeline-desc';
+      desc.textContent = m.description;
+
+      card.appendChild(header);
+      card.appendChild(title);
+      card.appendChild(desc);
+
+      item.appendChild(marker);
+      item.appendChild(card);
+      container.appendChild(item);
+    });
+
+    initTimelineObserver();
+  }
+
+  // IntersectionObserver for scroll-triggered entrance animations
+  function initTimelineObserver() {
+    var items = document.querySelectorAll('.timeline-item');
+    if (!items.length) return;
+
+    var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced || !('IntersectionObserver' in window)) {
+      items.forEach(function(el) {
+        el.classList.add('is-visible');
+      });
+      return;
+    }
+
+    var observer = new IntersectionObserver(function(entries, obs) {
+      entries.forEach(function(entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, {
+      root: null,
+      threshold: 0.15,
+      rootMargin: '0px 0px -40px 0px'
+    });
+
+    items.forEach(function(el) {
+      observer.observe(el);
+    });
+  }
+
+  renderMilestones();
+
+  /* ============================================================
+     6. QR CODE MEDICINE BATCH TRACKING
+     ============================================================ */
+  var STORAGE_KEY_BATCHES = 'meddonate_batches';
+  var batches = [];
+
+  // Helper date generator for dynamic sample expiry
+  function calcDaysFromToday(days) {
+    var d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+  }
+
+  // Pre-load 4 realistic sample batches on first run only
+  function initSampleBatches() {
+    try {
+      var stored = localStorage.getItem(STORAGE_KEY_BATCHES);
+      if (stored) {
+        batches = JSON.parse(stored);
+      }
+    } catch (e) {
+      batches = [];
+    }
+
+    if (!batches || !batches.length) {
+      batches = [
+        {
+          id: 'B-1001',
+          medicine: 'Amoxicillin 500mg',
+          quantity: 45,
+          donor: 'Apollo Pharmacy CSR',
+          dateReceived: calcDaysFromToday(-12),
+          expiry: calcDaysFromToday(18), // Expiring in 18 days (<30d)
+          status: 'Received',
+          history: [
+            { status: 'Received', date: calcDaysFromToday(-12) }
+          ]
+        },
+        {
+          id: 'B-1002',
+          medicine: 'Metformin 500mg',
+          quantity: 120,
+          donor: 'Dr. R. K. Sharma',
+          dateReceived: calcDaysFromToday(-20),
+          expiry: calcDaysFromToday(240),
+          status: 'In Stock',
+          history: [
+            { status: 'Received', date: calcDaysFromToday(-20) },
+            { status: 'In Stock', date: calcDaysFromToday(-18) }
+          ]
+        },
+        {
+          id: 'B-1003',
+          medicine: 'Omeprazole 20mg',
+          quantity: 80,
+          donor: 'Care & Cure Clinic',
+          dateReceived: calcDaysFromToday(-35),
+          expiry: calcDaysFromToday(180),
+          status: 'Dispatched',
+          history: [
+            { status: 'Received', date: calcDaysFromToday(-35) },
+            { status: 'In Stock', date: calcDaysFromToday(-30) },
+            { status: 'Dispatched', date: calcDaysFromToday(-3) }
+          ]
+        },
+        {
+          id: 'B-1004',
+          medicine: 'Paracetamol 650mg',
+          quantity: 200,
+          donor: 'Red Cross Society',
+          dateReceived: calcDaysFromToday(-50),
+          expiry: calcDaysFromToday(360),
+          status: 'Delivered',
+          history: [
+            { status: 'Received', date: calcDaysFromToday(-50) },
+            { status: 'In Stock', date: calcDaysFromToday(-45) },
+            { status: 'Dispatched', date: calcDaysFromToday(-15) },
+            { status: 'Delivered', date: calcDaysFromToday(-10) }
+          ]
+        }
+      ];
+      saveBatches();
+    }
+  }
+
+  function saveBatches() {
+    try {
+      localStorage.setItem(STORAGE_KEY_BATCHES, JSON.stringify(batches));
+    } catch (e) {
+      console.error('Failed to save batches to localStorage:', e);
+    }
+  }
+
+  // Generate next batch ID (e.g. B-1001, B-1002, etc.)
+  function getNextBatchId() {
+    var maxNum = 1000;
+    batches.forEach(function (b) {
+      if (b.id && typeof b.id === 'string') {
+        var match = b.id.match(/^B-(\d+)$/i);
+        if (match) {
+          var num = parseInt(match[1], 10);
+          if (!isNaN(num) && num > maxNum) {
+            maxNum = num;
+          }
+        }
+      }
+    });
+    return 'B-' + (maxNum + 1);
+  }
+
+  // Calculate days difference and display text
+  function getBatchExpiryInfo(expiryDateStr) {
+    if (!expiryDateStr) return { status: 'none', text: 'N/A', className: 'expiry-normal' };
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var exp = new Date(expiryDateStr);
+    exp.setHours(0, 0, 0, 0);
+    var diffMs = exp.getTime() - today.getTime();
+    var diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) {
+      return {
+        status: 'expired',
+        text: 'Expired',
+        className: 'expiry-expired',
+        days: diffDays
+      };
+    } else if (diffDays <= 30) {
+      return {
+        status: 'warning',
+        text: 'Expires in ' + diffDays + ' day' + (diffDays === 1 ? '' : 's'),
+        className: 'expiry-soon',
+        days: diffDays
+      };
+    } else {
+      return {
+        status: 'ok',
+        text: expiryDateStr,
+        className: 'expiry-normal',
+        days: diffDays
+      };
+    }
+  }
+
+  // Status badge helper
+  function getStatusBadgeHtml(status) {
+    var s = (status || 'Received').trim();
+    var badgeClass = 'badge-received';
+    if (s === 'In Stock') badgeClass = 'badge-instock';
+    else if (s === 'Dispatched') badgeClass = 'badge-dispatched';
+    else if (s === 'Delivered') badgeClass = 'badge-delivered';
+
+    return '<span class="status-badge ' + badgeClass + '">' + escapeHtml(s) + '</span>';
+  }
+
+  // UTF-8 safe base64 encoder & decoder
+  function utf8ToBase64(str) {
+    return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function (match, p1) {
+      return String.fromCharCode('0x' + p1);
+    }));
+  }
+
+  function base64ToUtf8(b64) {
+    return decodeURIComponent(atob(b64).split('').map(function (c) {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+  }
+
+  // Encode batch record to URL
+  function getBatchTrackingUrl(batch) {
+    var payload = {
+      id: batch.id,
+      n: batch.medicine,
+      q: batch.quantity,
+      d: batch.donor,
+      r: batch.dateReceived,
+      e: batch.expiry,
+      s: batch.status,
+      h: (batch.history || []).map(function (item) {
+        return { s: item.status, d: item.date };
+      })
+    };
+    var json = JSON.stringify(payload);
+    var b64 = utf8ToBase64(json);
+    var baseUrl = window.location.href.split('#')[0];
+    return baseUrl + '#batch=' + encodeURIComponent(b64);
+  }
+
+  // Decode batch record from URL hash
+  function decodeBatchFromHash(hashStr) {
+    try {
+      if (!hashStr) return null;
+      var raw = hashStr.replace(/^#?batch=/, '');
+      if (!raw) return null;
+      var b64 = decodeURIComponent(raw);
+      var json = base64ToUtf8(b64);
+      var data = JSON.parse(json);
+
+      return {
+        id: data.id || 'Unknown',
+        medicine: data.n || data.medicine || 'Unknown Medicine',
+        quantity: data.q || data.quantity || 0,
+        donor: data.d || data.donor || 'Anonymous',
+        dateReceived: data.r || data.dateReceived || '',
+        expiry: data.e || data.expiry || '',
+        status: data.s || data.status || 'Received',
+        history: (data.h || data.history || []).map(function (item) {
+          return {
+            status: item.s || item.status || 'Received',
+            date: item.d || item.date || ''
+          };
+        })
+      };
+    } catch (e) {
+      console.error('Error decoding batch QR data:', e);
+      return null;
+    }
+  }
+
+  // Update Summary Stats
+  function updateBatchStats() {
+    var total = batches.length;
+    var expiring = 0;
+    var delivered = 0;
+
+    batches.forEach(function (b) {
+      var expInfo = getBatchExpiryInfo(b.expiry);
+      if (expInfo.status === 'warning') {
+        expiring++;
+      }
+      if (b.status === 'Delivered') {
+        delivered++;
+      }
+    });
+
+    var elTotal = document.getElementById('bStatTotal');
+    var elExpiring = document.getElementById('bStatExpiring');
+    var elDelivered = document.getElementById('bStatDelivered');
+
+    if (elTotal) elTotal.textContent = total;
+    if (elExpiring) elExpiring.textContent = expiring;
+    if (elDelivered) elDelivered.textContent = delivered;
+
+    if (typeof updateTabBadges === 'function') updateTabBadges();
+  }
+
+  // Render Table
+  function renderBatchTable() {
+    var tbody = document.getElementById('batchTableBody');
+    if (!tbody) return;
+
+    var filterStatus = document.getElementById('batchStatusFilter') ? document.getElementById('batchStatusFilter').value : 'all';
+    var searchTerm = document.getElementById('batchSearchInput') ? document.getElementById('batchSearchInput').value.trim().toLowerCase() : '';
+
+    var filtered = batches.filter(function (b) {
+      var matchStatus = (filterStatus === 'all') || (b.status === filterStatus);
+      var matchSearch = true;
+      if (searchTerm) {
+        var idStr = (b.id || '').toLowerCase();
+        var medStr = (b.medicine || '').toLowerCase();
+        var donorStr = (b.donor || '').toLowerCase();
+        matchSearch = idStr.includes(searchTerm) || medStr.includes(searchTerm) || donorStr.includes(searchTerm);
+      }
+      return matchStatus && matchSearch;
+    });
+
+    tbody.innerHTML = '';
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--ink-soft); font-size:0.9rem;">' +
+        'No matching medicine batches found. Click <strong>"+ Register Batch"</strong> to add one.</td></tr>';
+      updateBatchStats();
+      return;
+    }
+
+    filtered.forEach(function (b) {
+      var tr = document.createElement('tr');
+      var expInfo = getBatchExpiryInfo(b.expiry);
+      var url = getBatchTrackingUrl(b);
+      var isDelivered = (b.status === 'Delivered');
+
+      tr.innerHTML = '' +
+        '<td><div class="batch-qr-thumb" id="qrThumb_' + b.id + '" title="Click to view large QR"></div></td>' +
+        '<td><span class="batch-id-tag">' + escapeHtml(b.id) + '</span></td>' +
+        '<td><strong>' + escapeHtml(b.medicine) + '</strong></td>' +
+        '<td>' + escapeHtml(String(b.quantity)) + '</td>' +
+        '<td>' + escapeHtml(b.donor) + '</td>' +
+        '<td><span class="' + expInfo.className + '">' + escapeHtml(expInfo.text) + '</span></td>' +
+        '<td>' + getStatusBadgeHtml(b.status) + '</td>' +
+        '<td>' +
+          '<div class="batch-actions">' +
+            '<button type="button" class="btn-action-sm btn-action-primary act-update-status" data-id="' + b.id + '" ' + (isDelivered ? 'disabled' : '') + '>' +
+              (isDelivered ? 'Delivered ✓' : 'Update Status &rarr;') +
+            '</button>' +
+            '<button type="button" class="btn-action-sm act-view-qr" data-id="' + b.id + '">View QR</button>' +
+            '<button type="button" class="btn-action-sm act-download-label" data-id="' + b.id + '">Download Label</button>' +
+          '</div>' +
+        '</td>';
+
+      tbody.appendChild(tr);
+
+      // Render small QR thumbnail
+      var thumbContainer = document.getElementById('qrThumb_' + b.id);
+      if (thumbContainer && typeof QRCode !== 'undefined') {
+        new QRCode(thumbContainer, {
+          text: url,
+          width: 36,
+          height: 36,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    });
+
+    updateBatchStats();
+  }
+
+  // Update Status progression
+  var STATUS_STAGES = ['Received', 'In Stock', 'Dispatched', 'Delivered'];
+
+  function advanceBatchStatus(batchId) {
+    var batch = batches.find(function (b) { return b.id === batchId; });
+    if (!batch) return;
+
+    var curIdx = STATUS_STAGES.indexOf(batch.status);
+    if (curIdx < 0) curIdx = 0;
+
+    if (curIdx >= STATUS_STAGES.length - 1) {
+      if (typeof toast === 'function') {
+        toast('Batch ' + batch.id + ' has already been Delivered.', 'info');
+      }
+      return;
+    }
+
+    var nextStatus = STATUS_STAGES[curIdx + 1];
+    var todayStr = new Date().toISOString().split('T')[0];
+
+    batch.status = nextStatus;
+    if (!batch.history) batch.history = [];
+    batch.history.push({
+      status: nextStatus,
+      date: todayStr
+    });
+
+    saveBatches();
+    renderBatchTable();
+
+    if (typeof toast === 'function') {
+      toast('Batch ' + batch.id + ' status updated to ' + nextStatus + '!', 'success');
+    }
+  }
+
+  // Canvas sticker label generator
+  function generateBatchLabelCanvas(batch, callback) {
+    var canvas = document.createElement('canvas');
+    canvas.width = 540;
+    canvas.height = 300;
+    var ctx = canvas.getContext('2d');
+
+    // White clean sticker background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Outer border
+    ctx.strokeStyle = '#1F5C4E';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
+
+    // Inner dashed safety border
+    ctx.strokeStyle = '#D3DBCC';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.setLineDash([]); // Reset dash
+
+    // Header banner
+    ctx.fillStyle = '#1F5C4E';
+    ctx.fillRect(16, 16, canvas.width - 32, 38);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px "Work Sans", Arial, sans-serif';
+    ctx.fillText('MEDDONATE • VERIFIED MEDICINE BATCH LABEL', 28, 41);
+
+    // Generate temporary QR code
+    var qrTemp = document.createElement('div');
+    qrTemp.style.display = 'none';
+    document.body.appendChild(qrTemp);
+
+    var trackingUrl = getBatchTrackingUrl(batch);
+    var qrObj = new QRCode(qrTemp, {
+      text: trackingUrl,
+      width: 170,
+      height: 170,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    setTimeout(function () {
+      var qrCanvas = qrTemp.querySelector('canvas');
+      var qrImg = qrTemp.querySelector('img');
+
+      if (qrCanvas) {
+        ctx.drawImage(qrCanvas, 24, 68, 170, 170);
+      } else if (qrImg && qrImg.src) {
+        ctx.drawImage(qrImg, 24, 68, 170, 170);
+      }
+
+      // Cleanup temp
+      qrTemp.remove();
+
+      // "SCAN TO VERIFY" caption
+      ctx.fillStyle = '#566259';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('SCAN FOR LIVE CUSTODY', 36, 252);
+
+      // Right column details
+      var xText = 212;
+
+      // Batch ID pill
+      ctx.fillStyle = '#DCEAE3';
+      ctx.fillRect(xText, 68, 110, 26);
+      ctx.fillStyle = '#1F5C4E';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(batch.id, xText + 12, 86);
+
+      // Status pill
+      ctx.fillStyle = '#E7ECE2';
+      ctx.fillRect(xText + 120, 68, 130, 26);
+      ctx.fillStyle = '#1B231E';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('STATUS: ' + (batch.status || 'Received').toUpperCase(), xText + 128, 85);
+
+      // Medicine Name
+      ctx.fillStyle = '#1B231E';
+      ctx.font = 'bold 19px "Work Sans", Arial, sans-serif';
+      var medName = batch.medicine;
+      if (medName.length > 25) medName = medName.substring(0, 23) + '...';
+      ctx.fillText(medName, xText, 122);
+
+      // Quantity & Donor
+      ctx.fillStyle = '#566259';
+      ctx.font = '13px "Work Sans", Arial, sans-serif';
+      ctx.fillText('Quantity: ' + batch.quantity + ' units', xText, 146);
+
+      var donorStr = 'Donor: ' + batch.donor;
+      if (donorStr.length > 32) donorStr = donorStr.substring(0, 30) + '...';
+      ctx.fillText(donorStr, xText, 168);
+
+      ctx.fillText('Date Received: ' + batch.dateReceived, xText, 190);
+
+      // Expiry Date (Highlighted)
+      var expInfo = getBatchExpiryInfo(batch.expiry);
+      ctx.fillStyle = (expInfo.status === 'warning' || expInfo.status === 'expired') ? '#B3452F' : '#1F5C4E';
+      ctx.font = 'bold 14px "Work Sans", Arial, sans-serif';
+      ctx.fillText('EXPIRY: ' + batch.expiry + ' (' + expInfo.text + ')', xText, 216);
+
+      // Bottom verification note
+      ctx.fillStyle = '#8F9B91';
+      ctx.font = '10px "Work Sans", Arial, sans-serif';
+      ctx.fillText('Verified NGO Supply Chain • Non-Resaleable • For Charitable Use Only', xText, 248);
+
+      callback(canvas);
+    }, 50);
+  }
+
+  // Trigger Download Label
+  function downloadBatchLabel(batchId) {
+    var batch = batches.find(function (b) { return b.id === batchId; });
+    if (!batch) return;
+
+    generateBatchLabelCanvas(batch, function (canvas) {
+      var dataUrl = canvas.toDataURL('image/png');
+      var a = document.createElement('a');
+      a.download = 'Batch-Label-' + batch.id + '.png';
+      a.href = dataUrl;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (typeof toast === 'function') {
+        toast('Label downloaded for batch ' + batch.id, 'success');
+      }
+    });
+  }
+
+  // Print Batch Label
+  function printBatchLabel(batchId) {
+    var batch = batches.find(function (b) { return b.id === batchId; });
+    if (!batch) return;
+
+    generateBatchLabelCanvas(batch, function (canvas) {
+      var printArea = document.getElementById('batchPrintArea');
+      if (!printArea) return;
+
+      var img = document.createElement('img');
+      img.src = canvas.toDataURL('image/png');
+      printArea.innerHTML = '';
+      printArea.appendChild(img);
+
+      window.print();
+    });
+  }
+
+  // Open Large QR Modal
+  var activeModalBatch = null;
+
+  function openQrModal(batchId) {
+    var batch = batches.find(function (b) { return b.id === batchId; });
+    if (!batch) return;
+
+    activeModalBatch = batch;
+    var modal = document.getElementById('qrViewModal');
+    var qrContainer = document.getElementById('qrLargeDisplay');
+    var title = document.getElementById('qrModalTitle');
+    var subtitle = document.getElementById('qrModalSubtitle');
+    var details = document.getElementById('qrModalDetails');
+    var urlInput = document.getElementById('qrModalUrlInput');
+
+    title.textContent = 'Batch QR: ' + batch.id;
+    subtitle.textContent = batch.medicine + ' • ' + batch.quantity + ' units';
+
+    var trackingUrl = getBatchTrackingUrl(batch);
+    urlInput.value = trackingUrl;
+
+    var expInfo = getBatchExpiryInfo(batch.expiry);
+
+    details.innerHTML = '' +
+      '<div style="display:flex; justify-content:space-between; margin-bottom:6px;">' +
+        '<span>Donor: <strong>' + escapeHtml(batch.donor) + '</strong></span>' +
+        '<span>Status: ' + getStatusBadgeHtml(batch.status) + '</span>' +
+      '</div>' +
+      '<div style="display:flex; justify-content:space-between;">' +
+        '<span>Received: <strong>' + escapeHtml(batch.dateReceived) + '</strong></span>' +
+        '<span class="' + expInfo.className + '">Expiry: <strong>' + escapeHtml(batch.expiry) + '</strong></span>' +
+      '</div>';
+
+    qrContainer.innerHTML = '';
+    if (typeof QRCode !== 'undefined') {
+      new QRCode(qrContainer, {
+        text: trackingUrl,
+        width: 180,
+        height: 180,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    modal.classList.add('open');
+  }
+
+  // Scan Result View (Hash detection and rendering)
+  function checkUrlHash() {
+    var hash = window.location.hash || '';
+    var shell = document.getElementById('shell');
+    var scanView = document.getElementById('batchScanView');
+    var scanContent = document.getElementById('scanCardContent');
+
+    if (!scanView || !shell || !scanContent) return;
+
+    if (hash.startsWith('#batch=')) {
+      shell.style.display = 'none';
+      scanView.style.display = 'block';
+      window.scrollTo(0, 0);
+
+      var decoded = decodeBatchFromHash(hash);
+
+      if (!decoded) {
+        scanContent.innerHTML = '' +
+          '<div style="text-align:center; padding:30px 10px;">' +
+            '<div style="font-size:3rem; margin-bottom:12px;">⚠️</div>' +
+            '<h2 style="font-size:1.3rem; margin-bottom:8px; color:var(--red-600);">Invalid QR Code</h2>' +
+            '<p style="color:var(--ink-soft); font-size:0.9rem; margin-bottom:20px;">' +
+              'The medicine batch QR code could not be verified or the payload is corrupted.' +
+            '</p>' +
+            '<button type="button" class="btn btn-primary" id="scanErrBackBtn">Return to Dashboard</button>' +
+          '</div>';
+
+        var errBtn = document.getElementById('scanErrBackBtn');
+        if (errBtn) {
+          errBtn.addEventListener('click', function () {
+            window.location.hash = '';
+          });
+        }
+        return;
+      }
+
+      // Render full-screen Mobile-first Scan Card
+      var expInfo = getBatchExpiryInfo(decoded.expiry);
+      var STAGES = ['Received', 'In Stock', 'Dispatched', 'Delivered'];
+      var curIdx = STAGES.indexOf(decoded.status);
+      if (curIdx < 0) curIdx = 0;
+
+      var historyMap = {};
+      (decoded.history || []).forEach(function (h) {
+        historyMap[h.status] = h.date;
+      });
+
+      var timelineHtml = '';
+      STAGES.forEach(function (st, idx) {
+        var isCompleted = idx <= curIdx;
+        var isActive = idx === curIdx;
+        var isPending = idx > curIdx;
+        var stepClass = isPending ? 'pending' : (isActive ? 'active' : 'completed');
+        var dotContent = isCompleted ? '✓' : (idx + 1);
+        var dateRecorded = historyMap[st] || (isCompleted ? decoded.dateReceived : 'Pending');
+
+        timelineHtml += '' +
+          '<div class="scan-step ' + stepClass + '">' +
+            '<div class="scan-step-dot">' + dotContent + '</div>' +
+            '<div class="scan-step-content">' +
+              '<div class="scan-step-title">' + escapeHtml(st) + '</div>' +
+              '<div class="scan-step-date">' + escapeHtml(dateRecorded) + '</div>' +
+            '</div>' +
+          '</div>';
+      });
+
+      scanContent.innerHTML = '' +
+        '<div class="scan-header">' +
+          '<div>' +
+            '<span class="batch-id-tag" style="font-size:1rem; padding:4px 10px; margin-bottom:6px;">' + escapeHtml(decoded.id) + '</span>' +
+            '<h2 class="scan-title">' + escapeHtml(decoded.medicine) + '</h2>' +
+          '</div>' +
+          '<div>' + getStatusBadgeHtml(decoded.status) + '</div>' +
+        '</div>' +
+
+        '<div class="scan-meta-grid">' +
+          '<div class="scan-meta-item">' +
+            '<div class="lbl">Quantity</div>' +
+            '<div class="val">' + escapeHtml(String(decoded.quantity)) + ' units</div>' +
+          '</div>' +
+          '<div class="scan-meta-item">' +
+            '<div class="lbl">Donor Source</div>' +
+            '<div class="val">' + escapeHtml(decoded.donor) + '</div>' +
+          '</div>' +
+          '<div class="scan-meta-item">' +
+            '<div class="lbl">Date Received</div>' +
+            '<div class="val">' + escapeHtml(decoded.dateReceived) + '</div>' +
+          '</div>' +
+          '<div class="scan-meta-item">' +
+            '<div class="lbl">Expiry Date</div>' +
+            '<div class="val ' + expInfo.className + '">' + escapeHtml(decoded.expiry) + ' (' + escapeHtml(expInfo.text) + ')</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="scan-timeline-wrap">' +
+          '<h4>Supply Chain Custody &amp; Status History</h4>' +
+          '<div class="scan-timeline">' +
+            timelineHtml +
+          '</div>' +
+        '</div>' +
+
+        '<div class="scan-footer-stamp">' +
+          '🔒 Cryptographically Encoded in QR • MedDonate Healthcare Trust DL/NGO/2021/847291-MED' +
+        '</div>';
+
+    } else {
+      shell.style.display = '';
+      scanView.style.display = 'none';
+      if (typeof onTabActivated === 'function') onTabActivated(activeTabId);
+      else if (typeof invalidateHeatmapSize === 'function') invalidateHeatmapSize();
+    }
+  }
+
+  // Bind Event Listeners for Batch Feature
+  function initBatchTracking() {
+    initSampleBatches();
+    renderBatchTable();
+
+    // Default "Date Received" to today in the registration form
+    var rbDateRec = document.getElementById('rbDateReceived');
+    if (rbDateRec) {
+      rbDateRec.value = new Date().toISOString().split('T')[0];
+    }
+
+    // Modal open / close
+    var openBtn = document.getElementById('openRegisterBatchBtn');
+    var regModal = document.getElementById('registerBatchModal');
+    var closeRegBtn = document.getElementById('closeRegisterBatchModal');
+    var cancelRegBtn = document.getElementById('cancelRegisterBatchBtn');
+    var regForm = document.getElementById('registerBatchForm');
+
+    function openRegModal() {
+      if (regModal) {
+        regForm.reset();
+        if (rbDateRec) rbDateRec.value = new Date().toISOString().split('T')[0];
+        document.getElementById('batchFormAlert').style.display = 'none';
+        regModal.classList.add('open');
+      }
+    }
+    function closeRegModal() {
+      if (regModal) regModal.classList.remove('open');
+    }
+
+    if (openBtn) openBtn.addEventListener('click', openRegModal);
+    if (closeRegBtn) closeRegBtn.addEventListener('click', closeRegModal);
+    if (cancelRegBtn) cancelRegBtn.addEventListener('click', closeRegModal);
+    if (regModal) {
+      regModal.addEventListener('click', function (e) {
+        if (e.target === regModal) closeRegModal();
+      });
+    }
+
+    // Form submit validation & batch creation
+    if (regForm) {
+      regForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var alertEl = document.getElementById('batchFormAlert');
+        alertEl.style.display = 'none';
+
+        var medicine = document.getElementById('rbMedicine').value.trim();
+        var quantity = parseInt(document.getElementById('rbQuantity').value, 10);
+        var donor = document.getElementById('rbDonor').value.trim();
+        var dateReceived = document.getElementById('rbDateReceived').value;
+        var expiry = document.getElementById('rbExpiry').value;
+
+        // Validation: all fields required
+        if (!medicine || !donor || !dateReceived || !expiry || isNaN(quantity)) {
+          alertEl.textContent = 'All fields are required.';
+          alertEl.style.display = 'block';
+          return;
+        }
+
+        // Quantity > 0
+        if (quantity <= 0) {
+          alertEl.textContent = 'Quantity must be greater than zero.';
+          alertEl.style.display = 'block';
+          return;
+        }
+
+        // Expiry must be after date received
+        var dRec = new Date(dateReceived);
+        var dExp = new Date(expiry);
+        if (dExp <= dRec) {
+          alertEl.textContent = 'Expiry date must be after the date received.';
+          alertEl.style.display = 'block';
+          return;
+        }
+
+        // Create new batch
+        var newId = getNextBatchId();
+        var newBatch = {
+          id: newId,
+          medicine: medicine,
+          quantity: quantity,
+          donor: donor,
+          dateReceived: dateReceived,
+          expiry: expiry,
+          status: 'Received',
+          history: [
+            { status: 'Received', date: dateReceived }
+          ]
+        };
+
+        batches.unshift(newBatch);
+        saveBatches();
+        renderBatchTable();
+        closeRegModal();
+
+        if (typeof toast === 'function') {
+          toast('Batch ' + newId + ' registered with verified QR code!', 'success');
+        }
+      });
+    }
+
+    // Filter & Search events
+    var searchInp = document.getElementById('batchSearchInput');
+    var statusSel = document.getElementById('batchStatusFilter');
+
+    if (searchInp) searchInp.addEventListener('input', renderBatchTable);
+    if (statusSel) statusSel.addEventListener('change', renderBatchTable);
+
+    // Table action event delegation
+    var tableBody = document.getElementById('batchTableBody');
+    if (tableBody) {
+      tableBody.addEventListener('click', function (e) {
+        var updateBtn = e.target.closest('.act-update-status');
+        var viewQrBtn = e.target.closest('.act-view-qr');
+        var downloadBtn = e.target.closest('.act-download-label');
+        var qrThumb = e.target.closest('.batch-qr-thumb');
+
+        if (updateBtn) {
+          var id = updateBtn.getAttribute('data-id');
+          advanceBatchStatus(id);
+          return;
+        }
+        if (viewQrBtn) {
+          var id = viewQrBtn.getAttribute('data-id');
+          openQrModal(id);
+          return;
+        }
+        if (downloadBtn) {
+          var id = downloadBtn.getAttribute('data-id');
+          downloadBatchLabel(id);
+          return;
+        }
+        if (qrThumb) {
+          var id = qrThumb.id.replace('qrThumb_', '');
+          openQrModal(id);
+          return;
+        }
+      });
+    }
+
+    // QR Modal controls
+    var qrModal = document.getElementById('qrViewModal');
+    var closeQrBtn = document.getElementById('closeQrModalBtn');
+    var qrDownloadBtn = document.getElementById('qrModalDownloadBtn');
+    var qrPrintBtn = document.getElementById('qrModalPrintBtn');
+    var qrCopyBtn = document.getElementById('qrModalCopyBtn');
+
+    if (closeQrBtn && qrModal) {
+      closeQrBtn.addEventListener('click', function () {
+        qrModal.classList.remove('open');
+      });
+    }
+
+    if (qrModal) {
+      qrModal.addEventListener('click', function (e) {
+        if (e.target === qrModal) qrModal.classList.remove('open');
+      });
+    }
+
+    if (qrCopyBtn) {
+      qrCopyBtn.addEventListener('click', function () {
+        var urlInput = document.getElementById('qrModalUrlInput');
+        if (urlInput) {
+          urlInput.select();
+          navigator.clipboard.writeText(urlInput.value).then(function () {
+            if (typeof toast === 'function') toast('Tracking link copied to clipboard!', 'success');
+          }).catch(function () {
+            document.execCommand('copy');
+            if (typeof toast === 'function') toast('Tracking link copied!', 'success');
+          });
+        }
+      });
+    }
+
+    if (qrDownloadBtn) {
+      qrDownloadBtn.addEventListener('click', function () {
+        if (activeModalBatch) {
+          downloadBatchLabel(activeModalBatch.id);
+        }
+      });
+    }
+
+    if (qrPrintBtn) {
+      qrPrintBtn.addEventListener('click', function () {
+        if (activeModalBatch) {
+          printBatchLabel(activeModalBatch.id);
+        }
+      });
+    }
+
+    // Scan view Back button
+    var scanBackBtn = document.getElementById('scanBackBtn');
+    if (scanBackBtn) {
+      scanBackBtn.addEventListener('click', function () {
+        window.location.hash = '';
+      });
+    }
+
+    // Hash change listener
+    window.addEventListener('hashchange', checkUrlHash);
+    checkUrlHash();
+  }
+
+  initBatchTracking();
+
+  /* ============================================================
+     7. DEMAND HEATMAP & CAMP LOCATION ADVISOR
+     ============================================================ */
+  var demandMap = null;
+  var lightTileLayer = null;
+  var darkTileLayer = null;
+  var heatLayer = null;
+  var areaMarkersLayer = null;
+  var campsLayer = null;
+  var advisorLayer = null;
+  var areaMarkersByName = {};
+  var allHeatmapRequests = [];
+  var advisorMode = 'none'; // 'none' | 'suggest' | 'custom'
+  var isTestSpotPicking = false;
+  var customSpotLatLng = null;
+  var customSpotMarker = null;
+  var customSpotCircle = null;
+  var lastRecommendation = null;
+  var lastBestBounds = null;
+
+  var URGENCY_WEIGHTS = { Low: 0.25, Medium: 0.5, High: 0.8, Critical: 1.0 };
+
+  var HEATMAP_CATEGORIES = [
+    'Pain Relief',
+    'Antibiotics',
+    'Vitamins',
+    'Chronic Care',
+    'First Aid'
+  ];
+
+  var CATEGORY_MEDICINES = {
+    'Pain Relief': ['Paracetamol 650mg', 'Ibuprofen 400mg', 'Diclofenac Gel'],
+    'Antibiotics': ['Amoxicillin 500mg', 'Azithromycin 250mg', 'Ciprofloxacin 500mg'],
+    'Vitamins':    ['Vitamin D3 60K IU', 'B-Complex Syrup', 'Iron + Folic Acid'],
+    'Chronic Care':['Metformin 500mg', 'Atorvastatin 10mg', 'Amlodipine 5mg'],
+    'First Aid':   ['ORS Electrolyte Pack', 'Povidone Iodine Sol', 'Sterile Gauze Roll']
+  };
+
+  function mapListingToHeatmapCategory(cat) {
+    var c = (cat || '').toLowerCase();
+    if (c.indexOf('antibiotic') !== -1) return 'Antibiotics';
+    if (c.indexOf('analgesic') !== -1 || c.indexOf('pain') !== -1) return 'Pain Relief';
+    if (c.indexOf('supplement') !== -1 || c.indexOf('vitamin') !== -1) return 'Vitamins';
+    if (c.indexOf('diabetes') !== -1 || c.indexOf('cardiac') !== -1 || c.indexOf('gastric') !== -1) return 'Chronic Care';
+    return 'First Aid';
+  }
+
+  function populateRequestAreaSelect() {
+    var sel = document.getElementById('reqArea');
+    if (!sel) return;
+    sel.innerHTML = HEATMAP_CONFIG.AREAS.map(function (a) {
+      return '<option value="' + esc(a.name) + '">' + esc(a.name) + '</option>';
+    }).join('');
+  }
+
+  // Deterministic seeded PRNG (Mulberry32) so sample data stays identical on refresh
+  function createSeededRng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ============================================================
+     SAMPLE DATA (Replace generateSampleRequests() with an API
+     fetch returning { id, area, medicine, category, quantity,
+     urgency, date } objects in production.)
+     ============================================================ */
+  function generateSampleRequests() {
+    var rng = createSeededRng(20261127);
+    var areas = HEATMAP_CONFIG.AREAS;
+
+    // Uneven distribution on purpose: 4 hotspots, 4 mid-demand, 4 quiet
+    var areaProfiles = {
+      'Rohini':          { weight: 28, criticalBias: 0.34, preferredCat: 'Chronic Care' },
+      'Shahdara':        { weight: 25, criticalBias: 0.38, preferredCat: 'Antibiotics' },
+      'Okhla':           { weight: 24, criticalBias: 0.36, preferredCat: 'Chronic Care' },
+      'Najafgarh':       { weight: 21, criticalBias: 0.32, preferredCat: 'First Aid' },
+      'Dwarka':          { weight: 10, criticalBias: 0.22, preferredCat: 'Pain Relief' },
+      'Karol Bagh':      { weight: 10, criticalBias: 0.20, preferredCat: 'Vitamins' },
+      'Mayur Vihar':     { weight: 9,  criticalBias: 0.20, preferredCat: 'Pain Relief' },
+      'Janakpuri':       { weight: 9,  criticalBias: 0.18, preferredCat: 'Antibiotics' },
+      'Connaught Place': { weight: 4,  criticalBias: 0.12, preferredCat: 'Vitamins' },
+      'Lajpat Nagar':    { weight: 4,  criticalBias: 0.15, preferredCat: 'Pain Relief' },
+      'Saket':           { weight: 3,  criticalBias: 0.10, preferredCat: 'Vitamins' },
+      'Pitampura':       { weight: 3,  criticalBias: 0.12, preferredCat: 'First Aid' }
+    };
+
+    // Build weighted lookup bucket totaling 150 requests
+    var areaQueue = [];
+    areas.forEach(function (areaObj) {
+      var prof = areaProfiles[areaObj.name] || { weight: 5, criticalBias: 0.2, preferredCat: 'Pain Relief' };
+      for (var k = 0; k < prof.weight; k++) {
+        areaQueue.push({ areaObj: areaObj, prof: prof });
+      }
+    });
+
+    var sampleList = [];
+    for (var i = 0; i < areaQueue.length; i++) {
+      var entry = areaQueue[i];
+      var aObj = entry.areaObj;
+      var prof = entry.prof;
+
+      // Bias 55% towards area's preferred category so insights highlight clear medicine patterns
+      var cat = rng() < 0.55
+        ? prof.preferredCat
+        : HEATMAP_CATEGORIES[Math.floor(rng() * HEATMAP_CATEGORIES.length)];
+
+      var meds = CATEGORY_MEDICINES[cat];
+      var medicine = meds[Math.floor(rng() * meds.length)];
+
+      // Urgency assignment with area criticalBias
+      var uRoll = rng();
+      var urgency = 'Low';
+      if (uRoll < prof.criticalBias) urgency = 'Critical';
+      else if (uRoll < prof.criticalBias + 0.30) urgency = 'High';
+      else if (uRoll < prof.criticalBias + 0.58) urgency = 'Medium';
+
+      var quantity = 5 + Math.floor(rng() * 50); // 5 to 54 units
+      var daysAgo = Math.floor(rng() * 90);      // spread over last 90 days
+      var dateStr = calcDaysFromToday(-daysAgo);
+
+      // Small deterministic jitter (~1.1 km) around area center
+      var jitterLat = (rng() - 0.5) * 0.022;
+      var jitterLng = (rng() - 0.5) * 0.022;
+
+      sampleList.push({
+        id: 'REQ-' + (1001 + i),
+        area: aObj.name,
+        medicine: medicine,
+        category: cat,
+        quantity: quantity,
+        urgency: urgency,
+        date: dateStr,
+        lat: aObj.lat + jitterLat,
+        lng: aObj.lng + jitterLng,
+        isUserSubmitted: false
+      });
+    }
+
+    return sampleList;
+  }
+
+  // Merge sample data with any user requests in localStorage that have an area field
+  function loadCombinedHeatmapRequests() {
+    var base = generateSampleRequests();
+    var areaLookup = {};
+    HEATMAP_CONFIG.AREAS.forEach(function (a) { areaLookup[a.name] = a; });
+
+    var merged = base.slice();
+    if (Array.isArray(medicineRequests)) {
+      medicineRequests.forEach(function (r, idx) {
+        if (r && r.area && areaLookup[r.area]) {
+          var aObj = areaLookup[r.area];
+          var jLat = ((idx % 5) - 2) * 0.002;
+          var jLng = (((idx * 3) % 5) - 2) * 0.002;
+          var parsedDate = r.isoDate || new Date().toISOString().split('T')[0];
+          merged.push({
+            id: 'USER-' + (r.id || idx),
+            area: r.area,
+            medicine: r.medicine || 'Medicine Request',
+            category: r.category || 'First Aid',
+            quantity: parseInt(r.qty || r.quantity || 10, 10) || 10,
+            urgency: r.urgency || 'Medium',
+            date: parsedDate,
+            lat: aObj.lat + jLat,
+            lng: aObj.lng + jLng,
+            isUserSubmitted: true
+          });
+        }
+      });
+    }
+    allHeatmapRequests = merged;
+  }
+
+  // Computes capped demand heat weight for a single request
+  function getRequestWeight(req) {
+    var uWeight = URGENCY_WEIGHTS[req.urgency] || 0.5;
+    var qtyFactor = Math.min(1.0, 0.4 + ((req.quantity || 1) / 50) * 0.6);
+    return uWeight * qtyFactor;
+  }
+
+  // Converts filtered request records into [lat, lng, intensity] points for leaflet.heat
+  function buildHeatPoints(requests) {
+    if (!requests || !requests.length) return [];
+    return requests.map(function (r) {
+      return [r.lat, r.lng, getRequestWeight(r)];
+    });
+  }
+
+  var URGENCY_ORDER = { Low: 1, Medium: 2, High: 3, Critical: 4 };
+
+  // Filters requests by selected time range, medicine category, and minimum urgency
+  function getFilteredRequests() {
+    var timeVal = document.getElementById('hmTimeFilter') ? document.getElementById('hmTimeFilter').value : 'all';
+    var catVal  = document.getElementById('hmCategoryFilter') ? document.getElementById('hmCategoryFilter').value : 'all';
+    var urgVal  = document.getElementById('hmUrgencyFilter') ? document.getElementById('hmUrgencyFilter').value : 'all';
+
+    var cutoffDateStr = null;
+    if (timeVal !== 'all') {
+      var days = parseInt(timeVal, 10);
+      if (!isNaN(days)) {
+        cutoffDateStr = calcDaysFromToday(-days);
+      }
+    }
+
+    var minUrgencyRank = urgVal === 'all' ? 0 : (URGENCY_ORDER[urgVal] || 0);
+
+    return allHeatmapRequests.filter(function (r) {
+      if (cutoffDateStr && r.date < cutoffDateStr) return false;
+      if (catVal !== 'all' && r.category !== catVal) return false;
+      if (minUrgencyRank > 0 && (URGENCY_ORDER[r.urgency] || 0) < minUrgencyRank) return false;
+      return true;
+    });
+  }
+
+  function refreshHeatmapData() {
+    loadCombinedHeatmapRequests();
+    renderHeatmapScene();
+  }
+
+  // Aggregates requests by area, computes raw demand weights, and normalizes scores 0-100
+  function rankAreas(requests) {
+    var byArea = {};
+    HEATMAP_CONFIG.AREAS.forEach(function (a) {
+      byArea[a.name] = {
+        area: a.name,
+        lat: a.lat,
+        lng: a.lng,
+        count: 0,
+        criticalCount: 0,
+        rawScore: 0,
+        score: 0,
+        catCounts: {},
+        medCounts: {}
+      };
+    });
+
+    requests.forEach(function (r) {
+      var bucket = byArea[r.area];
+      if (!bucket) return;
+      bucket.count += 1;
+      if (r.urgency === 'Critical') bucket.criticalCount += 1;
+      bucket.rawScore += getRequestWeight(r);
+      bucket.catCounts[r.category] = (bucket.catCounts[r.category] || 0) + 1;
+      bucket.medCounts[r.medicine] = (bucket.medCounts[r.medicine] || 0) + 1;
+    });
+
+    var list = Object.keys(byArea).map(function (k) {
+      var item = byArea[k];
+      var topCat = '';
+      var topCatN = 0;
+      Object.keys(item.catCounts).forEach(function (c) {
+        if (item.catCounts[c] > topCatN) { topCatN = item.catCounts[c]; topCat = c; }
+      });
+      var topMed = '';
+      var topMedN = 0;
+      Object.keys(item.medCounts).forEach(function (m) {
+        if (item.medCounts[m] > topMedN) { topMedN = item.medCounts[m]; topMed = m; }
+      });
+      item.topCategory = topCat || 'General';
+      item.topMedicine = topMed || 'N/A';
+      return item;
+    });
+
+    list.sort(function (a, b) {
+      if (b.rawScore !== a.rawScore) return b.rawScore - a.rawScore;
+      return b.count - a.count;
+    });
+
+    var maxScore = list.length > 0 ? list[0].rawScore : 0;
+    list.forEach(function (item) {
+      item.score = maxScore > 0 ? Math.round((item.rawScore / maxScore) * 100) : 0;
+    });
+
+    return list;
+  }
+
+  function renderHeatmapSummary(filtered, ranked) {
+    var elTotal   = document.getElementById('hmStatTotal');
+    var elHottest = document.getElementById('hmStatHottest');
+    var elCrit    = document.getElementById('hmStatCritical');
+    var elInsight = document.getElementById('hmInsightText');
+
+    var totalCount = filtered.length;
+    var critTotal = filtered.filter(function (r) { return r.urgency === 'Critical'; }).length;
+    var topArea = ranked && ranked.length > 0 && ranked[0].count > 0 ? ranked[0] : null;
+
+    if (elTotal) elTotal.textContent = formatIndian(totalCount);
+    if (elCrit)  elCrit.textContent  = formatIndian(critTotal);
+    if (elHottest) elHottest.textContent = topArea ? topArea.area : '—';
+
+    if (elInsight) {
+      if (!topArea || totalCount === 0) {
+        elInsight.textContent = 'No requests match the current filters. Try widening the time range or resetting filters.';
+      } else {
+        var activeAreas = ranked.filter(function (a) { return a.count > 0; }).length || 1;
+        var avgReqs = totalCount / activeAreas;
+        var ratio = avgReqs > 0 ? (topArea.count / avgReqs).toFixed(1) : '1.0';
+        var critPct = Math.round((topArea.criticalCount / topArea.count) * 100);
+        elInsight.textContent =
+          'Demand in ' + topArea.area + ' is ' + ratio + 'x the average. ' +
+          critPct + '% of its requests are critical, mostly ' + topArea.topCategory + ' medicines.';
+      }
+    }
+  }
+
+  // Haversine formula to compute straight-line distance in kilometers between two coordinates
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    var R = 6371;
+    var toRad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * toRad;
+    var dLng = (lng2 - lng1) * toRad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  // Evaluates which requests fall inside existing camps (+ optional extra camp) using Haversine distance
+  function computeCoverage(requests, extraCamp) {
+    var camps = HEATMAP_CONFIG.EXISTING_CAMPS.slice();
+    if (extraCamp) camps.push(extraCamp);
+
+    var totalWeight = 0;
+    var coveredWeight = 0;
+    var coveredCount = 0;
+    var uncoveredByArea = {};
+    var totalByArea = {};
+    var uncoveredRequests = [];
+
+    requests.forEach(function (r) {
+      var w = getRequestWeight(r);
+      totalWeight += w;
+      totalByArea[r.area] = (totalByArea[r.area] || 0) + w;
+
+      var isCovered = camps.some(function (camp) {
+        var radius = camp.radiusKm || HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3;
+        return haversineKm(r.lat, r.lng, camp.lat, camp.lng) <= radius;
+      });
+
+      if (isCovered) {
+        coveredCount += 1;
+        coveredWeight += w;
+      } else {
+        uncoveredRequests.push(r);
+        uncoveredByArea[r.area] = (uncoveredByArea[r.area] || 0) + w;
+      }
+    });
+
+    var coveredPct = totalWeight > 0 ? Math.round((coveredWeight / totalWeight) * 100) : 0;
+    var uncoveredPct = requests.length > 0 ? (100 - coveredPct) : 0;
+
+    return {
+      total: requests.length,
+      coveredCount: coveredCount,
+      uncoveredCount: requests.length - coveredCount,
+      totalWeight: totalWeight,
+      coveredWeight: coveredWeight,
+      coveredPct: coveredPct,
+      uncoveredPct: uncoveredPct,
+      uncoveredRequests: uncoveredRequests,
+      uncoveredByArea: uncoveredByArea,
+      totalByArea: totalByArea
+    };
+  }
+
+  function renderExistingCamps() {
+    if (!demandMap || !campsLayer) return;
+    campsLayer.clearLayers();
+
+    var showCamps = document.getElementById('hmToggleCamps') ? document.getElementById('hmToggleCamps').checked : true;
+    if (!showCamps) return;
+
+    HEATMAP_CONFIG.EXISTING_CAMPS.forEach(function (camp) {
+      var radiusMeters = (camp.radiusKm || 3) * 1000;
+
+      // Translucent coverage circle
+      L.circle([camp.lat, camp.lng], {
+        radius: radiusMeters,
+        color: '#2C6E91',
+        weight: 1.5,
+        dashArray: '5, 5',
+        fillColor: '#2C6E91',
+        fillOpacity: 0.14
+      }).addTo(campsLayer);
+
+      // Camp marker icon
+      var campIcon = L.divIcon({
+        className: 'hm-camp-div-icon',
+        html: '<div class="hm-camp-pin" title="' + esc(camp.name) + '">⛺</div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+      });
+
+      L.marker([camp.lat, camp.lng], { icon: campIcon })
+        .bindPopup(
+          '<div class="hm-popup">' +
+            '<h4>' + esc(camp.name) + '</h4>' +
+            '<div class="hm-popup-row"><span>Status</span><strong>Active NGO Camp</strong></div>' +
+            '<div class="hm-popup-row"><span>Coverage Radius</span><strong>' + (camp.radiusKm || 3) + ' km</strong></div>' +
+          '</div>'
+        )
+        .addTo(campsLayer);
+    });
+  }
+
+  function renderCoverageSummary(coverage) {
+    var elCov = document.getElementById('hmCoverageDisplay');
+    var elSub = document.getElementById('hmCoverageSub');
+    if (elCov) {
+      elCov.textContent = 'Demand covered: ' + coverage.coveredPct + '% | Uncovered: ' + coverage.uncoveredPct + '%';
+    }
+    if (elSub) {
+      elSub.textContent = coverage.coveredCount + ' of ' + coverage.total + ' requests inside ' + (HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3) + ' km camp radius';
+    }
+  }
+
+  function renderTopAreasTable(ranked, coverage) {
+    var tbody = document.getElementById('hmTopAreasBody');
+    if (!tbody) return;
+
+    var top5 = ranked.filter(function (a) { return a.count > 0; }).slice(0, 5);
+    if (!top5.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--ink-soft);">No matching area data</td></tr>';
+      return;
+    }
+
+    // Determine areas with significant uncovered demand to flag as "Underserved"
+    var uncovMap = coverage ? coverage.uncoveredByArea : {};
+    var totMap = coverage ? coverage.totalByArea : {};
+
+    tbody.innerHTML = top5.map(function (a, idx) {
+      var barColor = a.score >= 80 ? '#B3452F' : (a.score >= 50 ? '#E3A23F' : '#1F5C4E');
+      var areaUncov = uncovMap[a.area] || 0;
+      var areaTot = totMap[a.area] || 0;
+      var isUnderserved = areaTot > 0 && (areaUncov / areaTot) >= 0.5;
+      var underservedTag = isUnderserved
+        ? ' <span class="hm-badge-underserved" title="High uncovered demand outside existing camp radius">Underserved</span>'
+        : '';
+
+      return '<tr class="hm-rank-row" data-area="' + esc(a.area) + '" title="Click to fly to ' + esc(a.area) + '">' +
+        '<td><strong>#' + (idx + 1) + '</strong></td>' +
+        '<td><strong>' + esc(a.area) + '</strong>' + underservedTag + '</td>' +
+        '<td>' + a.count + '</td>' +
+        '<td><span class="text-red" style="font-weight:600;">' + a.criticalCount + '</span></td>' +
+        '<td>' +
+          '<div class="hm-score-cell">' +
+            '<span class="hm-score-num">' + a.score + '</span>' +
+            '<div class="hm-score-track"><div class="hm-score-fill" style="width:' + a.score + '%; background:' + barColor + ';"></div></div>' +
+          '</div>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  // Evaluates a single candidate or custom coordinate within camp radius against uncovered requests
+  function evaluateSpotCoverage(name, lat, lng, requests, baseCoverage) {
+    var radiusKm = HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3;
+    var capturedUncovered = [];
+    var allInRadius = [];
+    var medCounts = {};
+    var uncoveredScore = 0;
+
+    requests.forEach(function (r) {
+      if (haversineKm(r.lat, r.lng, lat, lng) <= radiusKm) {
+        allInRadius.push(r);
+        medCounts[r.medicine] = (medCounts[r.medicine] || 0) + 1;
+      }
+    });
+
+    (baseCoverage.uncoveredRequests || []).forEach(function (r) {
+      if (haversineKm(r.lat, r.lng, lat, lng) <= radiusKm) {
+        capturedUncovered.push(r);
+        uncoveredScore += (URGENCY_WEIGHTS[r.urgency] || 0.5);
+      }
+    });
+
+    // Nearest existing camp distance for overlap penalty
+    var nearestDist = Infinity;
+    HEATMAP_CONFIG.EXISTING_CAMPS.forEach(function (camp) {
+      var d = haversineKm(lat, lng, camp.lat, camp.lng);
+      if (d < nearestDist) nearestDist = d;
+    });
+
+    var overlapPenalty = 0;
+    if (nearestDist < radiusKm * 2) {
+      overlapPenalty = ((radiusKm * 2 - nearestDist) / (radiusKm * 2)) * 4.0;
+    }
+
+    var finalScore = Math.max(0, uncoveredScore - overlapPenalty);
+    var withCandidate = computeCoverage(requests, { name: name, lat: lat, lng: lng, radiusKm: radiusKm });
+    var gainPct = Math.max(0, withCandidate.coveredPct - baseCoverage.coveredPct);
+
+    var topMeds = Object.keys(medCounts)
+      .map(function (m) { return { name: m, count: medCounts[m] }; })
+      .sort(function (a, b) { return b.count - a.count; })
+      .slice(0, 3);
+
+    return {
+      name: name,
+      lat: lat,
+      lng: lng,
+      uncoveredCapturedCount: capturedUncovered.length,
+      totalInRadiusCount: allInRadius.length,
+      uncoveredScore: uncoveredScore,
+      overlapPenalty: overlapPenalty,
+      nearestCampKm: nearestDist,
+      score: finalScore,
+      newCoveredPct: withCandidate.coveredPct,
+      gainPct: gainPct,
+      topMeds: topMeds
+    };
+  }
+
+  // Scores all AREAS against uncovered demand minus overlap penalty, returning ranked recommendations
+  function recommendCamp(requests) {
+    var baseCoverage = computeCoverage(requests);
+    var candidates = HEATMAP_CONFIG.AREAS.map(function (a) {
+      return evaluateSpotCoverage(a.name, a.lat, a.lng, requests, baseCoverage);
+    });
+
+    candidates.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return b.uncoveredCapturedCount - a.uncoveredCapturedCount;
+    });
+
+    return {
+      baseCoverage: baseCoverage,
+      best: candidates[0] || null,
+      runnerUp: candidates[1] || null,
+      all: candidates
+    };
+  }
+
+  function renderTopMedsHtml(topMeds) {
+    if (!topMeds || !topMeds.length) return '<span style="color:var(--ink-soft);">None in range</span>';
+    return topMeds.map(function (m) {
+      return '<span class="hm-stock-pill">' + esc(m.name) + ' (' + m.count + ')</span>';
+    }).join(' ');
+  }
+
+  function renderRecommendation(filtered) {
+    if (!demandMap || !advisorLayer) return;
+    advisorLayer.clearLayers();
+
+    var resultEl = document.getElementById('hmAdvisorResult');
+    var clearBtn = document.getElementById('hmClearAdvisorBtn');
+    if (clearBtn) clearBtn.style.display = 'inline-flex';
+
+    if (!filtered.length) {
+      lastRecommendation = null;
+      if (resultEl) {
+        resultEl.style.display = 'block';
+        resultEl.innerHTML = '<div style="color:var(--ink-soft); font-size:0.88rem;">No requests match the current filters to recommend a new camp site.</div>';
+      }
+      return;
+    }
+
+    var rec = recommendCamp(filtered);
+    lastRecommendation = rec;
+    var best = rec.best;
+    var runnerUp = rec.runnerUp;
+
+    if (!best || best.uncoveredCapturedCount === 0) {
+      if (resultEl) {
+        resultEl.style.display = 'block';
+        resultEl.innerHTML = '<div style="color:var(--green-700); font-weight:600; font-size:0.9rem;">All filtered requests are already covered by existing camps, or no uncovered demand falls within candidate areas.</div>';
+      }
+      return;
+    }
+
+    var radiusMeters = (HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3) * 1000;
+
+    // Best location coverage circle + pulsing marker
+    var bestCircle = L.circle([best.lat, best.lng], {
+      radius: radiusMeters,
+      color: '#1F5C4E',
+      weight: 2,
+      fillColor: '#2A7663',
+      fillOpacity: 0.18
+    }).addTo(advisorLayer);
+
+    var pulseIcon = L.divIcon({
+      className: 'hm-pulse-icon-wrap',
+      html: '<div class="hm-pulse-marker" title="Recommended #1: ' + esc(best.name) + '"><span>★</span></div>',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    });
+
+    var bestMarker = L.marker([best.lat, best.lng], { icon: pulseIcon })
+      .bindPopup(
+        '<div class="hm-popup">' +
+          '<h4>★ #1 Recommended: ' + esc(best.name) + '</h4>' +
+          '<div class="hm-popup-row"><span>Uncovered Captured</span><strong>' + best.uncoveredCapturedCount + ' requests</strong></div>' +
+          '<div class="hm-popup-row"><span>Coverage Gain</span><strong>+' + best.gainPct + '% (to ' + best.newCoveredPct + '%)</strong></div>' +
+          '<div class="hm-popup-row"><span>Advisor Score</span><strong>' + best.score.toFixed(1) + '</strong></div>' +
+        '</div>'
+      )
+      .addTo(advisorLayer);
+
+    // Runner-up marker (smaller)
+    if (runnerUp && runnerUp.uncoveredCapturedCount > 0) {
+      var runnerIcon = L.divIcon({
+        className: 'hm-runner-icon-wrap',
+        html: '<div class="hm-runner-marker" title="Runner-up #2: ' + esc(runnerUp.name) + '">2</div>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+
+      L.marker([runnerUp.lat, runnerUp.lng], { icon: runnerIcon })
+        .bindPopup(
+          '<div class="hm-popup">' +
+            '<h4>#2 Runner-up: ' + esc(runnerUp.name) + '</h4>' +
+            '<div class="hm-popup-row"><span>Uncovered Captured</span><strong>' + runnerUp.uncoveredCapturedCount + ' requests</strong></div>' +
+            '<div class="hm-popup-row"><span>Coverage Gain</span><strong>+' + runnerUp.gainPct + '%</strong></div>' +
+            '<div class="hm-popup-row"><span>Advisor Score</span><strong>' + runnerUp.score.toFixed(1) + '</strong></div>' +
+          '</div>'
+        )
+        .addTo(advisorLayer);
+    }
+
+    lastBestBounds = bestCircle.getBounds();
+    demandMap.fitBounds(lastBestBounds, { padding: [45, 45], maxZoom: 13 });
+    setTimeout(function () { bestMarker.openPopup(); }, 350);
+
+    var overlapNote = best.nearestCampKm >= 6
+      ? 'minimal overlap (' + best.nearestCampKm.toFixed(1) + ' km from nearest camp)'
+      : 'nearest camp ' + best.nearestCampKm.toFixed(1) + ' km away';
+
+    var reason = 'Placing a camp in ' + best.name + ' captures ' + best.uncoveredCapturedCount +
+      ' uncovered requests (boosting total coverage by +' + best.gainPct + '% to ' + best.newCoveredPct + '%) with ' + overlapNote + '.';
+
+    if (resultEl) {
+      resultEl.style.display = 'block';
+      resultEl.innerHTML =
+        '<div class="hm-rec-header">' +
+          '<div>' +
+            '<span class="badge badge-accepted" style="margin-bottom:4px;">★ Top Recommendation</span>' +
+            '<h4>' + esc(best.name) + '</h4>' +
+          '</div>' +
+          '<div class="hm-rec-gain">+' + best.gainPct + '% Coverage</div>' +
+        '</div>' +
+        '<p class="hm-rec-reason">' + esc(reason) + '</p>' +
+        '<div class="hm-rec-stats">' +
+          '<div class="hm-rec-stat"><span>Uncovered Covered</span><strong>' + best.uncoveredCapturedCount + ' requests</strong></div>' +
+          '<div class="hm-rec-stat"><span>New Total Coverage</span><strong>' + best.newCoveredPct + '%</strong></div>' +
+          '<div class="hm-rec-stat"><span>Advisor Score</span><strong>' + best.score.toFixed(1) + '</strong></div>' +
+        '</div>' +
+        '<div class="hm-rec-meds"><strong>Stock Priority (Top 3):</strong> ' + renderTopMedsHtml(best.topMeds) + '</div>' +
+        (runnerUp && runnerUp.uncoveredCapturedCount > 0
+          ? '<div class="hm-rec-runner">Runner-up (#2): <strong>' + esc(runnerUp.name) + '</strong> — covers ' + runnerUp.uncoveredCapturedCount + ' uncovered requests (+' + runnerUp.gainPct + '% coverage, score ' + runnerUp.score.toFixed(1) + ').</div>'
+          : '');
+    }
+  }
+
+  function renderCustomSpotStats(lat, lng, filtered) {
+    var baseCoverage = computeCoverage(filtered);
+    var stats = evaluateSpotCoverage('Custom Spot', lat, lng, filtered, baseCoverage);
+    var resultEl = document.getElementById('hmAdvisorResult');
+    var clearBtn = document.getElementById('hmClearAdvisorBtn');
+    if (clearBtn) clearBtn.style.display = 'inline-flex';
+
+    if (customSpotMarker) {
+      customSpotMarker.bindPopup(
+        '<div class="hm-popup">' +
+          '<h4>📍 Custom Test Spot</h4>' +
+          '<div class="hm-popup-row"><span>Uncovered Covered</span><strong>' + stats.uncoveredCapturedCount + ' requests</strong></div>' +
+          '<div class="hm-popup-row"><span>New Coverage</span><strong>' + stats.newCoveredPct + '% (+' + stats.gainPct + '%)</strong></div>' +
+          '<div class="hm-popup-row"><span>Hint</span><strong>Drag pin to test nearby</strong></div>' +
+        '</div>'
+      );
+    }
+
+    if (resultEl) {
+      resultEl.style.display = 'block';
+      resultEl.innerHTML =
+        '<div class="hm-rec-header">' +
+          '<div>' +
+            '<span class="badge badge-new" style="margin-bottom:4px;">📍 What-If Custom Location (Draggable)</span>' +
+            '<h4>Lat ' + lat.toFixed(4) + ', Lng ' + lng.toFixed(4) + '</h4>' +
+          '</div>' +
+          '<div class="hm-rec-gain">+' + stats.gainPct + '% Coverage</div>' +
+        '</div>' +
+        '<div class="hm-rec-stats">' +
+          '<div class="hm-rec-stat"><span>Uncovered Covered</span><strong>' + stats.uncoveredCapturedCount + ' requests</strong></div>' +
+          '<div class="hm-rec-stat"><span>New Total Coverage</span><strong>' + stats.newCoveredPct + '%</strong></div>' +
+          '<div class="hm-rec-stat"><span>Total in 3 km Radius</span><strong>' + stats.totalInRadiusCount + ' requests</strong></div>' +
+        '</div>' +
+        '<div class="hm-rec-meds"><strong>Top 3 Medicines Here:</strong> ' + renderTopMedsHtml(stats.topMeds) + '</div>';
+    }
+  }
+
+  function placeCustomSpot(lat, lng) {
+    if (!demandMap || !advisorLayer) return;
+    advisorLayer.clearLayers();
+    advisorMode = 'custom';
+    customSpotLatLng = { lat: lat, lng: lng };
+    var radiusMeters = (HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3) * 1000;
+
+    customSpotCircle = L.circle([lat, lng], {
+      radius: radiusMeters,
+      color: '#C8862A',
+      weight: 2,
+      dashArray: '4, 4',
+      fillColor: '#E3A23F',
+      fillOpacity: 0.2
+    }).addTo(advisorLayer);
+
+    var dragIcon = L.divIcon({
+      className: 'hm-drag-icon-wrap',
+      html: '<div class="hm-drag-marker" title="Drag me to move test camp">📍</div>',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    });
+
+    customSpotMarker = L.marker([lat, lng], { icon: dragIcon, draggable: true }).addTo(advisorLayer);
+
+    customSpotMarker.on('drag', function (ev) {
+      var pos = ev.target.getLatLng();
+      customSpotLatLng = { lat: pos.lat, lng: pos.lng };
+      if (customSpotCircle) customSpotCircle.setLatLng(pos);
+      renderCustomSpotStats(pos.lat, pos.lng, getFilteredRequests());
+    });
+
+    renderCustomSpotStats(lat, lng, getFilteredRequests());
+    customSpotMarker.openPopup();
+  }
+
+  function clearAdvisor() {
+    advisorMode = 'none';
+    isTestSpotPicking = false;
+    customSpotLatLng = null;
+    customSpotMarker = null;
+    customSpotCircle = null;
+    lastRecommendation = null;
+    lastBestBounds = null;
+
+    if (advisorLayer) advisorLayer.clearLayers();
+
+    var mapEl = document.getElementById('demandMap');
+    if (mapEl) mapEl.classList.remove('hm-pick-cursor');
+
+    var testBtn = document.getElementById('hmTestSpotBtn');
+    if (testBtn) testBtn.classList.remove('active-pick');
+
+    var hintEl = document.getElementById('hmTestSpotHint');
+    if (hintEl) hintEl.style.display = 'none';
+
+    var resultEl = document.getElementById('hmAdvisorResult');
+    if (resultEl) {
+      resultEl.style.display = 'none';
+      resultEl.innerHTML = '';
+    }
+
+    var clearBtn = document.getElementById('hmClearAdvisorBtn');
+    if (clearBtn) clearBtn.style.display = 'none';
+  }
+
+  function isHeatmapVisible() {
+    var mapEl = document.getElementById('demandMap');
+    if (!demandMap || !mapEl) return false;
+    var sz = demandMap.getSize();
+    return mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0 && sz && sz.x > 0 && sz.y > 0;
+  }
+
+  function syncHeatLayerPoints(points) {
+    if (!heatLayer || !demandMap || !isHeatmapVisible()) return;
+    try {
+      if (!demandMap.hasLayer(heatLayer)) {
+        heatLayer.addTo(demandMap);
+      }
+      heatLayer.setLatLngs(points);
+      if (typeof heatLayer.redraw === 'function') {
+        heatLayer.redraw();
+      }
+    } catch (err) {
+      console.warn('Heatmap canvas draw deferred until visible:', err);
+    }
+  }
+
+  function renderHeatmapScene() {
+    if (!demandMap) return;
+    var filtered = getFilteredRequests();
+    var emptyOverlay = document.getElementById('heatmapEmptyOverlay');
+    var showingEl = document.getElementById('hmShowingCount');
+
+    if (showingEl) {
+      showingEl.textContent = 'Showing ' + filtered.length + ' request' + (filtered.length === 1 ? '' : 's');
+    }
+
+    if (emptyOverlay) {
+      emptyOverlay.style.display = filtered.length === 0 ? 'flex' : 'none';
+    }
+
+    // Only draw leaflet.heat canvas when the Impact tab container has non-zero dimensions
+    // (leaflet.heat throws IndexSizeError on 0x0 hidden containers)
+    var points = buildHeatPoints(filtered);
+    syncHeatLayerPoints(points);
+
+    // Update clickable area circle markers & existing camp coverage overlays
+    renderAreaMarkers(filtered);
+    renderExistingCamps();
+
+    // Rank areas, compute coverage gaps, and update summary, insight & Top 5 table
+    var ranked = rankAreas(filtered);
+    var coverage = computeCoverage(filtered);
+    renderHeatmapSummary(filtered, ranked);
+    renderCoverageSummary(coverage);
+    renderTopAreasTable(ranked, coverage);
+
+    // Keep advisor recommendation or custom what-if marker synced with active filters
+    if (advisorMode === 'suggest') {
+      renderRecommendation(filtered);
+    } else if (advisorMode === 'custom' && customSpotLatLng) {
+      renderCustomSpotStats(customSpotLatLng.lat, customSpotLatLng.lng, filtered);
+    }
+  }
+
+  function renderAreaMarkers(filtered) {
+    if (!demandMap || !areaMarkersLayer) return;
+    areaMarkersLayer.clearLayers();
+    areaMarkersByName = {};
+
+    // Aggregate filtered stats per area
+    var statsByArea = {};
+    HEATMAP_CONFIG.AREAS.forEach(function (a) {
+      statsByArea[a.name] = {
+        area: a,
+        count: 0,
+        totalQty: 0,
+        criticalCount: 0,
+        medCounts: {}
+      };
+    });
+
+    filtered.forEach(function (r) {
+      var bucket = statsByArea[r.area];
+      if (!bucket) return;
+      bucket.count += 1;
+      bucket.totalQty += r.quantity;
+      if (r.urgency === 'Critical') bucket.criticalCount += 1;
+      bucket.medCounts[r.medicine] = (bucket.medCounts[r.medicine] || 0) + 1;
+    });
+
+    HEATMAP_CONFIG.AREAS.forEach(function (a) {
+      var st = statsByArea[a.name];
+      var topMed = 'None';
+      var topMedCnt = 0;
+      Object.keys(st.medCounts).forEach(function (med) {
+        if (st.medCounts[med] > topMedCnt) {
+          topMedCnt = st.medCounts[med];
+          topMed = med;
+        }
+      });
+
+      var critShare = st.count > 0 ? Math.round((st.criticalCount / st.count) * 100) : 0;
+      var radius = st.count === 0 ? 5 : Math.min(14, 6 + Math.round(st.count / 4));
+      var fillColor = critShare >= 30 ? '#B3452F' : (st.count >= 12 ? '#E3A23F' : '#1F5C4E');
+
+      var marker = L.circleMarker([a.lat, a.lng], {
+        radius: radius,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: fillColor,
+        fillOpacity: 0.9
+      });
+
+      var popupHtml =
+        '<div class="hm-popup">' +
+          '<h4>' + esc(a.name) + '</h4>' +
+          '<div class="hm-popup-row"><span>Total Requests</span><strong>' + st.count + '</strong></div>' +
+          '<div class="hm-popup-row"><span>Total Quantity</span><strong>' + formatIndian(st.totalQty) + ' units</strong></div>' +
+          '<div class="hm-popup-row"><span>Most Requested</span><strong>' + esc(topMed) + '</strong></div>' +
+          '<div class="hm-popup-row"><span>Critical Share</span><strong>' + critShare + '% (' + st.criticalCount + ')</strong></div>' +
+        '</div>';
+
+      marker.bindPopup(popupHtml);
+      marker.addTo(areaMarkersLayer);
+      areaMarkersByName[a.name] = marker;
+    });
+  }
+
+  function invalidateHeatmapSize() {
+    if (!demandMap) return;
+    setTimeout(function () {
+      demandMap.invalidateSize();
+    }, 120);
+  }
+
+  function updateHeatmapTiles() {
+    if (!demandMap || !lightTileLayer || !darkTileLayer) return;
+    var isDark = document.body.classList.contains('dark-mode');
+    if (isDark) {
+      if (demandMap.hasLayer(lightTileLayer)) demandMap.removeLayer(lightTileLayer);
+      if (!demandMap.hasLayer(darkTileLayer)) darkTileLayer.addTo(demandMap);
+    } else {
+      if (demandMap.hasLayer(darkTileLayer)) demandMap.removeLayer(darkTileLayer);
+      if (!demandMap.hasLayer(lightTileLayer)) lightTileLayer.addTo(demandMap);
+    }
+  }
+
+  function initDemandHeatmap() {
+    populateRequestAreaSelect();
+
+    var mapEl = document.getElementById('demandMap');
+    if (!mapEl || typeof L === 'undefined') return;
+
+    demandMap = L.map('demandMap', {
+      center: HEATMAP_CONFIG.CITY_CENTER,
+      zoom: HEATMAP_CONFIG.DEFAULT_ZOOM,
+      scrollWheelZoom: false
+    });
+
+    lightTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap contributors'
+    });
+
+    darkTileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png', {
+      maxZoom: 18,
+      subdomains: 'abcd',
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    });
+
+    updateHeatmapTiles();
+
+    if (typeof L.heatLayer === 'function') {
+      heatLayer = L.heatLayer([], {
+        radius: 28,
+        blur: 20,
+        maxZoom: 15,
+        max: 1.0,
+        gradient: { 0.2: '#2563eb', 0.45: '#22c55e', 0.72: '#eab308', 1.0: '#ef4444' }
+      });
+      if (isHeatmapVisible()) {
+        heatLayer.addTo(demandMap);
+      }
+    }
+
+    areaMarkersLayer = L.layerGroup().addTo(demandMap);
+    campsLayer = L.layerGroup().addTo(demandMap);
+    advisorLayer = L.layerGroup().addTo(demandMap);
+
+    loadCombinedHeatmapRequests();
+    renderHeatmapScene();
+
+    // Next Camp Advisor controls
+    var suggestBtn = document.getElementById('hmSuggestCampBtn');
+    var testSpotBtn = document.getElementById('hmTestSpotBtn');
+    var clearAdvBtn = document.getElementById('hmClearAdvisorBtn');
+
+    if (suggestBtn) {
+      suggestBtn.addEventListener('click', function () {
+        isTestSpotPicking = false;
+        customSpotLatLng = null;
+        if (mapEl) mapEl.classList.remove('hm-pick-cursor');
+        if (testSpotBtn) testSpotBtn.classList.remove('active-pick');
+        var hintEl = document.getElementById('hmTestSpotHint');
+        if (hintEl) hintEl.style.display = 'none';
+
+        advisorMode = 'suggest';
+        renderRecommendation(getFilteredRequests());
+      });
+    }
+
+    if (testSpotBtn) {
+      testSpotBtn.addEventListener('click', function () {
+        isTestSpotPicking = !isTestSpotPicking;
+        testSpotBtn.classList.toggle('active-pick', isTestSpotPicking);
+        if (mapEl) mapEl.classList.toggle('hm-pick-cursor', isTestSpotPicking);
+        var hintEl = document.getElementById('hmTestSpotHint');
+        if (hintEl) hintEl.style.display = isTestSpotPicking ? 'block' : 'none';
+        if (clearAdvBtn) clearAdvBtn.style.display = 'inline-flex';
+      });
+    }
+
+    if (clearAdvBtn) {
+      clearAdvBtn.addEventListener('click', clearAdvisor);
+    }
+
+    demandMap.on('click', function (e) {
+      if (!isTestSpotPicking) return;
+      isTestSpotPicking = false;
+      if (testSpotBtn) testSpotBtn.classList.remove('active-pick');
+      if (mapEl) mapEl.classList.remove('hm-pick-cursor');
+      var hintEl = document.getElementById('hmTestSpotHint');
+      if (hintEl) hintEl.style.display = 'none';
+
+      placeCustomSpot(e.latlng.lat, e.latlng.lng);
+    });
+
+    var toggleCampsChk = document.getElementById('hmToggleCamps');
+    if (toggleCampsChk) {
+      toggleCampsChk.addEventListener('change', renderExistingCamps);
+    }
+
+    // Filter toolbar controls
+    var timeSel = document.getElementById('hmTimeFilter');
+    var catSel  = document.getElementById('hmCategoryFilter');
+    var urgSel  = document.getElementById('hmUrgencyFilter');
+    var resetBtn = document.getElementById('hmResetFiltersBtn');
+
+    if (timeSel) timeSel.addEventListener('change', renderHeatmapScene);
+    if (catSel) catSel.addEventListener('change', renderHeatmapScene);
+    if (urgSel) urgSel.addEventListener('change', renderHeatmapScene);
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        if (timeSel) timeSel.value = '90';
+        if (catSel) catSel.value = 'all';
+        if (urgSel) urgSel.value = 'all';
+        renderHeatmapScene();
+        if (typeof toast === 'function') toast('Heatmap filters reset', 'success');
+      });
+    }
+
+    // Click row in Top 5 table to fly map to area and open popup
+    var topBody = document.getElementById('hmTopAreasBody');
+    if (topBody) {
+      topBody.addEventListener('click', function (e) {
+        var row = e.target.closest('.hm-rank-row');
+        if (!row || !demandMap) return;
+        var areaName = row.getAttribute('data-area');
+        var areaObj = HEATMAP_CONFIG.AREAS.find(function (a) { return a.name === areaName; });
+        if (!areaObj) return;
+
+        demandMap.flyTo([areaObj.lat, areaObj.lng], 13, { duration: 0.7 });
+        var marker = areaMarkersByName[areaName];
+        if (marker) {
+          setTimeout(function () {
+            marker.openPopup();
+          }, 450);
+        }
+      });
+    }
+
+    // React to dark mode class changes on <body>
+    if (typeof MutationObserver !== 'undefined') {
+      var themeObs = new MutationObserver(function () {
+        updateHeatmapTiles();
+      });
+      themeObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+
+  function csvEscape(val) {
+    var str = String(val == null ? '' : val);
+    if (/[",\n\r]/.test(str)) {
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  function exportHeatmapCsv() {
+    var filtered = getFilteredRequests();
+    if (!filtered.length) {
+      if (typeof toast === 'function') toast('No filtered requests to export.', 'error');
+      return;
+    }
+
+    var headers = ['ID', 'Area', 'Medicine', 'Category', 'Quantity', 'Urgency', 'Date', 'Source'];
+    var lines = [headers.join(',')];
+
+    filtered.forEach(function (r) {
+      lines.push([
+        csvEscape(r.id),
+        csvEscape(r.area),
+        csvEscape(r.medicine),
+        csvEscape(r.category),
+        csvEscape(r.quantity),
+        csvEscape(r.urgency),
+        csvEscape(r.date),
+        csvEscape(r.isUserSubmitted ? 'NGO Request Form' : 'Sample Dataset')
+      ].join(','));
+    });
+
+    var csvContent = '\uFEFF' + lines.join('\r\n');
+    var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var dateStamp = new Date().toISOString().split('T')[0];
+    a.href = url;
+    a.download = 'meddonate-demand-requests-' + dateStamp + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+
+    if (typeof toast === 'function') {
+      toast('Exported ' + filtered.length + ' requests to CSV', 'success');
+    }
+  }
+
+  function printHeatmapReport() {
+    var reportEl = document.getElementById('heatmapPrintReport');
+    if (!reportEl) return;
+
+    var filtered = getFilteredRequests();
+    var ranked = rankAreas(filtered);
+    var coverage = computeCoverage(filtered);
+    var rec = recommendCamp(filtered);
+
+    var timeLabel = document.getElementById('hmTimeFilter')
+      ? document.getElementById('hmTimeFilter').options[document.getElementById('hmTimeFilter').selectedIndex].text
+      : 'All';
+    var catLabel = document.getElementById('hmCategoryFilter')
+      ? document.getElementById('hmCategoryFilter').options[document.getElementById('hmCategoryFilter').selectedIndex].text
+      : 'All Categories';
+    var urgLabel = document.getElementById('hmUrgencyFilter')
+      ? document.getElementById('hmUrgencyFilter').options[document.getElementById('hmUrgencyFilter').selectedIndex].text
+      : 'All';
+
+    var critTotal = filtered.filter(function (r) { return r.urgency === 'Critical'; }).length;
+    var hottest = ranked.length && ranked[0].count > 0 ? ranked[0].area : 'None';
+    var top5 = ranked.filter(function (a) { return a.count > 0; }).slice(0, 5);
+
+    var rowsHtml = top5.length
+      ? top5.map(function (a, i) {
+          var areaTot = coverage.totalByArea[a.area] || 0;
+          var areaUncov = coverage.uncoveredByArea[a.area] || 0;
+          var statusNote = (areaTot > 0 && (areaUncov / areaTot) >= 0.5) ? 'Underserved' : 'Covered / Partial';
+          return '<tr>' +
+            '<td>#' + (i + 1) + '</td>' +
+            '<td><strong>' + esc(a.area) + '</strong></td>' +
+            '<td>' + a.count + '</td>' +
+            '<td>' + a.criticalCount + '</td>' +
+            '<td>' + a.score + ' / 100</td>' +
+            '<td>' + esc(statusNote) + '</td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="6" style="text-align:center;">No requests match the selected filters.</td></tr>';
+
+    var recHtml = '';
+    if (advisorMode === 'custom' && customSpotLatLng) {
+      var spot = evaluateSpotCoverage('Custom What-If Location', customSpotLatLng.lat, customSpotLatLng.lng, filtered, coverage);
+      recHtml = '<p><strong>Selected What-If Spot:</strong> Lat ' + spot.lat.toFixed(4) + ', Lng ' + spot.lng.toFixed(4) +
+        ' &mdash; covers <strong>' + spot.uncoveredCapturedCount + '</strong> uncovered requests (+' + spot.gainPct + '% coverage, bringing total to ' + spot.newCoveredPct + '%).</p>' +
+        '<p><strong>Top Medicines to Stock:</strong> ' + (spot.topMeds.map(function (m) { return esc(m.name) + ' (' + m.count + ')'; }).join(', ') || 'None') + '</p>';
+    } else if (rec.best && rec.best.uncoveredCapturedCount > 0) {
+      var b = rec.best;
+      recHtml = '<p><strong>Recommended Area:</strong> ' + esc(b.name) + ' (Score: ' + b.score.toFixed(1) + ')</p>' +
+        '<p>Covers <strong>' + b.uncoveredCapturedCount + '</strong> currently uncovered requests, improving total coverage by <strong>+' + b.gainPct + '%</strong> (to ' + b.newCoveredPct + '%).</p>' +
+        '<p><strong>Top 3 Medicines to Stock:</strong> ' + (b.topMeds.map(function (m) { return esc(m.name) + ' (' + m.count + ')'; }).join(', ') || 'None') + '</p>' +
+        (rec.runnerUp && rec.runnerUp.uncoveredCapturedCount > 0
+          ? '<p><strong>Runner-up (#2):</strong> ' + esc(rec.runnerUp.name) + ' (+' + rec.runnerUp.gainPct + '% coverage, score ' + rec.runnerUp.score.toFixed(1) + ')</p>'
+          : '');
+    } else {
+      recHtml = '<p>All filtered requests are currently within existing camp coverage or no requests matched.</p>';
+    }
+
+    var insightEl = document.getElementById('hmInsightText');
+    var insightStr = insightEl ? insightEl.textContent : '';
+
+    reportEl.innerHTML =
+      '<div class="hm-print-doc">' +
+        '<div class="hm-print-header">' +
+          '<div>' +
+            '<h1>MedDonate &mdash; Regional Demand &amp; Camp Location Report</h1>' +
+            '<p>' + esc(ngoData.org.name) + ' &middot; City: ' + esc(HEATMAP_CONFIG.CITY_NAME) + ' &middot; Generated: ' + esc(new Date().toLocaleString('en-IN')) + '</p>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="hm-print-block">' +
+          '<h3>Filters Applied</h3>' +
+          '<p><strong>Time Range:</strong> ' + esc(timeLabel) + ' &nbsp;|&nbsp; <strong>Category:</strong> ' + esc(catLabel) + ' &nbsp;|&nbsp; <strong>Min Urgency:</strong> ' + esc(urgLabel) + '</p>' +
+        '</div>' +
+
+        '<div class="hm-print-grid">' +
+          '<div class="hm-print-stat"><span>Total Requests</span><strong>' + formatIndian(filtered.length) + '</strong></div>' +
+          '<div class="hm-print-stat"><span>Hottest Area</span><strong>' + esc(hottest) + '</strong></div>' +
+          '<div class="hm-print-stat"><span>Critical Requests</span><strong>' + formatIndian(critTotal) + '</strong></div>' +
+          '<div class="hm-print-stat"><span>Camp Coverage (3 km)</span><strong>' + coverage.coveredPct + '% covered / ' + coverage.uncoveredPct + '% uncovered</strong></div>' +
+        '</div>' +
+
+        (insightStr ? '<p class="hm-print-insight"><strong>Key Insight:</strong> ' + esc(insightStr) + '</p>' : '') +
+
+        '<div class="hm-print-block">' +
+          '<h3>Top 5 Demand Areas</h3>' +
+          '<table class="hm-print-table">' +
+            '<thead><tr><th>Rank</th><th>Area</th><th>Requests</th><th>Critical</th><th>Demand Score</th><th>Coverage Status</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+
+        '<div class="hm-print-block">' +
+          '<h3>Next Camp Recommendation</h3>' +
+          recHtml +
+        '</div>' +
+      '</div>';
+
+    document.body.classList.add('printing-heatmap-report');
+    var cleanupPrint = function () {
+      document.body.classList.remove('printing-heatmap-report');
+    };
+    window.addEventListener('afterprint', cleanupPrint, { once: true });
+    setTimeout(cleanupPrint, 2500);
+    window.print();
+  }
+
+    // Export controls
+    var csvBtn = document.getElementById('hmDownloadCsvBtn');
+    var reportBtn = document.getElementById('hmDownloadReportBtn');
+    if (csvBtn) csvBtn.addEventListener('click', exportHeatmapCsv);
+    if (reportBtn) reportBtn.addEventListener('click', printHeatmapReport);
+
+    // Fix grey tiles if container resizes or becomes visible later
+    window.addEventListener('resize', invalidateHeatmapSize);
+    if (typeof ResizeObserver !== 'undefined') {
+      var mapResizeObs = new ResizeObserver(function () {
+        invalidateHeatmapSize();
+      });
+      mapResizeObs.observe(mapEl);
+    }
+    invalidateHeatmapSize();
+  }
+
+  /* ============================================================
+     8. TABBED DASHBOARD NAVIGATION
+     ============================================================ */
+  var STORAGE_KEY_ACTIVE_TAB = 'meddonate_ngo_active_tab';
+  var TAB_PANEL_IDS = {
+    overview:  'tabPanelOverview',
+    medicines: 'tabPanelMedicines',
+    batches:   'tabPanelBatches',
+    impact:    'tabPanelImpact',
+    journey:   'tabPanelJourney'
+  };
+  var activeTabId = 'overview';
+  var tabsReady = false;
+
+  function getTabFromHash() {
+    var hash = window.location.hash || '';
+    if (!hash.startsWith('#tab=')) return null;
+    var candidate = hash.slice(5).trim().toLowerCase();
+    return TAB_PANEL_IDS.hasOwnProperty(candidate) ? candidate : null;
+  }
+
+  // Handles resize/reflow when a tab containing Chart.js, Leaflet, or Timeline opens
+  function onTabActivated(tabId) {
+    if (!tabsReady || !TAB_PANEL_IDS || !tabId) return;
+    // Ensure reveal animations inside newly shown panels are never stuck hidden
+    var activePanelEl = document.getElementById(TAB_PANEL_IDS[tabId]);
+    if (activePanelEl) {
+      activePanelEl.querySelectorAll('.md-reveal:not(.md-visible)').forEach(function (el) {
+        el.classList.add('md-visible');
+      });
+    }
+
+    if (tabId === 'overview' && donationsChartInstance) {
+      requestAnimationFrame(function () {
+        donationsChartInstance.resize();
+        donationsChartInstance.update();
+      });
+    } else if (tabId === 'impact' && demandMap) {
+      setTimeout(function () {
+        demandMap.invalidateSize();
+        syncHeatLayerPoints(buildHeatPoints(getFilteredRequests()));
+        if (advisorMode === 'suggest' && lastBestBounds) {
+          demandMap.fitBounds(lastBestBounds, { padding: [45, 45], maxZoom: 13 });
+        }
+      }, 60);
+    } else if (tabId === 'journey') {
+      if (typeof initTimelineObserver === 'function') {
+        initTimelineObserver();
+      }
+    }
+  }
+
+  function switchTab(tabId, options) {
+    if (!TAB_PANEL_IDS.hasOwnProperty(tabId)) tabId = 'overview';
+    options = options || {};
+    activeTabId = tabId;
+
+    // Update tab buttons
+    var tabBtns = document.querySelectorAll('#dashTabBar .dash-tab');
+    tabBtns.forEach(function (btn) {
+      var isMatch = btn.getAttribute('data-tab') === tabId;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      btn.setAttribute('tabindex', isMatch ? '0' : '-1');
+    });
+
+    // Update tab panels
+    Object.keys(TAB_PANEL_IDS).forEach(function (key) {
+      var panel = document.getElementById(TAB_PANEL_IDS[key]);
+      if (!panel) return;
+      var isMatch = key === tabId;
+      if (isMatch) {
+        panel.removeAttribute('hidden');
+        panel.classList.add('active');
+      } else {
+        panel.setAttribute('hidden', 'hidden');
+        panel.classList.remove('active');
+      }
+    });
+
+    // Persist active tab
+    try {
+      localStorage.setItem(STORAGE_KEY_ACTIVE_TAB, tabId);
+    } catch (e) {}
+
+    // Update #tab= deep link ONLY if not inside a #batch= QR scan URL
+    var currentHash = window.location.hash || '';
+    if (options.updateHash !== false && !currentHash.startsWith('#batch=')) {
+      var targetHash = '#tab=' + tabId;
+      if (currentHash !== targetHash) {
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', targetHash);
+        } else {
+          window.location.hash = targetHash;
+        }
+      }
+    }
+
+    if (typeof onTabActivated === 'function') {
+      onTabActivated(tabId);
+    }
+  }
+
+  function initDashboardTabs() {
+    var tabBar = document.getElementById('dashTabBar');
+    if (!tabBar) return;
+    tabsReady = true;
+
+    tabBar.addEventListener('click', function (e) {
+      var btn = e.target.closest('.dash-tab');
+      if (!btn) return;
+      var target = btn.getAttribute('data-tab');
+      switchTab(target, { updateHash: true });
+    });
+
+    // Keyboard arrow support on tablist
+    tabBar.addEventListener('keydown', function (e) {
+      var btn = e.target.closest('.dash-tab');
+      if (!btn) return;
+      var btns = Array.prototype.slice.call(tabBar.querySelectorAll('.dash-tab'));
+      var idx = btns.indexOf(btn);
+      if (idx === -1) return;
+      var nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % btns.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + btns.length) % btns.length;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        btns[nextIdx].focus();
+        switchTab(btns[nextIdx].getAttribute('data-tab'), { updateHash: true });
+      }
+    });
+
+    // React strictly to #tab= hash changes (never touch #batch= hashes)
+    window.addEventListener('hashchange', function () {
+      var hash = window.location.hash || '';
+      if (hash.startsWith('#batch=')) return;
+      var tabFromHash = getTabFromHash();
+      if (tabFromHash) {
+        switchTab(tabFromHash, { updateHash: false });
+      }
+    });
+
+    // Determine initial tab: #tab= deep link > localStorage > 'overview'
+    var currentHash = window.location.hash || '';
+    if (currentHash.startsWith('#batch=')) {
+      var savedWhileBatch = 'overview';
+      try { savedWhileBatch = localStorage.getItem(STORAGE_KEY_ACTIVE_TAB) || 'overview'; } catch (e) {}
+      switchTab(savedWhileBatch, { updateHash: false });
+      updateTabBadges();
+      return;
+    }
+
+    var hashTab = getTabFromHash();
+    var storedTab = 'overview';
+    try { storedTab = localStorage.getItem(STORAGE_KEY_ACTIVE_TAB) || 'overview'; } catch (e) {}
+    switchTab(hashTab || storedTab, { updateHash: !!hashTab });
+    updateTabBadges();
+
+    // Keep hidden panels & tab badges synced if localStorage changes in another tab
+    window.addEventListener('storage', function (e) {
+      if (!e || e.key === STORAGE_KEY_BATCHES || e.key === null) {
+        try {
+          var sBatches = localStorage.getItem(STORAGE_KEY_BATCHES);
+          if (sBatches) batches = JSON.parse(sBatches);
+        } catch (err) {}
+        if (typeof renderBatchTable === 'function') renderBatchTable();
+      }
+      if (!e || e.key === 'meddonate_requests' || e.key === null) {
+        try {
+          var sReqs = localStorage.getItem('meddonate_requests');
+          if (sReqs) medicineRequests = JSON.parse(sReqs);
+        } catch (err) {}
+        if (typeof renderMyRequests === 'function') renderMyRequests();
+        if (typeof refreshHeatmapData === 'function') refreshHeatmapData();
+      }
+      updateTabBadges();
+    });
+  }
+
+  // Updates dynamic count badges on Medicines (pending/incoming) and Batches (expiring soon) tabs
+  function updateTabBadges() {
+    var medBadge = document.getElementById('tabBadgeMedicines');
+    if (medBadge) {
+      var pendingIncoming = (listings || []).filter(function (l) { return l.status === 'new'; }).length;
+      var reqCount = (medicineRequests || []).length;
+      var totalMedPending = pendingIncoming + reqCount;
+      medBadge.textContent = totalMedPending;
+      medBadge.style.display = totalMedPending > 0 ? 'inline-flex' : 'none';
+    }
+
+    var batchBadge = document.getElementById('tabBadgeBatches');
+    if (batchBadge) {
+      var expiringSoon = (batches || []).filter(function (b) {
+        return getBatchExpiryInfo(b.expiry).status === 'warning';
+      }).length;
+      batchBadge.textContent = expiringSoon;
+      batchBadge.style.display = expiringSoon > 0 ? 'inline-flex' : 'none';
+    }
+  }
+
+  function initHeroBannerToggle() {
+    var banner = document.getElementById('heroBanner');
+    var toggleBtn = document.getElementById('heroToggleBtn');
+    if (!banner || !toggleBtn) return;
+
+    var STORAGE_KEY_HERO = 'meddonate_ngo_hero_expanded';
+    var expanded = false;
+    try {
+      expanded = localStorage.getItem(STORAGE_KEY_HERO) === '1';
+    } catch (e) {}
+
+    function syncBannerState() {
+      banner.classList.toggle('hero-collapsed', !expanded);
+      toggleBtn.textContent = expanded ? 'Hide banner' : 'Show banner';
+      toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+
+    syncBannerState();
+
+    toggleBtn.addEventListener('click', function () {
+      expanded = !expanded;
+      try {
+        localStorage.setItem(STORAGE_KEY_HERO, expanded ? '1' : '0');
+      } catch (e) {}
+      syncBannerState();
+    });
+  }
+
+  initDashboardTabs();
+  initHeroBannerToggle();
+  try {
+    initDemandHeatmap();
+  } catch (err) {
+    console.error('Heatmap init failed:', err);
   }
 
 })();
