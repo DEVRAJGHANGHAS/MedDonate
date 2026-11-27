@@ -72,13 +72,7 @@
 
   <!-- ===== TAB PANELS CONTAINER ===== -->
   <main class="tab-panels" id="dashTabPanels">
-    <section role="tabpanel" class="tab-panel active" id="tabPanelOverview" aria-labelledby="tabBtnOverview"></section>
-    <section role="tabpanel" class="tab-panel" id="tabPanelMedicines" aria-labelledby="tabBtnMedicines" hidden></section>
-    <section role="tabpanel" class="tab-panel" id="tabPanelBatches" aria-labelledby="tabBtnBatches" hidden></section>
-    <section role="tabpanel" class="tab-panel" id="tabPanelImpact" aria-labelledby="tabBtnImpact" hidden></section>
-    <section role="tabpanel" class="tab-panel" id="tabPanelJourney" aria-labelledby="tabBtnJourney" hidden></section>
-  </main>
-
+    <section role="tabpanel" class="tab-panel active" id="tabPanelOverview" aria-labelledby="tabBtnOverview">
   <!-- ===== HERO ===== -->
   <section class="hero-banner" id="heroBanner">
     <div>
@@ -158,16 +152,9 @@
     </section>
   </div>
 
-  <!-- ===== OUR JOURNEY (MILESTONE TIMELINE) ===== -->
-  <section class="timeline-section" id="journeySection">
-    <div class="section-header" style="margin: 32px 0 20px;">
-      <h2 style="font-size:1.1rem;">Our Journey</h2>
-    </div>
-    <div class="timeline" id="timelineContainer">
-      <!-- Milestones rendered dynamically via JavaScript -->
-    </div>
-  </section>
+    </section>
 
+    <section role="tabpanel" class="tab-panel" id="tabPanelMedicines" aria-labelledby="tabBtnMedicines" hidden>
   <!-- ===== SERVICE RANGE BAR ===== -->
   <div class="range-bar">
     <div class="range-label">
@@ -235,6 +222,32 @@
     <!-- Rendered dynamically -->
   </div>
 
+  <!-- ===== MY REQUESTS ===== -->
+  <section class="my-requests-section" id="myRequestsSection" style="display:none;">
+    <div class="section-header" style="margin-top:32px;">
+      <h2>My Medicine Requests</h2>
+    </div>
+    <div class="my-requests-wrap">
+      <table class="my-requests-table" id="myRequestsTable">
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Qty</th>
+            <th>Date</th>
+            <th>Requester</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="myRequestsBody">
+          <!-- Rendered by JS -->
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelBatches" aria-labelledby="tabBtnBatches" hidden>
   <!-- ===== BATCH TRACKING ===== -->
   <section class="batch-tracking-section" id="batchTrackingSection">
     <div class="section-header" style="margin-top: 36px; margin-bottom: 16px;">
@@ -311,6 +324,9 @@
     </div>
   </section>
 
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelImpact" aria-labelledby="tabBtnImpact" hidden>
   <!-- ===== DEMAND HEATMAP & CAMP LOCATION ADVISOR ===== -->
   <section class="heatmap-section" id="demandHeatmapSection">
     <div class="section-header" style="margin-top: 36px; margin-bottom: 16px;">
@@ -482,28 +498,21 @@
     </div>
   </section>
 
-  <!-- ===== MY REQUESTS ===== -->
-  <section class="my-requests-section" id="myRequestsSection" style="display:none;">
-    <div class="section-header" style="margin-top:32px;">
-      <h2>My Medicine Requests</h2>
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelJourney" aria-labelledby="tabBtnJourney" hidden>
+  <!-- ===== OUR JOURNEY (MILESTONE TIMELINE) ===== -->
+  <section class="timeline-section" id="journeySection">
+    <div class="section-header" style="margin: 32px 0 20px;">
+      <h2 style="font-size:1.1rem;">Our Journey</h2>
     </div>
-    <div class="my-requests-wrap">
-      <table class="my-requests-table" id="myRequestsTable">
-        <thead>
-          <tr>
-            <th>Medicine</th>
-            <th>Qty</th>
-            <th>Date</th>
-            <th>Requester</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="myRequestsBody">
-          <!-- Rendered by JS -->
-        </tbody>
-      </table>
+    <div class="timeline" id="timelineContainer">
+      <!-- Milestones rendered dynamically via JavaScript -->
     </div>
   </section>
+
+    </section>
+  </main>
 
   <!-- ===== FOOTER ===== -->
   <footer class="dash-footer">
@@ -1127,6 +1136,7 @@
     }).join('');
 
     updateStats();
+    if (typeof updateTabBadges === 'function') updateTabBadges();
   }
 
   function buildCard(l) {
@@ -1820,6 +1830,8 @@
         '<td><span class="badge badge-pending">Pending</span></td>' +
         '</tr>';
     }).join('');
+
+    if (typeof updateTabBadges === 'function') updateTabBadges();
   }
 
   /* ============================================================
@@ -2291,6 +2303,8 @@
     if (elTotal) elTotal.textContent = total;
     if (elExpiring) elExpiring.textContent = expiring;
     if (elDelivered) elDelivered.textContent = delivered;
+
+    if (typeof updateTabBadges === 'function') updateTabBadges();
   }
 
   // Render Table
@@ -4219,6 +4233,7 @@
       var savedWhileBatch = 'overview';
       try { savedWhileBatch = localStorage.getItem(STORAGE_KEY_ACTIVE_TAB) || 'overview'; } catch (e) {}
       switchTab(savedWhileBatch, { updateHash: false });
+      updateTabBadges();
       return;
     }
 
@@ -4226,6 +4241,48 @@
     var storedTab = 'overview';
     try { storedTab = localStorage.getItem(STORAGE_KEY_ACTIVE_TAB) || 'overview'; } catch (e) {}
     switchTab(hashTab || storedTab, { updateHash: !!hashTab });
+    updateTabBadges();
+
+    // Keep hidden panels & tab badges synced if localStorage changes in another tab
+    window.addEventListener('storage', function (e) {
+      if (!e || e.key === STORAGE_KEY_BATCHES || e.key === null) {
+        try {
+          var sBatches = localStorage.getItem(STORAGE_KEY_BATCHES);
+          if (sBatches) batches = JSON.parse(sBatches);
+        } catch (err) {}
+        if (typeof renderBatchTable === 'function') renderBatchTable();
+      }
+      if (!e || e.key === 'meddonate_requests' || e.key === null) {
+        try {
+          var sReqs = localStorage.getItem('meddonate_requests');
+          if (sReqs) medicineRequests = JSON.parse(sReqs);
+        } catch (err) {}
+        if (typeof renderMyRequests === 'function') renderMyRequests();
+        if (typeof refreshHeatmapData === 'function') refreshHeatmapData();
+      }
+      updateTabBadges();
+    });
+  }
+
+  // Updates dynamic count badges on Medicines (pending/incoming) and Batches (expiring soon) tabs
+  function updateTabBadges() {
+    var medBadge = document.getElementById('tabBadgeMedicines');
+    if (medBadge) {
+      var pendingIncoming = (listings || []).filter(function (l) { return l.status === 'new'; }).length;
+      var reqCount = (medicineRequests || []).length;
+      var totalMedPending = pendingIncoming + reqCount;
+      medBadge.textContent = totalMedPending;
+      medBadge.style.display = totalMedPending > 0 ? 'inline-flex' : 'none';
+    }
+
+    var batchBadge = document.getElementById('tabBadgeBatches');
+    if (batchBadge) {
+      var expiringSoon = (batches || []).filter(function (b) {
+        return getBatchExpiryInfo(b.expiry).status === 'warning';
+      }).length;
+      batchBadge.textContent = expiringSoon;
+      batchBadge.style.display = expiringSoon > 0 ? 'inline-flex' : 'none';
+    }
   }
 
   initDashboardTabs();
