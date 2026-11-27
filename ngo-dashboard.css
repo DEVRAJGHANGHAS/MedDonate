@@ -1415,26 +1415,6 @@ body.dark-mode .badge-latest {
   margin-top: 3px;
 }
 
-/* ========================== BATCH DARK MODE OVERRIDES ========================== */
-body.dark-mode .batch-summary-card {
-  background: var(--surface);
-  border-color: var(--line);
-  color: var(--ink);
-}
-
-@media (max-width: 768px) {
-  .batch-summary-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 480px) {
-  .batch-summary-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-
 /* Toolbar */
 .batch-toolbar {
   display: flex;
@@ -1611,48 +1591,224 @@ body.dark-mode .batch-summary-card {
   color: #7627bb;
 }
 
-/* Action Buttons */
+/* Table Action Buttons */
 .batch-actions {
   display: flex;
   gap: 6px;
-  flex-wrap: wrap;
+  align-items: center;
+  flex-wrap: nowrap;
 }
 
 .btn-action-sm {
-  padding: 5px 9px;
+  padding: 5px 10px;
   font-size: 0.76rem;
+  border-radius: var(--radius-pill);
   font-weight: 600;
-  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  cursor: pointer;
-  transition: background .15s ease, border-color .15s ease;
-  white-space: nowrap;
+  transition: all .15s ease;
 }
 
-.btn-action-sm:hover:not(:disabled) {
-  background: var(--surface-2);
+.btn-action-sm:hover {
   border-color: var(--green-600);
-}
-
-.btn-action-sm:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  background: var(--surface-2);
 }
 
 .btn-action-primary {
-  background: var(--green-100);
-  color: var(--green-700);
-  border-color: rgba(31, 92, 78, 0.2);
+  background: var(--green-700);
+  color: #ffffff;
+  border-color: var(--green-700);
 }
 
-.btn-action-primary:hover:not(:disabled) {
+.btn-action-primary:hover {
   background: var(--green-600);
+  border-color: var(--green-600);
   color: #ffffff;
 }
 
-/* Extra Dark Mode Overrides */
+.btn-action-sm[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ========================== SCAN RESULT VIEW ========================== */
+.batch-scan-view {
+  min-height: 100vh;
+  background: var(--bg);
+  padding: 24px 16px 40px;
+}
+
+.scan-container {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.scan-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.scan-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.08);
+}
+
+.scan-header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.scan-title {
+  font-size: 1.35rem;
+  margin-bottom: 4px;
+  color: var(--ink);
+}
+
+.scan-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 22px;
+  background: var(--surface-2);
+  padding: 14px 16px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--line);
+}
+
+.scan-meta-item .lbl {
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: .03em;
+  margin-bottom: 2px;
+}
+
+.scan-meta-item .val {
+  font-size: 0.95rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Vertical History Timeline in Scan Card */
+.scan-timeline-wrap {
+  margin-top: 10px;
+}
+
+.scan-timeline-wrap h4 {
+  font-size: 0.92rem;
+  margin-bottom: 14px;
+  color: var(--ink);
+}
+
+.scan-timeline {
+  position: relative;
+  padding-left: 28px;
+}
+
+.scan-timeline::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 9px;
+  width: 2px;
+  background: var(--line);
+}
+
+.scan-step {
+  position: relative;
+  padding-bottom: 18px;
+}
+
+.scan-step:last-child {
+  padding-bottom: 0;
+}
+
+.scan-step-dot {
+  position: absolute;
+  left: -28px;
+  top: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  font-weight: bold;
+  z-index: 2;
+  transition: all .2s ease;
+}
+
+.scan-step.completed .scan-step-dot {
+  background: var(--green-600);
+  border-color: var(--green-600);
+  color: #ffffff;
+}
+
+.scan-step.active .scan-step-dot {
+  background: #ffffff;
+  border-color: var(--green-600);
+  box-shadow: 0 0 0 4px rgba(42, 118, 99, 0.2);
+}
+
+.scan-step.pending .scan-step-dot {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+
+.scan-step-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.scan-step-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.scan-step.pending .scan-step-title {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.scan-step-date {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.scan-footer-stamp {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+/* ========================== BATCH DARK MODE OVERRIDES ========================== */
+body.dark-mode .batch-summary-card,
 body.dark-mode .batch-table-wrap,
 body.dark-mode .batch-select,
 body.dark-mode .batch-search-wrap input,
@@ -1700,16 +1856,15 @@ body.dark-mode .badge-delivered {
   color: #d7aefb;
 }
 
-@media (max-width: 768px) {
-  .batch-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .batch-filter-wrap {
-    justify-content: space-between;
-  }
+body.dark-mode .scan-card {
+  background: var(--surface);
+  border-color: var(--line);
 }
 
+body.dark-mode .scan-meta-grid {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
 
 /* ========================== PRINT STYLESHEET ========================== */
 @media print {
@@ -1738,3 +1893,26 @@ body.dark-mode .badge-delivered {
     display: block !important;
   }
 }
+
+@media (max-width: 768px) {
+  .batch-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .batch-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .batch-filter-wrap {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 480px) {
+  .batch-summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .scan-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

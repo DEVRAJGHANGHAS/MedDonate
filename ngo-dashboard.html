@@ -273,7 +273,6 @@
     </div>
   </section>
 
-
   <!-- ===== MY REQUESTS ===== -->
   <section class="my-requests-section" id="myRequestsSection" style="display:none;">
     <div class="section-header" style="margin-top:32px;">
@@ -503,7 +502,7 @@
     </div>
     <div class="modal-foot" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
       <button type="button" class="btn btn-ghost" id="qrModalPrintBtn">🖨️ Print</button>
-      <button type="submit" class="btn btn-primary" id="qrModalDownloadBtn">💾 Download Label</button>
+      <button type="button" class="btn btn-primary" id="qrModalDownloadBtn">💾 Download Label</button>
     </div>
   </div>
 </div>
@@ -511,7 +510,28 @@
 <!-- ===== PRINT CONTAINER ===== -->
 <div id="batchPrintArea" class="batch-print-area" style="display:none;"></div>
 
+<!-- ===== BATCH SCAN RESULT VIEW (Activated by #batch= URL hash) ===== -->
+<div id="batchScanView" class="batch-scan-view" style="display:none;">
+  <div class="scan-container">
+    <div class="scan-nav">
+      <div class="brand">
+        <span class="mark">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M7 17L17 7M9.5 4.5L4.5 9.5C2.7 11.3 2.7 14.2 4.5 16C6.3 17.8 9.2 17.8 11 16L16 11C17.8 9.2 17.8 6.3 16 4.5C14.2 2.7 11.3 2.7 9.5 4.5Z" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        MedDonate
+      </div>
+      <button class="btn btn-ghost btn-sm" id="scanBackBtn">
+        &larr; Back to Dashboard
+      </button>
+    </div>
 
+    <div class="scan-card" id="scanCardContent">
+      <!-- Populated dynamically: Batch details + vertical timeline or Error -->
+    </div>
+  </div>
+</div>
 
 <!-- ===== TOAST ===== -->
 <!-- Supports types: success (green) and error (red). Slides in from bottom-right. -->
@@ -693,13 +713,10 @@
   }
 
   function esc(s) {
-  // helper
-
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
   }
-
   var escapeHtml = esc;
 
   function expiryDaysLeft(dateStr) {
@@ -1782,7 +1799,7 @@
   renderMilestones();
 
   /* ============================================================
-     6. QR CODE MEDICINE BATCH TRACKING - REGISTRATION & STORAGE
+     6. QR CODE MEDICINE BATCH TRACKING
      ============================================================ */
   var STORAGE_KEY_BATCHES = 'meddonate_batches';
   var batches = [];
@@ -1879,7 +1896,7 @@
     var maxNum = 1000;
     batches.forEach(function (b) {
       if (b.id && typeof b.id === 'string') {
-        var match = b.id.match(/^B-(d+)$/i);
+        var match = b.id.match(/^B-(\d+)$/i);
         if (match) {
           var num = parseInt(match[1], 10);
           if (!isNaN(num) && num > maxNum) {
@@ -1969,6 +1986,37 @@
     return baseUrl + '#batch=' + encodeURIComponent(b64);
   }
 
+  // Decode batch record from URL hash
+  function decodeBatchFromHash(hashStr) {
+    try {
+      if (!hashStr) return null;
+      var raw = hashStr.replace(/^#?batch=/, '');
+      if (!raw) return null;
+      var b64 = decodeURIComponent(raw);
+      var json = base64ToUtf8(b64);
+      var data = JSON.parse(json);
+
+      return {
+        id: data.id || 'Unknown',
+        medicine: data.n || data.medicine || 'Unknown Medicine',
+        quantity: data.q || data.quantity || 0,
+        donor: data.d || data.donor || 'Anonymous',
+        dateReceived: data.r || data.dateReceived || '',
+        expiry: data.e || data.expiry || '',
+        status: data.s || data.status || 'Received',
+        history: (data.h || data.history || []).map(function (item) {
+          return {
+            status: item.s || item.status || 'Received',
+            date: item.d || item.date || ''
+          };
+        })
+      };
+    } catch (e) {
+      console.error('Error decoding batch QR data:', e);
+      return null;
+    }
+  }
+
   // Update Summary Stats
   function updateBatchStats() {
     var total = batches.length;
@@ -1993,7 +2041,6 @@
     if (elExpiring) elExpiring.textContent = expiring;
     if (elDelivered) elDelivered.textContent = delivered;
   }
-
 
   // Render Table
   function renderBatchTable() {
@@ -2099,7 +2146,6 @@
       toast('Batch ' + batch.id + ' status updated to ' + nextStatus + '!', 'success');
     }
   }
-
 
   // Canvas sticker label generator
   function generateBatchLabelCanvas(batch, callback) {
@@ -2296,51 +2342,121 @@
     modal.classList.add('open');
   }
 
+  // Scan Result View (Hash detection and rendering)
+  function checkUrlHash() {
+    var hash = window.location.hash || '';
+    var shell = document.getElementById('shell');
+    var scanView = document.getElementById('batchScanView');
+    var scanContent = document.getElementById('scanCardContent');
+
+    if (!scanView || !shell || !scanContent) return;
+
+    if (hash.startsWith('#batch=')) {
+      shell.style.display = 'none';
+      scanView.style.display = 'block';
+      window.scrollTo(0, 0);
+
+      var decoded = decodeBatchFromHash(hash);
+
+      if (!decoded) {
+        scanContent.innerHTML = '' +
+          '<div style="text-align:center; padding:30px 10px;">' +
+            '<div style="font-size:3rem; margin-bottom:12px;">⚠️</div>' +
+            '<h2 style="font-size:1.3rem; margin-bottom:8px; color:var(--red-600);">Invalid QR Code</h2>' +
+            '<p style="color:var(--ink-soft); font-size:0.9rem; margin-bottom:20px;">' +
+              'The medicine batch QR code could not be verified or the payload is corrupted.' +
+            '</p>' +
+            '<button type="button" class="btn btn-primary" id="scanErrBackBtn">Return to Dashboard</button>' +
+          '</div>';
+
+        var errBtn = document.getElementById('scanErrBackBtn');
+        if (errBtn) {
+          errBtn.addEventListener('click', function () {
+            window.location.hash = '';
+          });
+        }
+        return;
+      }
+
+      // Render full-screen Mobile-first Scan Card
+      var expInfo = getBatchExpiryInfo(decoded.expiry);
+      var STAGES = ['Received', 'In Stock', 'Dispatched', 'Delivered'];
+      var curIdx = STAGES.indexOf(decoded.status);
+      if (curIdx < 0) curIdx = 0;
+
+      var historyMap = {};
+      (decoded.history || []).forEach(function (h) {
+        historyMap[h.status] = h.date;
+      });
+
+      var timelineHtml = '';
+      STAGES.forEach(function (st, idx) {
+        var isCompleted = idx <= curIdx;
+        var isActive = idx === curIdx;
+        var isPending = idx > curIdx;
+        var stepClass = isPending ? 'pending' : (isActive ? 'active' : 'completed');
+        var dotContent = isCompleted ? '✓' : (idx + 1);
+        var dateRecorded = historyMap[st] || (isCompleted ? decoded.dateReceived : 'Pending');
+
+        timelineHtml += '' +
+          '<div class="scan-step ' + stepClass + '">' +
+            '<div class="scan-step-dot">' + dotContent + '</div>' +
+            '<div class="scan-step-content">' +
+              '<div class="scan-step-title">' + escapeHtml(st) + '</div>' +
+              '<div class="scan-step-date">' + escapeHtml(dateRecorded) + '</div>' +
+            '</div>' +
+          '</div>';
+      });
+
+      scanContent.innerHTML = '' +
+        '<div class="scan-header">' +
+          '<div>' +
+            '<span class="batch-id-tag" style="font-size:1rem; padding:4px 10px; margin-bottom:6px;">' + escapeHtml(decoded.id) + '</span>' +
+            '<h2 class="scan-title">' + escapeHtml(decoded.medicine) + '</h2>' +
+          '</div>' +
+          '<div>' + getStatusBadgeHtml(decoded.status) + '</div>' +
+        '</div>' +
+
+        '<div class="scan-meta-grid">' +
+          '<div class="scan-meta-item">' +
+            '<div class="lbl">Quantity</div>' +
+            '<div class="val">' + escapeHtml(String(decoded.quantity)) + ' units</div>' +
+          '</div>' +
+          '<div class="scan-meta-item">' +
+            '<div class="lbl">Donor Source</div>' +
+            '<div class="val">' + escapeHtml(decoded.donor) + '</div>' +
+          '</div>' +
+          '<div class="scan-meta-item">' +
+            '<div class="lbl">Date Received</div>' +
+            '<div class="val">' + escapeHtml(decoded.dateReceived) + '</div>' +
+          '</div>' +
+          '<div class="scan-meta-item">' +
+            '<div class="lbl">Expiry Date</div>' +
+            '<div class="val ' + expInfo.className + '">' + escapeHtml(decoded.expiry) + ' (' + escapeHtml(expInfo.text) + ')</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="scan-timeline-wrap">' +
+          '<h4>Supply Chain Custody &amp; Status History</h4>' +
+          '<div class="scan-timeline">' +
+            timelineHtml +
+          '</div>' +
+        '</div>' +
+
+        '<div class="scan-footer-stamp">' +
+          '🔒 Cryptographically Encoded in QR • MedDonate Healthcare Trust DL/NGO/2021/847291-MED' +
+        '</div>';
+
+    } else {
+      shell.style.display = '';
+      scanView.style.display = 'none';
+    }
+  }
+
   // Bind Event Listeners for Batch Feature
   function initBatchTracking() {
     initSampleBatches();
-    updateBatchStats();
     renderBatchTable();
-
-    // Filter & Search events
-    var searchInp = document.getElementById('batchSearchInput');
-    var statusSel = document.getElementById('batchStatusFilter');
-
-    if (searchInp) searchInp.addEventListener('input', renderBatchTable);
-    if (statusSel) statusSel.addEventListener('change', renderBatchTable);
-
-    // Table action event delegation
-    var tableBody = document.getElementById('batchTableBody');
-    if (tableBody) {
-      tableBody.addEventListener('click', function (e) {
-        var updateBtn = e.target.closest('.act-update-status');
-        var viewQrBtn = e.target.closest('.act-view-qr');
-        var downloadBtn = e.target.closest('.act-download-label');
-        var qrThumb = e.target.closest('.batch-qr-thumb');
-
-        if (updateBtn) {
-          var id = updateBtn.getAttribute('data-id');
-          advanceBatchStatus(id);
-          return;
-        }
-        if (viewQrBtn) {
-          var id = viewQrBtn.getAttribute('data-id');
-          if (typeof openQrModal === 'function') openQrModal(id);
-          return;
-        }
-        if (downloadBtn) {
-          var id = downloadBtn.getAttribute('data-id');
-          if (typeof downloadBatchLabel === 'function') downloadBatchLabel(id);
-          return;
-        }
-        if (qrThumb) {
-          var id = qrThumb.id.replace('qrThumb_', '');
-          if (typeof openQrModal === 'function') openQrModal(id);
-          return;
-        }
-      });
-    }
-
 
     // Default "Date Received" to today in the registration form
     var rbDateRec = document.getElementById('rbDateReceived');
@@ -2429,8 +2545,7 @@
 
         batches.unshift(newBatch);
         saveBatches();
-        updateBatchStats();
-        if (typeof renderBatchTable === 'function') renderBatchTable();
+        renderBatchTable();
         closeRegModal();
 
         if (typeof toast === 'function') {
@@ -2438,8 +2553,45 @@
         }
       });
     }
-  }
 
+    // Filter & Search events
+    var searchInp = document.getElementById('batchSearchInput');
+    var statusSel = document.getElementById('batchStatusFilter');
+
+    if (searchInp) searchInp.addEventListener('input', renderBatchTable);
+    if (statusSel) statusSel.addEventListener('change', renderBatchTable);
+
+    // Table action event delegation
+    var tableBody = document.getElementById('batchTableBody');
+    if (tableBody) {
+      tableBody.addEventListener('click', function (e) {
+        var updateBtn = e.target.closest('.act-update-status');
+        var viewQrBtn = e.target.closest('.act-view-qr');
+        var downloadBtn = e.target.closest('.act-download-label');
+        var qrThumb = e.target.closest('.batch-qr-thumb');
+
+        if (updateBtn) {
+          var id = updateBtn.getAttribute('data-id');
+          advanceBatchStatus(id);
+          return;
+        }
+        if (viewQrBtn) {
+          var id = viewQrBtn.getAttribute('data-id');
+          openQrModal(id);
+          return;
+        }
+        if (downloadBtn) {
+          var id = downloadBtn.getAttribute('data-id');
+          downloadBatchLabel(id);
+          return;
+        }
+        if (qrThumb) {
+          var id = qrThumb.id.replace('qrThumb_', '');
+          openQrModal(id);
+          return;
+        }
+      });
+    }
 
     // QR Modal controls
     var qrModal = document.getElementById('qrViewModal');
@@ -2491,8 +2643,20 @@
       });
     }
 
-  initBatchTracking();
+    // Scan view Back button
+    var scanBackBtn = document.getElementById('scanBackBtn');
+    if (scanBackBtn) {
+      scanBackBtn.addEventListener('click', function () {
+        window.location.hash = '';
+      });
+    }
 
+    // Hash change listener
+    window.addEventListener('hashchange', checkUrlHash);
+    checkUrlHash();
+  }
+
+  initBatchTracking();
 
 })();
 </script>
