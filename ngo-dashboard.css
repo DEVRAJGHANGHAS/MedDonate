@@ -1709,3 +1709,32 @@ body.dark-mode .badge-delivered {
     justify-content: space-between;
   }
 }
+
+
+/* ========================== PRINT STYLESHEET ========================== */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #batchPrintArea,
+  #batchPrintArea * {
+    visibility: visible !important;
+  }
+  #batchPrintArea {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: auto !important;
+    height: auto !important;
+    display: block !important;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+  }
+  #batchPrintArea canvas,
+  #batchPrintArea img {
+    max-width: 100% !important;
+    display: block !important;
+  }
+}

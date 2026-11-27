@@ -476,6 +476,42 @@
   </div>
 </div>
 
+<!-- ===== VIEW QR & PRINT LABEL MODAL ===== -->
+<div class="modal-overlay" id="qrViewModal">
+  <div class="modal-content" style="max-width:440px;">
+    <div class="modal-head">
+      <div>
+        <h3 id="qrModalTitle">Batch QR Code</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;" id="qrModalSubtitle">B-1001 • Medicine Name</p>
+      </div>
+      <button class="close-btn" id="closeQrModalBtn">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div id="qrLargeDisplay" class="qr-large-wrap" style="margin:10px auto 16px; width:200px; height:200px; display:flex; align-items:center; justify-content:center; background:#fff; padding:12px; border-radius:12px; border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,0.06);">
+        <!-- QR Code rendered dynamically -->
+      </div>
+      <div id="qrModalDetails" style="font-size:0.85rem; margin-bottom:14px; text-align:left; background:var(--surface-2); padding:10px 14px; border-radius:var(--radius-input); border:1px solid var(--line);">
+        <!-- Filled by JS -->
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label style="font-size:0.75rem; color:var(--ink-soft); text-align:left;">Direct Scan URL</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="qrModalUrlInput" readonly style="font-size:0.75rem; padding:6px 8px; background:var(--surface); cursor:text;">
+          <button type="button" class="btn btn-ghost btn-sm" id="qrModalCopyBtn" title="Copy tracking link">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <button type="button" class="btn btn-ghost" id="qrModalPrintBtn">🖨️ Print</button>
+      <button type="submit" class="btn btn-primary" id="qrModalDownloadBtn">💾 Download Label</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PRINT CONTAINER ===== -->
+<div id="batchPrintArea" class="batch-print-area" style="display:none;"></div>
+
+
 
 <!-- ===== TOAST ===== -->
 <!-- Supports types: success (green) and error (red). Slides in from bottom-right. -->
@@ -2064,6 +2100,202 @@
     }
   }
 
+
+  // Canvas sticker label generator
+  function generateBatchLabelCanvas(batch, callback) {
+    var canvas = document.createElement('canvas');
+    canvas.width = 540;
+    canvas.height = 300;
+    var ctx = canvas.getContext('2d');
+
+    // White clean sticker background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Outer border
+    ctx.strokeStyle = '#1F5C4E';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
+
+    // Inner dashed safety border
+    ctx.strokeStyle = '#D3DBCC';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.setLineDash([]); // Reset dash
+
+    // Header banner
+    ctx.fillStyle = '#1F5C4E';
+    ctx.fillRect(16, 16, canvas.width - 32, 38);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px "Work Sans", Arial, sans-serif';
+    ctx.fillText('MEDDONATE • VERIFIED MEDICINE BATCH LABEL', 28, 41);
+
+    // Generate temporary QR code
+    var qrTemp = document.createElement('div');
+    qrTemp.style.display = 'none';
+    document.body.appendChild(qrTemp);
+
+    var trackingUrl = getBatchTrackingUrl(batch);
+    var qrObj = new QRCode(qrTemp, {
+      text: trackingUrl,
+      width: 170,
+      height: 170,
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    setTimeout(function () {
+      var qrCanvas = qrTemp.querySelector('canvas');
+      var qrImg = qrTemp.querySelector('img');
+
+      if (qrCanvas) {
+        ctx.drawImage(qrCanvas, 24, 68, 170, 170);
+      } else if (qrImg && qrImg.src) {
+        ctx.drawImage(qrImg, 24, 68, 170, 170);
+      }
+
+      // Cleanup temp
+      qrTemp.remove();
+
+      // "SCAN TO VERIFY" caption
+      ctx.fillStyle = '#566259';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('SCAN FOR LIVE CUSTODY', 36, 252);
+
+      // Right column details
+      var xText = 212;
+
+      // Batch ID pill
+      ctx.fillStyle = '#DCEAE3';
+      ctx.fillRect(xText, 68, 110, 26);
+      ctx.fillStyle = '#1F5C4E';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(batch.id, xText + 12, 86);
+
+      // Status pill
+      ctx.fillStyle = '#E7ECE2';
+      ctx.fillRect(xText + 120, 68, 130, 26);
+      ctx.fillStyle = '#1B231E';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('STATUS: ' + (batch.status || 'Received').toUpperCase(), xText + 128, 85);
+
+      // Medicine Name
+      ctx.fillStyle = '#1B231E';
+      ctx.font = 'bold 19px "Work Sans", Arial, sans-serif';
+      var medName = batch.medicine;
+      if (medName.length > 25) medName = medName.substring(0, 23) + '...';
+      ctx.fillText(medName, xText, 122);
+
+      // Quantity & Donor
+      ctx.fillStyle = '#566259';
+      ctx.font = '13px "Work Sans", Arial, sans-serif';
+      ctx.fillText('Quantity: ' + batch.quantity + ' units', xText, 146);
+
+      var donorStr = 'Donor: ' + batch.donor;
+      if (donorStr.length > 32) donorStr = donorStr.substring(0, 30) + '...';
+      ctx.fillText(donorStr, xText, 168);
+
+      ctx.fillText('Date Received: ' + batch.dateReceived, xText, 190);
+
+      // Expiry Date (Highlighted)
+      var expInfo = getBatchExpiryInfo(batch.expiry);
+      ctx.fillStyle = (expInfo.status === 'warning' || expInfo.status === 'expired') ? '#B3452F' : '#1F5C4E';
+      ctx.font = 'bold 14px "Work Sans", Arial, sans-serif';
+      ctx.fillText('EXPIRY: ' + batch.expiry + ' (' + expInfo.text + ')', xText, 216);
+
+      // Bottom verification note
+      ctx.fillStyle = '#8F9B91';
+      ctx.font = '10px "Work Sans", Arial, sans-serif';
+      ctx.fillText('Verified NGO Supply Chain • Non-Resaleable • For Charitable Use Only', xText, 248);
+
+      callback(canvas);
+    }, 50);
+  }
+
+  // Trigger Download Label
+  function downloadBatchLabel(batchId) {
+    var batch = batches.find(function (b) { return b.id === batchId; });
+    if (!batch) return;
+
+    generateBatchLabelCanvas(batch, function (canvas) {
+      var dataUrl = canvas.toDataURL('image/png');
+      var a = document.createElement('a');
+      a.download = 'Batch-Label-' + batch.id + '.png';
+      a.href = dataUrl;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (typeof toast === 'function') {
+        toast('Label downloaded for batch ' + batch.id, 'success');
+      }
+    });
+  }
+
+  // Print Batch Label
+  function printBatchLabel(batchId) {
+    var batch = batches.find(function (b) { return b.id === batchId; });
+    if (!batch) return;
+
+    generateBatchLabelCanvas(batch, function (canvas) {
+      var printArea = document.getElementById('batchPrintArea');
+      if (!printArea) return;
+
+      var img = document.createElement('img');
+      img.src = canvas.toDataURL('image/png');
+      printArea.innerHTML = '';
+      printArea.appendChild(img);
+
+      window.print();
+    });
+  }
+
+  // Open Large QR Modal
+  var activeModalBatch = null;
+
+  function openQrModal(batchId) {
+    var batch = batches.find(function (b) { return b.id === batchId; });
+    if (!batch) return;
+
+    activeModalBatch = batch;
+    var modal = document.getElementById('qrViewModal');
+    var qrContainer = document.getElementById('qrLargeDisplay');
+    var title = document.getElementById('qrModalTitle');
+    var subtitle = document.getElementById('qrModalSubtitle');
+    var details = document.getElementById('qrModalDetails');
+    var urlInput = document.getElementById('qrModalUrlInput');
+
+    title.textContent = 'Batch QR: ' + batch.id;
+    subtitle.textContent = batch.medicine + ' • ' + batch.quantity + ' units';
+
+    var trackingUrl = getBatchTrackingUrl(batch);
+    urlInput.value = trackingUrl;
+
+    var expInfo = getBatchExpiryInfo(batch.expiry);
+
+    details.innerHTML = '' +
+      '<div style="display:flex; justify-content:space-between; margin-bottom:6px;">' +
+        '<span>Donor: <strong>' + escapeHtml(batch.donor) + '</strong></span>' +
+        '<span>Status: ' + getStatusBadgeHtml(batch.status) + '</span>' +
+      '</div>' +
+      '<div style="display:flex; justify-content:space-between;">' +
+        '<span>Received: <strong>' + escapeHtml(batch.dateReceived) + '</strong></span>' +
+        '<span class="' + expInfo.className + '">Expiry: <strong>' + escapeHtml(batch.expiry) + '</strong></span>' +
+      '</div>';
+
+    qrContainer.innerHTML = '';
+    if (typeof QRCode !== 'undefined') {
+      new QRCode(qrContainer, {
+        text: trackingUrl,
+        width: 180,
+        height: 180,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    modal.classList.add('open');
+  }
+
   // Bind Event Listeners for Batch Feature
   function initBatchTracking() {
     initSampleBatches();
@@ -2207,6 +2439,57 @@
       });
     }
   }
+
+
+    // QR Modal controls
+    var qrModal = document.getElementById('qrViewModal');
+    var closeQrBtn = document.getElementById('closeQrModalBtn');
+    var qrDownloadBtn = document.getElementById('qrModalDownloadBtn');
+    var qrPrintBtn = document.getElementById('qrModalPrintBtn');
+    var qrCopyBtn = document.getElementById('qrModalCopyBtn');
+
+    if (closeQrBtn && qrModal) {
+      closeQrBtn.addEventListener('click', function () {
+        qrModal.classList.remove('open');
+      });
+    }
+
+    if (qrModal) {
+      qrModal.addEventListener('click', function (e) {
+        if (e.target === qrModal) qrModal.classList.remove('open');
+      });
+    }
+
+    if (qrCopyBtn) {
+      qrCopyBtn.addEventListener('click', function () {
+        var urlInput = document.getElementById('qrModalUrlInput');
+        if (urlInput) {
+          urlInput.select();
+          navigator.clipboard.writeText(urlInput.value).then(function () {
+            if (typeof toast === 'function') toast('Tracking link copied to clipboard!', 'success');
+          }).catch(function () {
+            document.execCommand('copy');
+            if (typeof toast === 'function') toast('Tracking link copied!', 'success');
+          });
+        }
+      });
+    }
+
+    if (qrDownloadBtn) {
+      qrDownloadBtn.addEventListener('click', function () {
+        if (activeModalBatch) {
+          downloadBatchLabel(activeModalBatch.id);
+        }
+      });
+    }
+
+    if (qrPrintBtn) {
+      qrPrintBtn.addEventListener('click', function () {
+        if (activeModalBatch) {
+          printBatchLabel(activeModalBatch.id);
+        }
+      });
+    }
 
   initBatchTracking();
 
