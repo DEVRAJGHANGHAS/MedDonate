@@ -9,8 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,680&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ngo-dashboard.css">
   <link rel="stylesheet" href="animations.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
 </head>
 <body>
 <div id="shell">
@@ -270,6 +273,22 @@
           <!-- Rendered dynamically -->
         </tbody>
       </table>
+    </div>
+  </section>
+
+  <!-- ===== DEMAND HEATMAP & CAMP LOCATION ADVISOR ===== -->
+  <section class="heatmap-section" id="demandHeatmapSection">
+    <div class="section-header" style="margin-top: 36px; margin-bottom: 16px;">
+      <div>
+        <h2>Demand Heatmap</h2>
+        <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Visualize regional medicine request density, identify coverage gaps, and find optimal locations for mobile medical camps.</p>
+      </div>
+    </div>
+
+    <div class="heatmap-card">
+      <div class="heatmap-map-wrapper">
+        <div id="demandMap" class="heatmap-map-box" aria-label="Medicine demand interactive map"></div>
+      </div>
     </div>
   </section>
 
@@ -541,6 +560,29 @@
 <script>
 (function(){
   'use strict';
+
+  /* ============================================================
+     HEATMAP & CITY CONFIGURATION (Edit city/areas/camps here)
+     ============================================================ */
+  var HEATMAP_CONFIG = {
+    CITY_NAME: 'Delhi NCR',
+    CITY_CENTER: [28.6139, 77.2090], // [lat, lng]
+    DEFAULT_ZOOM: 11,
+    AREAS: [
+      { name: 'Connaught Place', lat: 28.6315, lng: 77.2167 },
+      { name: 'Rohini',          lat: 28.7325, lng: 77.1190 },
+      { name: 'Dwarka',          lat: 28.5921, lng: 77.0460 },
+      { name: 'Lajpat Nagar',    lat: 28.5677, lng: 77.2433 },
+      { name: 'Shahdara',        lat: 28.6731, lng: 77.2896 },
+      { name: 'Karol Bagh',      lat: 28.6514, lng: 77.1907 },
+      { name: 'Saket',           lat: 28.5245, lng: 77.2066 },
+      { name: 'Janakpuri',       lat: 28.6219, lng: 77.0878 },
+      { name: 'Pitampura',       lat: 28.7033, lng: 77.1323 },
+      { name: 'Mayur Vihar',     lat: 28.6047, lng: 77.2950 },
+      { name: 'Okhla',           lat: 28.5355, lng: 77.2732 },
+      { name: 'Najafgarh',       lat: 28.6092, lng: 76.9798 }
+    ]
+  };
 
   /* ============================================================
      DATA & STATE
@@ -2450,6 +2492,7 @@
     } else {
       shell.style.display = '';
       scanView.style.display = 'none';
+      if (typeof invalidateHeatmapSize === 'function') invalidateHeatmapSize();
     }
   }
 
@@ -2657,6 +2700,76 @@
   }
 
   initBatchTracking();
+
+  /* ============================================================
+     7. DEMAND HEATMAP & CAMP LOCATION ADVISOR
+     ============================================================ */
+  var demandMap = null;
+  var lightTileLayer = null;
+  var darkTileLayer = null;
+
+  function invalidateHeatmapSize() {
+    if (!demandMap) return;
+    setTimeout(function () {
+      demandMap.invalidateSize();
+    }, 120);
+  }
+
+  function updateHeatmapTiles() {
+    if (!demandMap || !lightTileLayer || !darkTileLayer) return;
+    var isDark = document.body.classList.contains('dark-mode');
+    if (isDark) {
+      if (demandMap.hasLayer(lightTileLayer)) demandMap.removeLayer(lightTileLayer);
+      if (!demandMap.hasLayer(darkTileLayer)) darkTileLayer.addTo(demandMap);
+    } else {
+      if (demandMap.hasLayer(darkTileLayer)) demandMap.removeLayer(darkTileLayer);
+      if (!demandMap.hasLayer(lightTileLayer)) lightTileLayer.addTo(demandMap);
+    }
+  }
+
+  function initDemandHeatmap() {
+    var mapEl = document.getElementById('demandMap');
+    if (!mapEl || typeof L === 'undefined') return;
+
+    demandMap = L.map('demandMap', {
+      center: HEATMAP_CONFIG.CITY_CENTER,
+      zoom: HEATMAP_CONFIG.DEFAULT_ZOOM,
+      scrollWheelZoom: false
+    });
+
+    lightTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap contributors'
+    });
+
+    darkTileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_matter/{z}/{x}/{y}{r}.png', {
+      maxZoom: 18,
+      subdomains: 'abcd',
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    });
+
+    updateHeatmapTiles();
+
+    // React to dark mode class changes on <body>
+    if (typeof MutationObserver !== 'undefined') {
+      var themeObs = new MutationObserver(function () {
+        updateHeatmapTiles();
+      });
+      themeObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    // Fix grey tiles if container resizes or becomes visible later
+    window.addEventListener('resize', invalidateHeatmapSize);
+    if (typeof ResizeObserver !== 'undefined') {
+      var mapResizeObs = new ResizeObserver(function () {
+        invalidateHeatmapSize();
+      });
+      mapResizeObs.observe(mapEl);
+    }
+    invalidateHeatmapSize();
+  }
+
+  initDemandHeatmap();
 
 })();
 </script>
