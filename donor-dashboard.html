@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,680&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="donor-dashboard.css">
   <link rel="stylesheet" href="animations.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="data.js"></script>
 </head>
 <body>
@@ -97,7 +98,9 @@
         <h2>My Donations</h2>
         <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Complete record of your monetary and medicine contributions across campaigns.</p>
       </div>
-      <div class="hd-header-actions" id="hdHeaderActions"></div>
+      <div class="hd-header-actions" id="hdHeaderActions">
+        <button type="button" class="btn btn-primary btn-sm" id="hdDownloadAllReceiptsBtn">📄 Download all receipts</button>
+      </div>
     </div>
 
     <!-- Summary Row -->
@@ -460,6 +463,21 @@
 
 <script>
 (function(){
+  /* ============================================================
+     NGO RECEIPT CONFIGURATION
+     IMPORTANT: Only fill in real, legally valid NGO details.
+     Leave registrationNo and taxExemptionNo EMPTY unless real,
+     active registration / tax-exemption certificates exist.
+     ============================================================ */
+  var NGO_RECEIPT_CONFIG = {
+    name: 'Aarogya Seva Medical Trust',
+    address: 'Plot 42, Health Mission Complex, Institutional Area, New Delhi - 110016',
+    phone: '+91 98112 34567',
+    email: 'contact@aarogyaseva.org',
+    registrationNo: '',
+    taxExemptionNo: ''
+  };
+
   // Key for local storage
   var STORAGE_KEY_DONATIONS = 'meddonate_donations';
   var STORAGE_KEY_USER = 'meddonate_user';
@@ -1493,7 +1511,287 @@
     renderDonationTable();
   }
 
+  /* ============================================================
+     RECEIPT CENTER (PDF) (Feature 2)
+     ============================================================ */
+  function isReceiptEligible(status) {
+    var s = (status || '').toLowerCase();
+    return s === 'verified' || s === 'in stock' || s === 'dispatched' || s === 'delivered' || s === 'utilized';
+  }
+
+  function buildReceiptActionBtn(d, effStatus) {
+    var eligible = isReceiptEligible(effStatus);
+    return '<button type="button" class="btn btn-ghost btn-sm hd-receipt-btn" data-id="' + escapeHtml(d.id) + '" ' +
+      (eligible ? 'title="Download official PDF receipt"' : 'disabled title="Receipt unlocks once donation is Verified"') + '>' +
+      '🧾 Receipt</button>';
+  }
+
+  // Assigns NGO-YYYY-0001 once and persists it; never regenerates an existing receiptNo
+  function ensureReceiptNo(donation) {
+    if (!donation) return '';
+    if (donation.receiptNo && String(donation.receiptNo).trim() !== '') {
+      return donation.receiptNo;
+    }
+
+    var all = window.MedDonateDB ? window.MedDonateDB.getDonations() : [];
+    var yr = donation.date && /^\d{4}/.test(donation.date)
+      ? donation.date.slice(0, 4)
+      : String(new Date().getFullYear());
+
+    var prefix = 'NGO-' + yr + '-';
+    var maxSeq = 0;
+    all.forEach(function (item) {
+      if (item && item.receiptNo && item.receiptNo.indexOf(prefix) === 0) {
+        var n = parseInt(item.receiptNo.slice(prefix.length), 10);
+        if (!isNaN(n) && n > maxSeq) maxSeq = n;
+      }
+    });
+
+    var seqStr = String(maxSeq + 1).padStart(4, '0');
+    var newNo = prefix + seqStr;
+
+    donation.receiptNo = newNo;
+    var target = all.find(function (item) { return item && item.id === donation.id; });
+    if (target) target.receiptNo = newNo;
+    if (window.MedDonateDB) window.MedDonateDB.saveDonations(all);
+
+    return newNo;
+  }
+
+  // Converts integer rupees into Indian words (Lakhs / Crores)
+  function amountInWordsINR(num) {
+    var n = Math.floor(Number(num) || 0);
+    if (n === 0) return 'Rupees Zero Only';
+    var ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+      'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    var tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+    function twoDigits(v) {
+      if (v < 20) return ones[v];
+      return tens[Math.floor(v / 10)] + (v % 10 ? ' ' + ones[v % 10] : '');
+    }
+    function threeDigits(v) {
+      var h = Math.floor(v / 100);
+      var rem = v % 100;
+      var parts = [];
+      if (h > 0) parts.push(ones[h] + ' Hundred');
+      if (rem > 0) parts.push(twoDigits(rem));
+      return parts.join(' ');
+    }
+
+    var words = [];
+    var crore = Math.floor(n / 10000000); n %= 10000000;
+    var lakh  = Math.floor(n / 100000);   n %= 100000;
+    var thou  = Math.floor(n / 1000);     n %= 1000;
+    if (crore > 0) words.push(twoDigits(crore) + ' Crore');
+    if (lakh > 0)  words.push(twoDigits(lakh) + ' Lakh');
+    if (thou > 0)  words.push(twoDigits(thou) + ' Thousand');
+    if (n > 0)     words.push(threeDigits(n));
+
+    return 'Rupees ' + words.join(' ') + ' Only';
+  }
+
+  // Draws one clean A4 receipt page on an existing jsPDF instance
+  function drawReceiptPage(doc, donation, donor) {
+    var receiptNo = ensureReceiptNo(donation);
+    var effStatus = getEffectiveDonationStatus(donation);
+
+    // Branded Header Banner
+    doc.setFillColor(31, 92, 78);
+    doc.rect(0, 0, 210, 40, 'F');
+
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(18);
+    doc.text(NGO_RECEIPT_CONFIG.name, 16, 17);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text(NGO_RECEIPT_CONFIG.address, 16, 24);
+    doc.text('Phone: ' + NGO_RECEIPT_CONFIG.phone + '  |  Email: ' + NGO_RECEIPT_CONFIG.email, 16, 30);
+
+    // Optional registration & tax exemption numbers (only printed if non-empty)
+    var optParts = [];
+    if (NGO_RECEIPT_CONFIG.registrationNo && NGO_RECEIPT_CONFIG.registrationNo.trim()) {
+      optParts.push('Reg. No: ' + NGO_RECEIPT_CONFIG.registrationNo.trim());
+    }
+    if (NGO_RECEIPT_CONFIG.taxExemptionNo && NGO_RECEIPT_CONFIG.taxExemptionNo.trim()) {
+      optParts.push('Tax Exemption: ' + NGO_RECEIPT_CONFIG.taxExemptionNo.trim());
+    }
+    if (optParts.length) {
+      doc.text(optParts.join('  |  '), 16, 36);
+    }
+
+    // Document Title & Receipt Meta Row
+    doc.setTextColor(27, 35, 30);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(15);
+    doc.text('OFFICIAL DONATION RECEIPT', 16, 54);
+
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Receipt No: ' + receiptNo, 140, 50);
+    doc.text('Date: ' + formatDisplayDate(donation.date), 140, 56);
+
+    doc.setDrawColor(211, 219, 204);
+    doc.line(16, 61, 194, 61);
+
+    // Donor Details Box
+    doc.setFillColor(247, 249, 244);
+    doc.roundedRect(16, 67, 178, 34, 2, 2, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(31, 92, 78);
+    doc.text('RECEIVED WITH GRATITUDE FROM', 22, 75);
+
+    doc.setTextColor(27, 35, 30);
+    doc.setFontSize(11);
+    doc.text(donor.name || donation.donorName || 'Valued Donor', 22, 82);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.text('Phone: ' + (donor.phone || 'N/A'), 22, 89);
+    var addrLines = doc.splitTextToSize('Address: ' + (donor.address || 'N/A'), 166);
+    doc.text(addrLines.slice(0, 2), 22, 95);
+
+    // Donation Particulars Box
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(31, 92, 78);
+    doc.roundedRect(16, 108, 178, 86, 2, 2, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(31, 92, 78);
+    doc.text('DONATION PARTICULARS', 22, 117);
+
+    var y = 127;
+    function addRow(label, value) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(86, 98, 89);
+      doc.text(label, 22, y);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(27, 35, 30);
+      var wrapped = doc.splitTextToSize(String(value || '—'), 112);
+      doc.text(wrapped, 78, y);
+      y += Math.max(8, wrapped.length * 5.5 + 2);
+    }
+
+    addRow('Donation Type:', donation.type === 'Money' ? 'Monetary Contribution' : 'Medicine Donation');
+
+    if (donation.type === 'Money') {
+      var fmtAmt = 'INR ' + (window.MedDonateDB ? window.MedDonateDB.formatIndian(donation.amount) : donation.amount);
+      addRow('Amount:', fmtAmt);
+      addRow('Amount in Words:', amountInWordsINR(donation.amount));
+      addRow('Payment Ref.:', donation.reference || donation.id);
+    } else {
+      addRow('Medicine Name:', donation.medicine || 'Medicine');
+      addRow('Quantity:', donation.quantity || '1 unit');
+      addRow('Expiry Date:', donation.expiry ? formatDisplayDate(donation.expiry) : 'Verified Unexpired');
+      addRow('Collection Ref.:', (donation.batchId ? 'Batch ' + donation.batchId + ' / ' : '') + (donation.reference || donation.id));
+    }
+
+    addRow('Campaign / Project:', donation.campaign || 'General Medical Relief');
+    addRow('Current Status:', effStatus);
+
+    // Thank You Note
+    doc.setFillColor(220, 234, 227);
+    doc.roundedRect(16, 205, 178, 30, 2, 2, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(22, 56, 47);
+    doc.text('Thank you for helping communities access essential healthcare!', 105, 217, { align: 'center' });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(86, 98, 89);
+    doc.text('Your contribution supports verified clinics, health camps, and underserved families.', 105, 225, { align: 'center' });
+
+    // Footer Signature Line
+    doc.setDrawColor(211, 219, 204);
+    doc.line(130, 260, 194, 260);
+    doc.setFontSize(9);
+    doc.setTextColor(86, 98, 89);
+    doc.text('Authorized Signatory', 162, 266, { align: 'center' });
+    doc.text(NGO_RECEIPT_CONFIG.name, 162, 271, { align: 'center' });
+
+    doc.setFontSize(8);
+    doc.text('This is a computer-generated receipt issued via MedDonate.', 16, 282);
+  }
+
+  // Generates and downloads a one-page A4 PDF receipt for a single donation
+  function generateReceiptPDF(donation) {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      toast('PDF library failed to load. Check your internet connection.');
+      return;
+    }
+    var effStatus = getEffectiveDonationStatus(donation);
+    if (!isReceiptEligible(effStatus)) {
+      toast('Receipt is available once donation status is Verified or higher.');
+      return;
+    }
+
+    var donor = window.MedDonateDB ? window.MedDonateDB.getCurrentDonor() : CURRENT_DONOR;
+    var receiptNo = ensureReceiptNo(donation);
+    var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    drawReceiptPage(doc, donation, donor);
+    doc.save('Receipt_' + receiptNo + '.pdf');
+
+    renderDonationTable();
+    toast('Downloaded Receipt_' + receiptNo + '.pdf');
+  }
+
+  function downloadAllFilteredReceipts() {
+    if (!window.jspdf || !window.jspdf.jsPDF) {
+      toast('PDF library failed to load. Check your internet connection.');
+      return;
+    }
+    var filtered = applyFilters();
+    var eligible = filtered.filter(function (d) {
+      return isReceiptEligible(getEffectiveDonationStatus(d));
+    });
+
+    if (!eligible.length) {
+      toast('No verified donations in the current filter selection.');
+      return;
+    }
+
+    var donor = window.MedDonateDB ? window.MedDonateDB.getCurrentDonor() : CURRENT_DONOR;
+    var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    eligible.forEach(function (d, idx) {
+      if (idx > 0) doc.addPage();
+      drawReceiptPage(doc, d, donor);
+    });
+
+    var dateStamp = new Date().toISOString().split('T')[0];
+    doc.save('MedDonate_Receipts_' + dateStamp + '.pdf');
+    renderDonationTable();
+    toast('Downloaded ' + eligible.length + ' receipts in a multi-page PDF!');
+  }
+
+  function initReceiptCenter() {
+    var hdBody = document.getElementById('hdDonationsBody');
+    if (hdBody) {
+      hdBody.addEventListener('click', function (e) {
+        var recBtn = e.target.closest('.hd-receipt-btn');
+        if (!recBtn) return;
+        var id = recBtn.getAttribute('data-id');
+        var all = window.MedDonateDB ? window.MedDonateDB.getDonations() : [];
+        var found = all.find(function (d) { return d.id === id; });
+        if (found) generateReceiptPDF(found);
+      });
+    }
+
+    var dlAllBtn = document.getElementById('hdDownloadAllReceiptsBtn');
+    if (dlAllBtn) {
+      dlAllBtn.addEventListener('click', downloadAllFilteredReceipts);
+    }
+  }
+
   initDonationHistory();
+  initReceiptCenter();
 
 })();
 </script>

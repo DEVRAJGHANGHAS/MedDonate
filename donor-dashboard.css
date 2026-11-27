@@ -1382,3 +1382,20 @@ body.dark-mode .hd-sum-icon {
     width: 100%;
   }
 }
+
+/* Receipt Center Button States */
+.hd-receipt-btn[disabled] {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+body.dark-mode .hd-receipt-btn {
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+body.dark-mode .hd-receipt-btn:hover:not([disabled]) {
+  background: var(--surface-2);
+  border-color: var(--green-600);
+}
