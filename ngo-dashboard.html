@@ -233,6 +233,44 @@
         </div>
       </div>
     </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="batch-toolbar">
+      <div class="batch-search-wrap">
+        <input type="text" id="batchSearchInput" placeholder="Search by batch ID or medicine..." autocomplete="off">
+      </div>
+      <div class="batch-filter-wrap">
+        <label for="batchStatusFilter" style="font-size:0.82rem; font-weight:600; color:var(--ink-soft);">Status:</label>
+        <select id="batchStatusFilter" class="batch-select">
+          <option value="all">All Statuses</option>
+          <option value="Received">Received</option>
+          <option value="In Stock">In Stock</option>
+          <option value="Dispatched">Dispatched</option>
+          <option value="Delivered">Delivered</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Batches Table -->
+    <div class="batch-table-wrap">
+      <table class="batch-table" id="batchTable">
+        <thead>
+          <tr>
+            <th style="width:50px;">QR</th>
+            <th>Batch ID</th>
+            <th>Medicine</th>
+            <th>Qty</th>
+            <th>Donor</th>
+            <th>Expiry</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="batchTableBody">
+          <!-- Rendered dynamically -->
+        </tbody>
+      </table>
+    </div>
   </section>
 
 
@@ -1920,10 +1958,157 @@
     if (elDelivered) elDelivered.textContent = delivered;
   }
 
-  // Bind Event Listeners for Batch Registration Feature
+
+  // Render Table
+  function renderBatchTable() {
+    var tbody = document.getElementById('batchTableBody');
+    if (!tbody) return;
+
+    var filterStatus = document.getElementById('batchStatusFilter') ? document.getElementById('batchStatusFilter').value : 'all';
+    var searchTerm = document.getElementById('batchSearchInput') ? document.getElementById('batchSearchInput').value.trim().toLowerCase() : '';
+
+    var filtered = batches.filter(function (b) {
+      var matchStatus = (filterStatus === 'all') || (b.status === filterStatus);
+      var matchSearch = true;
+      if (searchTerm) {
+        var idStr = (b.id || '').toLowerCase();
+        var medStr = (b.medicine || '').toLowerCase();
+        var donorStr = (b.donor || '').toLowerCase();
+        matchSearch = idStr.includes(searchTerm) || medStr.includes(searchTerm) || donorStr.includes(searchTerm);
+      }
+      return matchStatus && matchSearch;
+    });
+
+    tbody.innerHTML = '';
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--ink-soft); font-size:0.9rem;">' +
+        'No matching medicine batches found. Click <strong>"+ Register Batch"</strong> to add one.</td></tr>';
+      updateBatchStats();
+      return;
+    }
+
+    filtered.forEach(function (b) {
+      var tr = document.createElement('tr');
+      var expInfo = getBatchExpiryInfo(b.expiry);
+      var url = getBatchTrackingUrl(b);
+      var isDelivered = (b.status === 'Delivered');
+
+      tr.innerHTML = '' +
+        '<td><div class="batch-qr-thumb" id="qrThumb_' + b.id + '" title="Click to view large QR"></div></td>' +
+        '<td><span class="batch-id-tag">' + escapeHtml(b.id) + '</span></td>' +
+        '<td><strong>' + escapeHtml(b.medicine) + '</strong></td>' +
+        '<td>' + escapeHtml(String(b.quantity)) + '</td>' +
+        '<td>' + escapeHtml(b.donor) + '</td>' +
+        '<td><span class="' + expInfo.className + '">' + escapeHtml(expInfo.text) + '</span></td>' +
+        '<td>' + getStatusBadgeHtml(b.status) + '</td>' +
+        '<td>' +
+          '<div class="batch-actions">' +
+            '<button type="button" class="btn-action-sm btn-action-primary act-update-status" data-id="' + b.id + '" ' + (isDelivered ? 'disabled' : '') + '>' +
+              (isDelivered ? 'Delivered ✓' : 'Update Status &rarr;') +
+            '</button>' +
+            '<button type="button" class="btn-action-sm act-view-qr" data-id="' + b.id + '">View QR</button>' +
+            '<button type="button" class="btn-action-sm act-download-label" data-id="' + b.id + '">Download Label</button>' +
+          '</div>' +
+        '</td>';
+
+      tbody.appendChild(tr);
+
+      // Render small QR thumbnail
+      var thumbContainer = document.getElementById('qrThumb_' + b.id);
+      if (thumbContainer && typeof QRCode !== 'undefined') {
+        new QRCode(thumbContainer, {
+          text: url,
+          width: 36,
+          height: 36,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    });
+
+    updateBatchStats();
+  }
+
+  // Update Status progression
+  var STATUS_STAGES = ['Received', 'In Stock', 'Dispatched', 'Delivered'];
+
+  function advanceBatchStatus(batchId) {
+    var batch = batches.find(function (b) { return b.id === batchId; });
+    if (!batch) return;
+
+    var curIdx = STATUS_STAGES.indexOf(batch.status);
+    if (curIdx < 0) curIdx = 0;
+
+    if (curIdx >= STATUS_STAGES.length - 1) {
+      if (typeof toast === 'function') {
+        toast('Batch ' + batch.id + ' has already been Delivered.', 'info');
+      }
+      return;
+    }
+
+    var nextStatus = STATUS_STAGES[curIdx + 1];
+    var todayStr = new Date().toISOString().split('T')[0];
+
+    batch.status = nextStatus;
+    if (!batch.history) batch.history = [];
+    batch.history.push({
+      status: nextStatus,
+      date: todayStr
+    });
+
+    saveBatches();
+    renderBatchTable();
+
+    if (typeof toast === 'function') {
+      toast('Batch ' + batch.id + ' status updated to ' + nextStatus + '!', 'success');
+    }
+  }
+
+  // Bind Event Listeners for Batch Feature
   function initBatchTracking() {
     initSampleBatches();
     updateBatchStats();
+    renderBatchTable();
+
+    // Filter & Search events
+    var searchInp = document.getElementById('batchSearchInput');
+    var statusSel = document.getElementById('batchStatusFilter');
+
+    if (searchInp) searchInp.addEventListener('input', renderBatchTable);
+    if (statusSel) statusSel.addEventListener('change', renderBatchTable);
+
+    // Table action event delegation
+    var tableBody = document.getElementById('batchTableBody');
+    if (tableBody) {
+      tableBody.addEventListener('click', function (e) {
+        var updateBtn = e.target.closest('.act-update-status');
+        var viewQrBtn = e.target.closest('.act-view-qr');
+        var downloadBtn = e.target.closest('.act-download-label');
+        var qrThumb = e.target.closest('.batch-qr-thumb');
+
+        if (updateBtn) {
+          var id = updateBtn.getAttribute('data-id');
+          advanceBatchStatus(id);
+          return;
+        }
+        if (viewQrBtn) {
+          var id = viewQrBtn.getAttribute('data-id');
+          if (typeof openQrModal === 'function') openQrModal(id);
+          return;
+        }
+        if (downloadBtn) {
+          var id = downloadBtn.getAttribute('data-id');
+          if (typeof downloadBatchLabel === 'function') downloadBatchLabel(id);
+          return;
+        }
+        if (qrThumb) {
+          var id = qrThumb.id.replace('qrThumb_', '');
+          if (typeof openQrModal === 'function') openQrModal(id);
+          return;
+        }
+      });
+    }
+
 
     // Default "Date Received" to today in the registration form
     var rbDateRec = document.getElementById('rbDateReceived');
