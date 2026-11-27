@@ -211,6 +211,25 @@
     <div class="hd-pagination" id="hdPagination"></div>
   </section>
 
+  <!-- ===== TRACK MY DONATIONS (Feature 4) ===== -->
+  <section class="dt-section" id="trackDonationsSection">
+    <div class="section-header" style="margin-top: 40px; margin-bottom: 14px;">
+      <div>
+        <h2>Track My Donations</h2>
+        <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Live custody timeline synced directly with NGO batch tracking &amp; distribution records.</p>
+      </div>
+      <div class="filter-pills" id="dtFilterBar">
+        <button type="button" class="filter-btn active" data-dt-filter="all">All</button>
+        <button type="button" class="filter-btn" data-dt-filter="in_progress">In progress</button>
+        <button type="button" class="filter-btn" data-dt-filter="delivered">Delivered</button>
+      </div>
+    </div>
+
+    <div class="dt-cards-list" id="dtTrackerContainer">
+      <!-- Rendered dynamically -->
+    </div>
+  </section>
+
   <!-- ===== MY PROFILE & SETTINGS (Feature 3) ===== -->
   <section class="dp-section" id="myProfileSection">
     <div class="section-header" style="margin-top: 40px; margin-bottom: 14px;">
@@ -2164,6 +2183,272 @@
   }
 
   initDonorProfileSection();
+
+  /* ============================================================
+     DONATION TRACKER (LINKED TO BATCH STATUS) (Feature 4)
+     ============================================================ */
+  var MED_TRACKER_STEPS = ['Received', 'Verified', 'In stock', 'Dispatched', 'Delivered'];
+  var MONEY_TRACKER_STEPS = ['Received', 'Verified', 'Utilized'];
+
+  // Mapping from NGO batch statuses (Received, In Stock, Dispatched, Delivered)
+  // and donation statuses to tracker step indices
+  var BATCH_STATUS_TO_STEP = {
+    'received':   0,
+    'verified':   1,
+    'in stock':   2,
+    'in_stock':   2,
+    'dispatched': 3,
+    'delivered':  4,
+    'utilized':   2
+  };
+
+  var dtFilter = 'all';
+
+  // Maps batch or donation status strings to the 0-based tracker step index
+  function mapBatchStatusToStep(status, donationType) {
+    var key = String(status || 'Received').trim().toLowerCase();
+    var idx = BATCH_STATUS_TO_STEP.hasOwnProperty(key) ? BATCH_STATUS_TO_STEP[key] : 0;
+    if (donationType === 'Money') {
+      if (key === 'utilized' || key === 'delivered') return 2;
+      return Math.min(2, idx);
+    }
+    return Math.min(4, idx);
+  }
+
+  function utf8ToBase64UrlSafe(str) {
+    return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function (match, p1) {
+      return String.fromCharCode('0x' + p1);
+    }));
+  }
+
+  // Encodes live batch into the exact #batch= URL format used by ngo-dashboard.html's Scan View
+  function buildBatchScanUrl(batch) {
+    var payload = {
+      id: batch.id,
+      n: batch.medicine,
+      q: batch.quantity,
+      d: batch.donor,
+      r: batch.dateReceived,
+      e: batch.expiry,
+      s: batch.status,
+      h: (batch.history || []).map(function (item) {
+        return { s: item.status, d: item.date };
+      })
+    };
+    var b64 = utf8ToBase64UrlSafe(JSON.stringify(payload));
+    return 'ngo-dashboard.html#batch=' + encodeURIComponent(b64);
+  }
+
+  function getTrackerExpiryBadge(expiryStr) {
+    if (!expiryStr) return '';
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var exp = new Date(expiryStr);
+    if (isNaN(exp.getTime())) return '';
+    exp.setHours(0, 0, 0, 0);
+    var diffDays = Math.ceil((exp.getTime() - today.getTime()) / 86400000);
+
+    if (diffDays < 0) {
+      return '<span class="badge dt-expiry-expired">Expired</span>';
+    }
+    if (diffDays < 30) {
+      return '<span class="dt-expiry-warn">⚠️ Expires in ' + diffDays + ' day' + (diffDays === 1 ? '' : 's') + '</span>';
+    }
+    return '<span class="dt-expiry-ok">Exp: ' + escapeHtml(formatDisplayDate(expiryStr)) + '</span>';
+  }
+
+  function formatShortDay(isoStr) {
+    if (!isoStr) return '';
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return isoStr;
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  }
+
+  // Builds the steps array with dates and generates a human-readable "Latest update" message
+  function buildTrackerProgress(donation, liveBatch) {
+    var isMoney = donation.type === 'Money';
+    var labels = isMoney ? MONEY_TRACKER_STEPS : MED_TRACKER_STEPS;
+    var activeStatus = (liveBatch && liveBatch.status) ? liveBatch.status : (donation.status || 'Received');
+    var currentIdx = mapBatchStatusToStep(activeStatus, donation.type);
+
+    // Collect history dates keyed by normalized status
+    var dateByStatus = {};
+    dateByStatus['received'] = donation.date || '';
+
+    if (liveBatch && Array.isArray(liveBatch.history)) {
+      liveBatch.history.forEach(function (entry) {
+        if (entry && entry.status) {
+          dateByStatus[String(entry.status).trim().toLowerCase()] = entry.date || '';
+        }
+      });
+      if (liveBatch.dateReceived && !dateByStatus['received']) {
+        dateByStatus['received'] = liveBatch.dateReceived;
+      }
+    }
+
+    // Build step states & dates
+    var steps = labels.map(function (lbl, idx) {
+      var norm = lbl.toLowerCase();
+      var state = idx < currentIdx ? 'done' : (idx === currentIdx ? 'current' : 'pending');
+      var stepDate = '';
+      if (state !== 'pending') {
+        stepDate = dateByStatus[norm] || dateByStatus['in stock'] || donation.date || '';
+        if (idx === 1 && !dateByStatus['verified']) {
+          // Verification occurs alongside receipt/stocking in NGO batch flow
+          stepDate = dateByStatus['in stock'] || dateByStatus['received'] || donation.date || '';
+        }
+      }
+      return { label: lbl, state: state, date: stepDate };
+    });
+
+    // Latest update sentence
+    var latestDate = steps[currentIdx] ? steps[currentIdx].date : donation.date;
+    var dateSuffix = latestDate ? ' on ' + formatShortDay(latestDate) : '';
+    var latestMsg = '';
+    if (isMoney) {
+      if (currentIdx === 0) latestMsg = 'Contribution received at NGO account' + dateSuffix;
+      else if (currentIdx === 1) latestMsg = 'Verified for ' + (donation.campaign || 'NGO Relief') + dateSuffix;
+      else latestMsg = 'Funds utilized for ' + (donation.campaign || 'Clinic Operations') + dateSuffix;
+    } else {
+      var targetCampaign = donation.campaign || 'Partner Clinic';
+      if (currentIdx === 0) latestMsg = 'Received & logged into inventory' + dateSuffix;
+      else if (currentIdx === 1) latestMsg = 'Quality & expiry verified by pharmacist' + dateSuffix;
+      else if (currentIdx === 2) latestMsg = 'Stored in NGO cold-chain stock' + dateSuffix;
+      else if (currentIdx === 3) latestMsg = 'Dispatched to ' + targetCampaign + dateSuffix;
+      else latestMsg = 'Delivered safely to ' + targetCampaign + dateSuffix;
+    }
+
+    var isCompleted = currentIdx >= labels.length - 1;
+    return {
+      steps: steps,
+      activeStatus: activeStatus,
+      currentIdx: currentIdx,
+      isCompleted: isCompleted,
+      latestUpdate: latestMsg
+    };
+  }
+
+  // Renders live-synced donation progress tracker cards into #dtTrackerContainer
+  function renderTracker() {
+    var container = document.getElementById('dtTrackerContainer');
+    if (!container) return;
+
+    var allDonations = window.MedDonateDB ? window.MedDonateDB.getDonations() : [];
+    var cardsData = allDonations.map(function (d) {
+      var liveBatch = (d.type === 'Medicine' && d.batchId && window.MedDonateDB)
+        ? window.MedDonateDB.getBatchById(d.batchId)
+        : null;
+      var prog = buildTrackerProgress(d, liveBatch);
+      return { donation: d, batch: liveBatch, progress: prog };
+    }).filter(function (item) {
+      if (dtFilter === 'in_progress') return !item.progress.isCompleted;
+      if (dtFilter === 'delivered')   return item.progress.isCompleted;
+      return true;
+    });
+
+    if (!cardsData.length) {
+      container.innerHTML =
+        '<div class="empty-state">' +
+          '<div class="icon">📍</div>' +
+          '<h3>No tracked donations in this filter</h3>' +
+          '<p>Switch the filter above to view all active and completed contributions.</p>' +
+        '</div>';
+      return;
+    }
+
+    container.innerHTML = cardsData.map(function (item) {
+      var d = item.donation;
+      var b = item.batch;
+      var prog = item.progress;
+      var isMoney = d.type === 'Money';
+
+      var title = isMoney
+        ? 'Monetary Contribution · ' + formatRupees(d.amount)
+        : (b && b.medicine ? b.medicine : (d.medicine || 'Medicine Donation'));
+
+      var qtyText = b && b.quantity ? (b.quantity + ' units') : (d.quantity || '');
+      var expiryVal = (b && b.expiry) ? b.expiry : d.expiry;
+      var expiryHtml = !isMoney ? getTrackerExpiryBadge(expiryVal) : '';
+
+      var batchTag = d.batchId
+        ? '<span class="dt-batch-pill">Batch ' + escapeHtml(d.batchId) + '</span>'
+        : '';
+
+      var qrBtn = (!isMoney && b)
+        ? '<a href="' + escapeHtml(buildBatchScanUrl(b)) + '" target="_blank" rel="noopener" class="btn btn-ghost btn-sm dt-view-qr-btn" title="Open live batch QR scan view">📱 View QR</a>'
+        : '';
+
+      var metaSub = isMoney
+        ? 'Used for: <strong>' + escapeHtml(d.campaign || 'General Medical Relief') + '</strong>'
+        : (qtyText ? '<strong>' + escapeHtml(qtyText) + '</strong> · ' : '') +
+          'Campaign: ' + escapeHtml(d.campaign || 'General Relief');
+
+      var stepsHtml = prog.steps.map(function (st) {
+        var icon = st.state === 'done' ? '✓' : (st.state === 'current' ? '●' : '');
+        return '<div class="dt-step is-' + st.state + '">' +
+          '<div class="dt-step-dot">' + icon + '</div>' +
+          '<div class="dt-step-info">' +
+            '<div class="dt-step-lbl">' + escapeHtml(st.label) + '</div>' +
+            '<div class="dt-step-date">' + (st.date ? escapeHtml(formatShortDay(st.date)) : (st.state === 'pending' ? 'Pending' : '')) + '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      return '<article class="dt-card">' +
+        '<div class="dt-card-top">' +
+          '<div>' +
+            '<div class="dt-card-badges">' +
+              (isMoney ? '<span class="badge hd-type-money">₹ Money</span>' : '<span class="badge hd-type-med">💊 Medicine</span>') +
+              batchTag +
+              expiryHtml +
+            '</div>' +
+            '<h3 class="dt-card-title">' + escapeHtml(title) + '</h3>' +
+            '<div class="dt-card-sub">' + metaSub + '</div>' +
+          '</div>' +
+          '<div class="dt-card-right">' +
+            getHistoryStatusBadge(prog.activeStatus) +
+            qrBtn +
+          '</div>' +
+        '</div>' +
+
+        '<div class="dt-stepper ' + (isMoney ? 'dt-steps-3' : 'dt-steps-5') + '">' +
+          stepsHtml +
+        '</div>' +
+
+        '<div class="dt-latest-update">' +
+          '<span class="dt-upd-dot"></span>' +
+          '<span><strong>Latest update:</strong> ' + escapeHtml(prog.latestUpdate) + '</span>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function initDonationTracker() {
+    var filterBar = document.getElementById('dtFilterBar');
+    if (filterBar) {
+      filterBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-dt-filter]');
+        if (!btn) return;
+        filterBar.querySelectorAll('.filter-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        dtFilter = btn.getAttribute('data-dt-filter');
+        renderTracker();
+      });
+    }
+
+    // Cross-tab live sync when NGO updates batch status or donations change
+    window.addEventListener('storage', function (e) {
+      if (!e || e.key === 'meddonate_batches' || e.key === 'donations' || e.key === null) {
+        renderTracker();
+        renderDonationTable();
+        toast('🔄 Donation status synced live!');
+      }
+    });
+
+    renderTracker();
+  }
+
+  initDonationTracker();
 
 })();
 </script>
