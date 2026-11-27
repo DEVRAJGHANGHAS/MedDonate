@@ -2845,3 +2845,135 @@ body.dark-mode .tab-badge-warn {
   color: #f29b87;
 }
 
+/* ========================== COMPACT HEADER, HERO & MOBILE POLISH ========================== */
+#shell {
+  padding-bottom: 48px;
+}
+
+header.top {
+  padding: 12px 0;
+  margin-bottom: 12px;
+}
+
+/* Slim Hero Strip + Collapsible Details */
+.hero-banner {
+  padding: 18px 22px;
+  margin-bottom: 16px;
+}
+
+.hero-banner.hero-collapsed {
+  padding: 11px 18px;
+  margin-bottom: 14px;
+}
+
+.hero-banner.hero-collapsed h1 {
+  font-size: 1.12rem;
+  margin-bottom: 0;
+}
+
+.hero-banner.hero-collapsed #heroSubtitle,
+.hero-banner.hero-collapsed .hero-meta {
+  display: none;
+}
+
+.hero-toggle-btn {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.hero-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+/* Tighten vertical spacing inside tab panels so content fits above the fold */
+.tab-panel .overview-stats {
+  margin: 0 0 16px;
+  gap: 12px;
+}
+
+.tab-panel .o-stat-card {
+  padding: 14px 12px;
+}
+
+.tab-panel .o-stat-card .icon {
+  font-size: 1.65rem;
+  margin-bottom: 4px;
+}
+
+.tab-panel .o-stat-card .o-val {
+  font-size: 1.55rem;
+}
+
+.tab-panel .campaign-card {
+  margin-bottom: 0;
+}
+
+.tab-panel .batch-tracking-section,
+.tab-panel .heatmap-section,
+.tab-panel .timeline-section {
+  margin-top: 2px;
+  margin-bottom: 12px;
+}
+
+.tab-panel .batch-tracking-section > .section-header,
+.tab-panel .heatmap-section > .section-header,
+.tab-panel .timeline-section > .section-header {
+  margin-top: 4px !important;
+  margin-bottom: 14px !important;
+}
+
+.dash-footer {
+  margin-top: 24px;
+  padding: 20px 12px 8px;
+}
+
+/* Mobile Responsive Header & Tabs (<= 600px, tested at 375px) */
+@media (max-width: 600px) {
+  #shell {
+    padding: 0 12px 36px;
+  }
+
+  header.top {
+    padding: 10px 0;
+    gap: 8px;
+  }
+
+  .nav-right {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ngo-chip {
+    padding: 5px 10px 5px 6px;
+    font-size: 0.78rem;
+  }
+
+  .dash-tab-bar {
+    padding: 5px 6px;
+    gap: 4px;
+    margin-bottom: 12px;
+    border-radius: 10px;
+  }
+
+  .dash-tab {
+    padding: 7px 10px;
+    font-size: 0.8rem;
+    gap: 5px;
+  }
+
+  .tab-panel .overview-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .hero-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+

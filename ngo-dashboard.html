@@ -74,7 +74,7 @@
   <main class="tab-panels" id="dashTabPanels">
     <section role="tabpanel" class="tab-panel active" id="tabPanelOverview" aria-labelledby="tabBtnOverview">
   <!-- ===== HERO ===== -->
-  <section class="hero-banner" id="heroBanner">
+  <section class="hero-banner hero-collapsed" id="heroBanner">
     <div>
       <h1 id="heroTitle">Welcome, Healthcare Partner!</h1>
       <p id="heroSubtitle">Review nearby donor medicine listings, accept what your facility needs, and coordinate pickups directly with donors.</p>
@@ -91,7 +91,10 @@
       </div>
     </div>
     <div class="hero-actions">
-      <button class="btn btn-gold" id="simulateDemoBtn" title="Add simulated donor listings for testing">
+      <button type="button" class="btn btn-ghost btn-sm hero-toggle-btn" id="heroToggleBtn" aria-expanded="false">
+        Show banner
+      </button>
+      <button class="btn btn-gold btn-sm" id="simulateDemoBtn" title="Add simulated donor listings for testing">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
         Simulate Incoming Listings
       </button>
@@ -4314,7 +4317,36 @@
     }
   }
 
+  function initHeroBannerToggle() {
+    var banner = document.getElementById('heroBanner');
+    var toggleBtn = document.getElementById('heroToggleBtn');
+    if (!banner || !toggleBtn) return;
+
+    var STORAGE_KEY_HERO = 'meddonate_ngo_hero_expanded';
+    var expanded = false;
+    try {
+      expanded = localStorage.getItem(STORAGE_KEY_HERO) === '1';
+    } catch (e) {}
+
+    function syncBannerState() {
+      banner.classList.toggle('hero-collapsed', !expanded);
+      toggleBtn.textContent = expanded ? 'Hide banner' : 'Show banner';
+      toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+
+    syncBannerState();
+
+    toggleBtn.addEventListener('click', function () {
+      expanded = !expanded;
+      try {
+        localStorage.setItem(STORAGE_KEY_HERO, expanded ? '1' : '0');
+      } catch (e) {}
+      syncBannerState();
+    });
+  }
+
   initDashboardTabs();
+  initHeroBannerToggle();
 
 })();
 </script>
