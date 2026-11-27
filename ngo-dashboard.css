@@ -1922,6 +1922,72 @@ body.dark-mode .scan-meta-grid {
   margin-bottom: 30px;
 }
 
+.heatmap-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+
+.hm-filter-controls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hm-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hm-filter-group label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.hm-filter-count {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--green-700);
+  background: var(--green-100);
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+body.dark-mode .heatmap-filter-bar {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+body.dark-mode .hm-filter-count {
+  background: rgba(31, 92, 78, 0.4);
+  color: #81c995;
+}
+
+@media (max-width: 600px) {
+  .hm-filter-controls {
+    width: 100%;
+  }
+  .hm-filter-group {
+    flex: 1 1 135px;
+  }
+  .hm-filter-group select {
+    width: 100%;
+  }
+}
+
 .heatmap-card {
   background: var(--surface);
   border: 1px solid var(--line);

@@ -285,6 +285,43 @@
       </div>
     </div>
 
+    <!-- Filter Bar -->
+    <div class="heatmap-filter-bar">
+      <div class="hm-filter-controls">
+        <div class="hm-filter-group">
+          <label for="hmTimeFilter">Time Range</label>
+          <select id="hmTimeFilter" class="batch-select">
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90" selected>Last 90 days</option>
+            <option value="all">All</option>
+          </select>
+        </div>
+        <div class="hm-filter-group">
+          <label for="hmCategoryFilter">Category</label>
+          <select id="hmCategoryFilter" class="batch-select">
+            <option value="all">All Categories</option>
+            <option value="Pain Relief">Pain Relief</option>
+            <option value="Antibiotics">Antibiotics</option>
+            <option value="Vitamins">Vitamins</option>
+            <option value="Chronic Care">Chronic Care</option>
+            <option value="First Aid">First Aid</option>
+          </select>
+        </div>
+        <div class="hm-filter-group">
+          <label for="hmUrgencyFilter">Min Urgency</label>
+          <select id="hmUrgencyFilter" class="batch-select">
+            <option value="all">All</option>
+            <option value="Medium">Medium and above</option>
+            <option value="High">High and above</option>
+            <option value="Critical">Critical only</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="hmResetFiltersBtn">Reset filters</button>
+      </div>
+      <div class="hm-filter-count" id="hmShowingCount">Showing 0 requests</div>
+    </div>
+
     <div class="heatmap-card">
       <div class="heatmap-map-wrapper">
         <div id="demandMap" class="heatmap-map-box" aria-label="Medicine demand interactive map"></div>
@@ -2909,9 +2946,30 @@
     });
   }
 
-  // Returns filtered requests (expanded in Sub-feature 2 with toolbar filters)
+  var URGENCY_ORDER = { Low: 1, Medium: 2, High: 3, Critical: 4 };
+
+  // Filters requests by selected time range, medicine category, and minimum urgency
   function getFilteredRequests() {
-    return allHeatmapRequests.slice();
+    var timeVal = document.getElementById('hmTimeFilter') ? document.getElementById('hmTimeFilter').value : 'all';
+    var catVal  = document.getElementById('hmCategoryFilter') ? document.getElementById('hmCategoryFilter').value : 'all';
+    var urgVal  = document.getElementById('hmUrgencyFilter') ? document.getElementById('hmUrgencyFilter').value : 'all';
+
+    var cutoffDateStr = null;
+    if (timeVal !== 'all') {
+      var days = parseInt(timeVal, 10);
+      if (!isNaN(days)) {
+        cutoffDateStr = calcDaysFromToday(-days);
+      }
+    }
+
+    var minUrgencyRank = urgVal === 'all' ? 0 : (URGENCY_ORDER[urgVal] || 0);
+
+    return allHeatmapRequests.filter(function (r) {
+      if (cutoffDateStr && r.date < cutoffDateStr) return false;
+      if (catVal !== 'all' && r.category !== catVal) return false;
+      if (minUrgencyRank > 0 && (URGENCY_ORDER[r.urgency] || 0) < minUrgencyRank) return false;
+      return true;
+    });
   }
 
   function refreshHeatmapData() {
@@ -2923,6 +2981,11 @@
     if (!demandMap) return;
     var filtered = getFilteredRequests();
     var emptyOverlay = document.getElementById('heatmapEmptyOverlay');
+    var showingEl = document.getElementById('hmShowingCount');
+
+    if (showingEl) {
+      showingEl.textContent = 'Showing ' + filtered.length + ' request' + (filtered.length === 1 ? '' : 's');
+    }
 
     if (emptyOverlay) {
       emptyOverlay.style.display = filtered.length === 0 ? 'flex' : 'none';
@@ -3060,6 +3123,25 @@
 
     loadCombinedHeatmapRequests();
     renderHeatmapScene();
+
+    // Filter toolbar controls
+    var timeSel = document.getElementById('hmTimeFilter');
+    var catSel  = document.getElementById('hmCategoryFilter');
+    var urgSel  = document.getElementById('hmUrgencyFilter');
+    var resetBtn = document.getElementById('hmResetFiltersBtn');
+
+    if (timeSel) timeSel.addEventListener('change', renderHeatmapScene);
+    if (catSel) catSel.addEventListener('change', renderHeatmapScene);
+    if (urgSel) urgSel.addEventListener('change', renderHeatmapScene);
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        if (timeSel) timeSel.value = '90';
+        if (catSel) catSel.value = 'all';
+        if (urgSel) urgSel.value = 'all';
+        renderHeatmapScene();
+        if (typeof toast === 'function') toast('Heatmap filters reset', 'success');
+      });
+    }
 
     // React to dark mode class changes on <body>
     if (typeof MutationObserver !== 'undefined') {
