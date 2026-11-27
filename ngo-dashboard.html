@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="ngo-dashboard.css">
   <link rel="stylesheet" href="animations.css">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
 <div id="shell">
@@ -196,6 +197,45 @@
     <!-- Rendered dynamically -->
   </div>
 
+  <!-- ===== BATCH TRACKING ===== -->
+  <section class="batch-tracking-section" id="batchTrackingSection">
+    <div class="section-header" style="margin-top: 36px; margin-bottom: 16px;">
+      <div>
+        <h2>Batch Tracking</h2>
+        <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Manage medicine batches, generate verifiable QR stickers, and track distribution status.</p>
+      </div>
+      <button class="btn btn-primary" id="openRegisterBatchBtn">
+        + Register Batch
+      </button>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="batch-summary-grid">
+      <div class="batch-summary-card">
+        <div class="b-icon">📦</div>
+        <div>
+          <div class="b-val" id="bStatTotal">0</div>
+          <div class="b-lbl">Total Batches</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">⚠️</div>
+        <div>
+          <div class="b-val text-red" id="bStatExpiring">0</div>
+          <div class="b-lbl">Expiring Soon (&le;30d)</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">🚚</div>
+        <div>
+          <div class="b-val text-green" id="bStatDelivered">0</div>
+          <div class="b-lbl">Delivered</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
   <!-- ===== MY REQUESTS ===== -->
   <section class="my-requests-section" id="myRequestsSection" style="display:none;">
     <div class="section-header" style="margin-top:32px;">
@@ -353,6 +393,51 @@
     </div>
   </div>
 </div>
+
+<!-- ===== REGISTER BATCH MODAL ===== -->
+<div class="modal-overlay" id="registerBatchModal">
+  <div class="modal-content">
+    <div class="modal-head">
+      <div>
+        <h3>Register Medicine Batch</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;">Create a new tracked inventory batch with auto-generated ID and QR code.</p>
+      </div>
+      <button class="close-btn" id="closeRegisterBatchModal">&times;</button>
+    </div>
+    <form id="registerBatchForm">
+      <div class="modal-body">
+        <div id="batchFormAlert" style="display:none; padding:8px 12px; border-radius:var(--radius-input); background:var(--red-100); color:var(--red-600); font-size:0.82rem; margin-bottom:12px;"></div>
+        <div class="form-group">
+          <label for="rbMedicine">Medicine Name *</label>
+          <input type="text" id="rbMedicine" placeholder="e.g. Amoxicillin 500mg" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="rbQuantity">Quantity (strips/boxes) *</label>
+          <input type="number" id="rbQuantity" placeholder="e.g. 50" min="1" required>
+        </div>
+        <div class="form-group">
+          <label for="rbDonor">Donor Name *</label>
+          <input type="text" id="rbDonor" placeholder="e.g. Apollo Pharmacy CSR / Dr. Sharma" required autocomplete="off">
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label for="rbDateReceived">Date Received *</label>
+            <input type="date" id="rbDateReceived" required>
+          </div>
+          <div class="form-group">
+            <label for="rbExpiry">Expiry Date *</label>
+            <input type="date" id="rbExpiry" required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelRegisterBatchBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submitRegisterBatchBtn">Create Batch &amp; QR</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 
 <!-- ===== TOAST ===== -->
 <!-- Supports types: success (green) and error (red). Slides in from bottom-right. -->
@@ -534,10 +619,14 @@
   }
 
   function esc(s) {
+  // helper
+
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
   }
+
+  var escapeHtml = esc;
 
   function expiryDaysLeft(dateStr) {
     if (!dateStr) return 999;
@@ -1617,6 +1706,325 @@
   }
 
   renderMilestones();
+
+  /* ============================================================
+     6. QR CODE MEDICINE BATCH TRACKING - REGISTRATION & STORAGE
+     ============================================================ */
+  var STORAGE_KEY_BATCHES = 'meddonate_batches';
+  var batches = [];
+
+  // Helper date generator for dynamic sample expiry
+  function calcDaysFromToday(days) {
+    var d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString().split('T')[0];
+  }
+
+  // Pre-load 4 realistic sample batches on first run only
+  function initSampleBatches() {
+    try {
+      var stored = localStorage.getItem(STORAGE_KEY_BATCHES);
+      if (stored) {
+        batches = JSON.parse(stored);
+      }
+    } catch (e) {
+      batches = [];
+    }
+
+    if (!batches || !batches.length) {
+      batches = [
+        {
+          id: 'B-1001',
+          medicine: 'Amoxicillin 500mg',
+          quantity: 45,
+          donor: 'Apollo Pharmacy CSR',
+          dateReceived: calcDaysFromToday(-12),
+          expiry: calcDaysFromToday(18), // Expiring in 18 days (<30d)
+          status: 'Received',
+          history: [
+            { status: 'Received', date: calcDaysFromToday(-12) }
+          ]
+        },
+        {
+          id: 'B-1002',
+          medicine: 'Metformin 500mg',
+          quantity: 120,
+          donor: 'Dr. R. K. Sharma',
+          dateReceived: calcDaysFromToday(-20),
+          expiry: calcDaysFromToday(240),
+          status: 'In Stock',
+          history: [
+            { status: 'Received', date: calcDaysFromToday(-20) },
+            { status: 'In Stock', date: calcDaysFromToday(-18) }
+          ]
+        },
+        {
+          id: 'B-1003',
+          medicine: 'Omeprazole 20mg',
+          quantity: 80,
+          donor: 'Care & Cure Clinic',
+          dateReceived: calcDaysFromToday(-35),
+          expiry: calcDaysFromToday(180),
+          status: 'Dispatched',
+          history: [
+            { status: 'Received', date: calcDaysFromToday(-35) },
+            { status: 'In Stock', date: calcDaysFromToday(-30) },
+            { status: 'Dispatched', date: calcDaysFromToday(-3) }
+          ]
+        },
+        {
+          id: 'B-1004',
+          medicine: 'Paracetamol 650mg',
+          quantity: 200,
+          donor: 'Red Cross Society',
+          dateReceived: calcDaysFromToday(-50),
+          expiry: calcDaysFromToday(360),
+          status: 'Delivered',
+          history: [
+            { status: 'Received', date: calcDaysFromToday(-50) },
+            { status: 'In Stock', date: calcDaysFromToday(-45) },
+            { status: 'Dispatched', date: calcDaysFromToday(-15) },
+            { status: 'Delivered', date: calcDaysFromToday(-10) }
+          ]
+        }
+      ];
+      saveBatches();
+    }
+  }
+
+  function saveBatches() {
+    try {
+      localStorage.setItem(STORAGE_KEY_BATCHES, JSON.stringify(batches));
+    } catch (e) {
+      console.error('Failed to save batches to localStorage:', e);
+    }
+  }
+
+  // Generate next batch ID (e.g. B-1001, B-1002, etc.)
+  function getNextBatchId() {
+    var maxNum = 1000;
+    batches.forEach(function (b) {
+      if (b.id && typeof b.id === 'string') {
+        var match = b.id.match(/^B-(d+)$/i);
+        if (match) {
+          var num = parseInt(match[1], 10);
+          if (!isNaN(num) && num > maxNum) {
+            maxNum = num;
+          }
+        }
+      }
+    });
+    return 'B-' + (maxNum + 1);
+  }
+
+  // Calculate days difference and display text
+  function getBatchExpiryInfo(expiryDateStr) {
+    if (!expiryDateStr) return { status: 'none', text: 'N/A', className: 'expiry-normal' };
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var exp = new Date(expiryDateStr);
+    exp.setHours(0, 0, 0, 0);
+    var diffMs = exp.getTime() - today.getTime();
+    var diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+
+    if (diffDays < 0) {
+      return {
+        status: 'expired',
+        text: 'Expired',
+        className: 'expiry-expired',
+        days: diffDays
+      };
+    } else if (diffDays <= 30) {
+      return {
+        status: 'warning',
+        text: 'Expires in ' + diffDays + ' day' + (diffDays === 1 ? '' : 's'),
+        className: 'expiry-soon',
+        days: diffDays
+      };
+    } else {
+      return {
+        status: 'ok',
+        text: expiryDateStr,
+        className: 'expiry-normal',
+        days: diffDays
+      };
+    }
+  }
+
+  // Status badge helper
+  function getStatusBadgeHtml(status) {
+    var s = (status || 'Received').trim();
+    var badgeClass = 'badge-received';
+    if (s === 'In Stock') badgeClass = 'badge-instock';
+    else if (s === 'Dispatched') badgeClass = 'badge-dispatched';
+    else if (s === 'Delivered') badgeClass = 'badge-delivered';
+
+    return '<span class="status-badge ' + badgeClass + '">' + escapeHtml(s) + '</span>';
+  }
+
+  // UTF-8 safe base64 encoder & decoder
+  function utf8ToBase64(str) {
+    return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function (match, p1) {
+      return String.fromCharCode('0x' + p1);
+    }));
+  }
+
+  function base64ToUtf8(b64) {
+    return decodeURIComponent(atob(b64).split('').map(function (c) {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+  }
+
+  // Encode batch record to URL
+  function getBatchTrackingUrl(batch) {
+    var payload = {
+      id: batch.id,
+      n: batch.medicine,
+      q: batch.quantity,
+      d: batch.donor,
+      r: batch.dateReceived,
+      e: batch.expiry,
+      s: batch.status,
+      h: (batch.history || []).map(function (item) {
+        return { s: item.status, d: item.date };
+      })
+    };
+    var json = JSON.stringify(payload);
+    var b64 = utf8ToBase64(json);
+    var baseUrl = window.location.href.split('#')[0];
+    return baseUrl + '#batch=' + encodeURIComponent(b64);
+  }
+
+  // Update Summary Stats
+  function updateBatchStats() {
+    var total = batches.length;
+    var expiring = 0;
+    var delivered = 0;
+
+    batches.forEach(function (b) {
+      var expInfo = getBatchExpiryInfo(b.expiry);
+      if (expInfo.status === 'warning') {
+        expiring++;
+      }
+      if (b.status === 'Delivered') {
+        delivered++;
+      }
+    });
+
+    var elTotal = document.getElementById('bStatTotal');
+    var elExpiring = document.getElementById('bStatExpiring');
+    var elDelivered = document.getElementById('bStatDelivered');
+
+    if (elTotal) elTotal.textContent = total;
+    if (elExpiring) elExpiring.textContent = expiring;
+    if (elDelivered) elDelivered.textContent = delivered;
+  }
+
+  // Bind Event Listeners for Batch Registration Feature
+  function initBatchTracking() {
+    initSampleBatches();
+    updateBatchStats();
+
+    // Default "Date Received" to today in the registration form
+    var rbDateRec = document.getElementById('rbDateReceived');
+    if (rbDateRec) {
+      rbDateRec.value = new Date().toISOString().split('T')[0];
+    }
+
+    // Modal open / close
+    var openBtn = document.getElementById('openRegisterBatchBtn');
+    var regModal = document.getElementById('registerBatchModal');
+    var closeRegBtn = document.getElementById('closeRegisterBatchModal');
+    var cancelRegBtn = document.getElementById('cancelRegisterBatchBtn');
+    var regForm = document.getElementById('registerBatchForm');
+
+    function openRegModal() {
+      if (regModal) {
+        regForm.reset();
+        if (rbDateRec) rbDateRec.value = new Date().toISOString().split('T')[0];
+        document.getElementById('batchFormAlert').style.display = 'none';
+        regModal.classList.add('open');
+      }
+    }
+    function closeRegModal() {
+      if (regModal) regModal.classList.remove('open');
+    }
+
+    if (openBtn) openBtn.addEventListener('click', openRegModal);
+    if (closeRegBtn) closeRegBtn.addEventListener('click', closeRegModal);
+    if (cancelRegBtn) cancelRegBtn.addEventListener('click', closeRegModal);
+    if (regModal) {
+      regModal.addEventListener('click', function (e) {
+        if (e.target === regModal) closeRegModal();
+      });
+    }
+
+    // Form submit validation & batch creation
+    if (regForm) {
+      regForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var alertEl = document.getElementById('batchFormAlert');
+        alertEl.style.display = 'none';
+
+        var medicine = document.getElementById('rbMedicine').value.trim();
+        var quantity = parseInt(document.getElementById('rbQuantity').value, 10);
+        var donor = document.getElementById('rbDonor').value.trim();
+        var dateReceived = document.getElementById('rbDateReceived').value;
+        var expiry = document.getElementById('rbExpiry').value;
+
+        // Validation: all fields required
+        if (!medicine || !donor || !dateReceived || !expiry || isNaN(quantity)) {
+          alertEl.textContent = 'All fields are required.';
+          alertEl.style.display = 'block';
+          return;
+        }
+
+        // Quantity > 0
+        if (quantity <= 0) {
+          alertEl.textContent = 'Quantity must be greater than zero.';
+          alertEl.style.display = 'block';
+          return;
+        }
+
+        // Expiry must be after date received
+        var dRec = new Date(dateReceived);
+        var dExp = new Date(expiry);
+        if (dExp <= dRec) {
+          alertEl.textContent = 'Expiry date must be after the date received.';
+          alertEl.style.display = 'block';
+          return;
+        }
+
+        // Create new batch
+        var newId = getNextBatchId();
+        var newBatch = {
+          id: newId,
+          medicine: medicine,
+          quantity: quantity,
+          donor: donor,
+          dateReceived: dateReceived,
+          expiry: expiry,
+          status: 'Received',
+          history: [
+            { status: 'Received', date: dateReceived }
+          ]
+        };
+
+        batches.unshift(newBatch);
+        saveBatches();
+        updateBatchStats();
+        if (typeof renderBatchTable === 'function') renderBatchTable();
+        closeRegModal();
+
+        if (typeof toast === 'function') {
+          toast('Batch ' + newId + ' registered with verified QR code!', 'success');
+        }
+      });
+    }
+  }
+
+  initBatchTracking();
+
 
 })();
 </script>

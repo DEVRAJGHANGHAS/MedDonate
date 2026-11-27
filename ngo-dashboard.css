@@ -1359,3 +1359,77 @@ body.dark-mode .badge-latest {
   color: inherit;
 }
 
+/* ========================== BATCH TRACKING ========================== */
+.batch-tracking-section {
+  margin-top: 36px;
+  margin-bottom: 30px;
+}
+
+.batch-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.batch-summary-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  transition: transform .2s ease, border-color .2s ease;
+}
+
+.batch-summary-card:hover {
+  border-color: var(--green-600);
+  transform: translateY(-2px);
+}
+
+.batch-summary-card .b-icon {
+  font-size: 1.8rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.batch-summary-card .b-val {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-family: var(--font-display);
+  line-height: 1.1;
+}
+
+.batch-summary-card .b-lbl {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+  margin-top: 3px;
+}
+
+/* ========================== BATCH DARK MODE OVERRIDES ========================== */
+body.dark-mode .batch-summary-card {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+@media (max-width: 768px) {
+  .batch-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .batch-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
