@@ -210,6 +210,124 @@
     <!-- Pagination -->
     <div class="hd-pagination" id="hdPagination"></div>
   </section>
+
+  <!-- ===== MY PROFILE & SETTINGS (Feature 3) ===== -->
+  <section class="dp-section" id="myProfileSection">
+    <div class="section-header" style="margin-top: 40px; margin-bottom: 14px;">
+      <div>
+        <h2>My Profile</h2>
+        <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Manage your contact details, pickup address, photo, and notification preferences.</p>
+      </div>
+    </div>
+
+    <div class="dp-card">
+      <form id="dpProfileForm" novalidate>
+        <div class="dp-grid">
+          <!-- Left column: Photo + Basic Fields -->
+          <div>
+            <div class="dp-photo-row">
+              <div class="dp-avatar-preview" id="dpAvatarPreview">
+                <span id="dpAvatarInitials">DS</span>
+                <img id="dpAvatarImg" alt="Donor profile photo" style="display:none;">
+              </div>
+              <div class="dp-photo-controls">
+                <div style="font-weight:600; font-size:0.92rem; margin-bottom:4px;">Profile Photo</div>
+                <p style="font-size:0.76rem; color:var(--ink-soft); margin:0 0 8px;">JPG, PNG or WebP · Max 2 MB (resized to 200&times;200)</p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <input type="file" id="dpPhotoInput" accept="image/*" style="display:none;">
+                  <button type="button" class="btn btn-ghost btn-sm" id="dpUploadPhotoBtn">📷 Upload Photo</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="dpRemovePhotoBtn" style="display:none;">Remove photo</button>
+                </div>
+                <div class="dp-inline-err" id="dpPhotoErr"></div>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="dpName">Full Name *</label>
+                <input type="text" id="dpName" placeholder="e.g. Devraj Sharma" required>
+                <div class="dp-inline-err" id="dpNameErr"></div>
+              </div>
+              <div class="form-group">
+                <label for="dpPhone">Phone Number * <span style="font-weight:400;">(10 digits)</span></label>
+                <input type="tel" id="dpPhone" maxlength="10" placeholder="e.g. 9876543210" required>
+                <div class="dp-inline-err" id="dpPhoneErr"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="dpEmail">Email Address *</label>
+              <input type="email" id="dpEmail" placeholder="e.g. donor@example.com" required>
+              <div class="dp-inline-err" id="dpEmailErr"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="dpAddress">Address * <span style="font-weight:400;">(used for medicine pickup)</span></label>
+              <textarea id="dpAddress" rows="3" placeholder="House/Flat No., Street, Locality, City, Pincode" required></textarea>
+              <div class="dp-inline-err" id="dpAddressErr"></div>
+            </div>
+          </div>
+
+          <!-- Right column: Notification Preferences -->
+          <div class="dp-prefs-panel">
+            <h3>Notification Preferences</h3>
+            <p style="font-size:0.8rem; color:var(--ink-soft); margin:4px 0 14px;">Choose which updates you would like to receive from partner NGOs.</p>
+
+            <div class="dp-toggle-list">
+              <label class="dp-toggle-item" for="prefStatusUpdates">
+                <div>
+                  <strong>Donation status updates</strong>
+                  <span>Alerts when your medicine batch is verified, stocked, or dispatched</span>
+                </div>
+                <span class="dp-switch">
+                  <input type="checkbox" id="prefStatusUpdates" checked>
+                  <span class="dp-slider"></span>
+                </span>
+              </label>
+
+              <label class="dp-toggle-item" for="prefCampaignMilestones">
+                <div>
+                  <strong>Campaign milestone alerts</strong>
+                  <span>Notifications when a supported fundraiser hits its goal</span>
+                </div>
+                <span class="dp-switch">
+                  <input type="checkbox" id="prefCampaignMilestones" checked>
+                  <span class="dp-slider"></span>
+                </span>
+              </label>
+
+              <label class="dp-toggle-item" for="prefReceiptReady">
+                <div>
+                  <strong>Receipt ready alerts</strong>
+                  <span>Prompt as soon as an official PDF receipt is unlocked</span>
+                </div>
+                <span class="dp-switch">
+                  <input type="checkbox" id="prefReceiptReady" checked>
+                  <span class="dp-slider"></span>
+                </span>
+              </label>
+
+              <label class="dp-toggle-item" for="prefMonthlyImpact">
+                <div>
+                  <strong>Monthly impact summary</strong>
+                  <span>Monthly digest of families helped and medicines distributed</span>
+                </div>
+                <span class="dp-switch">
+                  <input type="checkbox" id="prefMonthlyImpact">
+                  <span class="dp-slider"></span>
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="dp-form-footer">
+          <div class="dp-inline-err" id="dpFormAlert" style="margin:0;"></div>
+          <button type="submit" class="btn btn-primary" id="dpSaveProfileBtn">💾 Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </section>
 </div>
 
 <!-- ================= MODAL: EDIT PROFILE ================= -->
@@ -520,10 +638,18 @@
 
   // Update UI with user info
   function syncUserUI(){
-    var fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Donor';
+    var fullName = user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Donor';
     document.getElementById('userNameDisplay').textContent = fullName + (user.city ? ' • ' + user.city : '');
-    document.getElementById('userAvatar').textContent = (user.firstName ? user.firstName.charAt(0).toUpperCase() : 'D');
-    document.getElementById('welcomeHeading').textContent = 'Welcome, ' + (user.firstName || 'Donor') + '!';
+    var avatarEl = document.getElementById('userAvatar');
+    if (avatarEl) {
+      if (user.photo) {
+        avatarEl.innerHTML = '<img src="' + user.photo + '" alt="Profile" class="header-avatar-img">';
+      } else {
+        var initials = fullName.split(/\s+/).slice(0, 2).map(function(w){ return w.charAt(0).toUpperCase(); }).join('') || 'D';
+        avatarEl.textContent = initials;
+      }
+    }
+    document.getElementById('welcomeHeading').textContent = 'Welcome, ' + (user.firstName || fullName.split(' ')[0] || 'Donor') + '!';
     if (user.city) {
       document.getElementById('medLocation').value = (user.region ? user.city + ', ' + user.region : user.city);
     }
@@ -1792,6 +1918,252 @@
 
   initDonationHistory();
   initReceiptCenter();
+
+  /* ============================================================
+     DONOR PROFILE & SETTINGS (Feature 3)
+     ============================================================ */
+  var dpPendingPhoto = CURRENT_DONOR.photo || '';
+
+  function getDonorInitials(name) {
+    return String(name || 'D').trim().split(/\s+/).slice(0, 2)
+      .map(function (w) { return w.charAt(0).toUpperCase(); }).join('') || 'D';
+  }
+
+  function renderProfilePhotoPreview(photoDataUrl, nameForInitials) {
+    var imgEl = document.getElementById('dpAvatarImg');
+    var initEl = document.getElementById('dpAvatarInitials');
+    var remBtn = document.getElementById('dpRemovePhotoBtn');
+
+    if (initEl) initEl.textContent = getDonorInitials(nameForInitials);
+    if (photoDataUrl) {
+      if (imgEl) {
+        imgEl.src = photoDataUrl;
+        imgEl.style.display = 'block';
+      }
+      if (initEl) initEl.style.display = 'none';
+      if (remBtn) remBtn.style.display = 'inline-flex';
+    } else {
+      if (imgEl) {
+        imgEl.src = '';
+        imgEl.style.display = 'none';
+      }
+      if (initEl) initEl.style.display = 'block';
+      if (remBtn) remBtn.style.display = 'none';
+    }
+  }
+
+  // Resizes uploaded profile photo to a square 200x200 JPEG base64 string via canvas
+  function resizeProfilePhoto(file, onSuccess, onError) {
+    if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+      onError('Please choose a valid image file (JPG, PNG, or WebP).');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      onError('Photo size must be 2 MB or smaller.');
+      return;
+    }
+
+    var reader = new FileReader();
+    reader.onload = function (evt) {
+      var img = new Image();
+      img.onload = function () {
+        var size = 200;
+        var canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        var ctx = canvas.getContext('2d');
+
+        // Centered square crop so aspect ratio is preserved
+        var minSide = Math.min(img.width, img.height);
+        var sx = Math.floor((img.width - minSide) / 2);
+        var sy = Math.floor((img.height - minSide) / 2);
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        onSuccess(dataUrl);
+      };
+      img.onerror = function () {
+        onError('Could not process this image file.');
+      };
+      img.src = evt.target.result;
+    };
+    reader.onerror = function () {
+      onError('Failed to read the selected file.');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearProfileErrors() {
+    ['dpPhotoErr', 'dpNameErr', 'dpPhoneErr', 'dpEmailErr', 'dpAddressErr', 'dpFormAlert'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = '';
+    });
+  }
+
+  function loadProfileForm() {
+    var donor = window.MedDonateDB ? window.MedDonateDB.getCurrentDonor() : CURRENT_DONOR;
+    CURRENT_DONOR = donor;
+    dpPendingPhoto = donor.photo || '';
+
+    var nameEl  = document.getElementById('dpName');
+    var phoneEl = document.getElementById('dpPhone');
+    var emailEl = document.getElementById('dpEmail');
+    var addrEl  = document.getElementById('dpAddress');
+
+    if (nameEl)  nameEl.value  = donor.name || '';
+    if (phoneEl) phoneEl.value = donor.phone || '';
+    if (emailEl) emailEl.value = donor.email || '';
+    if (addrEl)  addrEl.value  = donor.address || '';
+
+    var prefs = donor.prefs || {};
+    var c1 = document.getElementById('prefStatusUpdates');
+    var c2 = document.getElementById('prefCampaignMilestones');
+    var c3 = document.getElementById('prefReceiptReady');
+    var c4 = document.getElementById('prefMonthlyImpact');
+
+    if (c1) c1.checked = prefs.statusUpdates !== false;
+    if (c2) c2.checked = prefs.campaignMilestones !== false;
+    if (c3) c3.checked = prefs.receiptReady !== false;
+    if (c4) c4.checked = !!prefs.monthlyImpact;
+
+    renderProfilePhotoPreview(dpPendingPhoto, donor.name);
+
+    // Sync header avatar/name on initial load
+    user.name = donor.name;
+    user.firstName = donor.firstName;
+    user.lastName = donor.lastName;
+    user.phone = donor.phone;
+    user.email = donor.email;
+    user.address = donor.address;
+    user.photo = donor.photo;
+    syncUserUI();
+  }
+
+  // Validates profile fields and notification preferences, then persists to localStorage
+  function saveProfile(e) {
+    if (e) e.preventDefault();
+    clearProfileErrors();
+
+    var name  = (document.getElementById('dpName') ? document.getElementById('dpName').value : '').trim();
+    var phone = (document.getElementById('dpPhone') ? document.getElementById('dpPhone').value : '').trim();
+    var email = (document.getElementById('dpEmail') ? document.getElementById('dpEmail').value : '').trim();
+    var addr  = (document.getElementById('dpAddress') ? document.getElementById('dpAddress').value : '').trim();
+
+    var hasErr = false;
+    if (!name) {
+      document.getElementById('dpNameErr').textContent = 'Please enter your full name.';
+      hasErr = true;
+    }
+    if (!/^\d{10}$/.test(phone)) {
+      document.getElementById('dpPhoneErr').textContent = 'Phone number must be exactly 10 digits.';
+      hasErr = true;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      document.getElementById('dpEmailErr').textContent = 'Please enter a valid email address.';
+      hasErr = true;
+    }
+    if (!addr || addr.length < 5) {
+      document.getElementById('dpAddressErr').textContent = 'Please provide a pickup address.';
+      hasErr = true;
+    }
+
+    if (hasErr) {
+      document.getElementById('dpFormAlert').textContent = 'Please fix the highlighted fields before saving.';
+      return;
+    }
+
+    var prefs = {
+      statusUpdates: !!(document.getElementById('prefStatusUpdates') && document.getElementById('prefStatusUpdates').checked),
+      campaignMilestones: !!(document.getElementById('prefCampaignMilestones') && document.getElementById('prefCampaignMilestones').checked),
+      receiptReady: !!(document.getElementById('prefReceiptReady') && document.getElementById('prefReceiptReady').checked),
+      monthlyImpact: !!(document.getElementById('prefMonthlyImpact') && document.getElementById('prefMonthlyImpact').checked)
+    };
+
+    var saved = window.MedDonateDB
+      ? window.MedDonateDB.saveCurrentDonor({
+          name: name,
+          phone: phone,
+          email: email,
+          address: addr,
+          photo: dpPendingPhoto,
+          prefs: prefs
+        })
+      : { name: name, phone: phone, email: email, address: addr, photo: dpPendingPhoto, prefs: prefs };
+
+    CURRENT_DONOR = saved;
+    user.name = saved.name;
+    user.firstName = saved.firstName;
+    user.lastName = saved.lastName;
+    user.phone = saved.phone;
+    user.email = saved.email;
+    user.address = saved.address;
+    user.photo = saved.photo;
+    syncUserUI();
+
+    toast('✅ Profile and notification settings saved!');
+  }
+
+  function initDonorProfileSection() {
+    loadProfileForm();
+
+    var form = document.getElementById('dpProfileForm');
+    if (form) form.addEventListener('submit', saveProfile);
+
+    var uploadBtn = document.getElementById('dpUploadPhotoBtn');
+    var photoInput = document.getElementById('dpPhotoInput');
+    var removeBtn = document.getElementById('dpRemovePhotoBtn');
+    var nameInput = document.getElementById('dpName');
+
+    if (uploadBtn && photoInput) {
+      uploadBtn.addEventListener('click', function () {
+        photoInput.click();
+      });
+    }
+
+    if (photoInput) {
+      photoInput.addEventListener('change', function (e) {
+        var errEl = document.getElementById('dpPhotoErr');
+        if (errEl) errEl.textContent = '';
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        resizeProfilePhoto(
+          file,
+          function (base64Url) {
+            dpPendingPhoto = base64Url;
+            var curName = nameInput ? nameInput.value : CURRENT_DONOR.name;
+            renderProfilePhotoPreview(dpPendingPhoto, curName);
+            toast('Photo ready — click Save Profile to apply.');
+          },
+          function (errMsg) {
+            if (errEl) errEl.textContent = errMsg;
+            photoInput.value = '';
+          }
+        );
+      });
+    }
+
+    if (removeBtn) {
+      removeBtn.addEventListener('click', function () {
+        dpPendingPhoto = '';
+        if (photoInput) photoInput.value = '';
+        var curName = nameInput ? nameInput.value : CURRENT_DONOR.name;
+        renderProfilePhotoPreview('', curName);
+        toast('Photo removed — click Save Profile to confirm.');
+      });
+    }
+
+    if (nameInput) {
+      nameInput.addEventListener('input', function () {
+        if (!dpPendingPhoto) {
+          var initEl = document.getElementById('dpAvatarInitials');
+          if (initEl) initEl.textContent = getDonorInitials(this.value);
+        }
+      });
+    }
+  }
+
+  initDonorProfileSection();
 
 })();
 </script>

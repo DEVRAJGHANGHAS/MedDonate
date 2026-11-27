@@ -1399,3 +1399,196 @@ body.dark-mode .hd-receipt-btn:hover:not([disabled]) {
   background: var(--surface-2);
   border-color: var(--green-600);
 }
+
+/* Header Avatar Photo Support */
+.user-avatar {
+  overflow: hidden;
+}
+
+.header-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ========================== DONOR PROFILE & SETTINGS ========================== */
+.dp-section {
+  margin-top: 40px;
+}
+
+.dp-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.dp-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 26px;
+}
+
+.dp-photo-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.dp-avatar-preview {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--green-100);
+  color: var(--green-700);
+  border: 2px solid var(--green-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.dp-avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dp-inline-err {
+  font-size: 0.77rem;
+  color: var(--red-600);
+  font-weight: 600;
+  margin-top: 4px;
+  min-height: 1em;
+}
+
+.dp-prefs-panel {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  padding: 18px;
+  height: fit-content;
+}
+
+.dp-prefs-panel h3 {
+  font-size: 1.02rem;
+}
+
+.dp-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dp-toggle-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  cursor: pointer;
+}
+
+.dp-toggle-item strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.dp-toggle-item span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+/* Toggle Switch */
+.dp-switch {
+  position: relative;
+  display: inline-block !important;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.dp-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.dp-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--line);
+  border-radius: 999px;
+  transition: background 0.2s ease;
+}
+
+.dp-slider::before {
+  content: '';
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.dp-switch input:checked + .dp-slider {
+  background: var(--green-700);
+}
+
+.dp-switch input:checked + .dp-slider::before {
+  transform: translateX(20px);
+}
+
+.dp-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+body.dark-mode .dp-card,
+body.dark-mode .dp-toggle-item {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+body.dark-mode .dp-prefs-panel {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+body.dark-mode .dp-avatar-preview {
+  background: rgba(31, 92, 78, 0.4);
+  color: #81c995;
+}
+
+@media (max-width: 820px) {
+  .dp-grid {
+    grid-template-columns: 1fr;
+  }
+}
