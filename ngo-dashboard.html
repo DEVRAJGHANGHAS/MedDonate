@@ -406,6 +406,41 @@
         </div>
       </div>
     </div>
+
+    <!-- Next Camp Location Advisor -->
+    <div class="hm-advisor-panel" id="hmAdvisorPanel">
+      <div class="hm-advisor-head">
+        <div>
+          <h3>Next Camp Advisor</h3>
+          <p style="font-size:0.82rem; color:var(--ink-soft); margin:2px 0 0;">Find the highest-impact site for a new 3 km mobile camp, or test your own coordinates on the map.</p>
+        </div>
+        <div class="hm-advisor-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="hmSuggestCampBtn">🎯 Suggest next camp location</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="hmTestSpotBtn">📍 Test your own spot</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="hmClearAdvisorBtn" style="display:none;">Clear</button>
+        </div>
+      </div>
+
+      <div id="hmTestSpotHint" class="hm-test-hint" style="display:none;">
+        Click anywhere on the map above to drop a draggable test camp marker and see live coverage gains.
+      </div>
+
+      <div id="hmAdvisorResult" class="hm-advisor-result" style="display:none;">
+        <!-- Populated dynamically by recommendCamp() or evaluateCustomSpot() -->
+      </div>
+
+      <details class="hm-algo-note">
+        <summary>How the score works</summary>
+        <div class="hm-algo-body">
+          Each candidate locality is evaluated in a <strong>3 km radius</strong> against filtered demand that is <em>not already covered</em> by any existing camp (measured using the Haversine great-circle distance formula):
+          <ul>
+            <li><strong>Uncovered Demand Value:</strong> Each uncovered request within 3 km contributes its urgency weight (<em>Low = 0.25, Medium = 0.5, High = 0.8, Critical = 1.0</em>).</li>
+            <li><strong>Overlap Penalty:</strong> If the candidate sits closer than 6 km (twice the camp radius) to an existing camp, a proportional overlap penalty is subtracted so new camps avoid duplicating existing coverage.</li>
+            <li><strong>Final Score:</strong> <code>Uncovered Urgency Score &minus; Overlap Penalty</code>. The locality with the highest score is ranked #1 (best site), and #2 is marked as the runner-up.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
   </section>
 
   <!-- ===== MY REQUESTS ===== -->
@@ -2844,8 +2879,15 @@
   var heatLayer = null;
   var areaMarkersLayer = null;
   var campsLayer = null;
+  var advisorLayer = null;
   var areaMarkersByName = {};
   var allHeatmapRequests = [];
+  var advisorMode = 'none'; // 'none' | 'suggest' | 'custom'
+  var isTestSpotPicking = false;
+  var customSpotLatLng = null;
+  var customSpotMarker = null;
+  var customSpotCircle = null;
+  var lastRecommendation = null;
 
   var URGENCY_WEIGHTS = { Low: 0.25, Medium: 0.5, High: 0.8, Critical: 1.0 };
 
@@ -3287,6 +3329,307 @@
     }).join('');
   }
 
+  // Evaluates a single candidate or custom coordinate within camp radius against uncovered requests
+  function evaluateSpotCoverage(name, lat, lng, requests, baseCoverage) {
+    var radiusKm = HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3;
+    var capturedUncovered = [];
+    var allInRadius = [];
+    var medCounts = {};
+    var uncoveredScore = 0;
+
+    requests.forEach(function (r) {
+      if (haversineKm(r.lat, r.lng, lat, lng) <= radiusKm) {
+        allInRadius.push(r);
+        medCounts[r.medicine] = (medCounts[r.medicine] || 0) + 1;
+      }
+    });
+
+    (baseCoverage.uncoveredRequests || []).forEach(function (r) {
+      if (haversineKm(r.lat, r.lng, lat, lng) <= radiusKm) {
+        capturedUncovered.push(r);
+        uncoveredScore += (URGENCY_WEIGHTS[r.urgency] || 0.5);
+      }
+    });
+
+    // Nearest existing camp distance for overlap penalty
+    var nearestDist = Infinity;
+    HEATMAP_CONFIG.EXISTING_CAMPS.forEach(function (camp) {
+      var d = haversineKm(lat, lng, camp.lat, camp.lng);
+      if (d < nearestDist) nearestDist = d;
+    });
+
+    var overlapPenalty = 0;
+    if (nearestDist < radiusKm * 2) {
+      overlapPenalty = ((radiusKm * 2 - nearestDist) / (radiusKm * 2)) * 4.0;
+    }
+
+    var finalScore = Math.max(0, uncoveredScore - overlapPenalty);
+    var withCandidate = computeCoverage(requests, { name: name, lat: lat, lng: lng, radiusKm: radiusKm });
+    var gainPct = Math.max(0, withCandidate.coveredPct - baseCoverage.coveredPct);
+
+    var topMeds = Object.keys(medCounts)
+      .map(function (m) { return { name: m, count: medCounts[m] }; })
+      .sort(function (a, b) { return b.count - a.count; })
+      .slice(0, 3);
+
+    return {
+      name: name,
+      lat: lat,
+      lng: lng,
+      uncoveredCapturedCount: capturedUncovered.length,
+      totalInRadiusCount: allInRadius.length,
+      uncoveredScore: uncoveredScore,
+      overlapPenalty: overlapPenalty,
+      nearestCampKm: nearestDist,
+      score: finalScore,
+      newCoveredPct: withCandidate.coveredPct,
+      gainPct: gainPct,
+      topMeds: topMeds
+    };
+  }
+
+  // Scores all AREAS against uncovered demand minus overlap penalty, returning ranked recommendations
+  function recommendCamp(requests) {
+    var baseCoverage = computeCoverage(requests);
+    var candidates = HEATMAP_CONFIG.AREAS.map(function (a) {
+      return evaluateSpotCoverage(a.name, a.lat, a.lng, requests, baseCoverage);
+    });
+
+    candidates.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return b.uncoveredCapturedCount - a.uncoveredCapturedCount;
+    });
+
+    return {
+      baseCoverage: baseCoverage,
+      best: candidates[0] || null,
+      runnerUp: candidates[1] || null,
+      all: candidates
+    };
+  }
+
+  function renderTopMedsHtml(topMeds) {
+    if (!topMeds || !topMeds.length) return '<span style="color:var(--ink-soft);">None in range</span>';
+    return topMeds.map(function (m) {
+      return '<span class="hm-stock-pill">' + esc(m.name) + ' (' + m.count + ')</span>';
+    }).join(' ');
+  }
+
+  function renderRecommendation(filtered) {
+    if (!demandMap || !advisorLayer) return;
+    advisorLayer.clearLayers();
+
+    var resultEl = document.getElementById('hmAdvisorResult');
+    var clearBtn = document.getElementById('hmClearAdvisorBtn');
+    if (clearBtn) clearBtn.style.display = 'inline-flex';
+
+    if (!filtered.length) {
+      lastRecommendation = null;
+      if (resultEl) {
+        resultEl.style.display = 'block';
+        resultEl.innerHTML = '<div style="color:var(--ink-soft); font-size:0.88rem;">No requests match the current filters to recommend a new camp site.</div>';
+      }
+      return;
+    }
+
+    var rec = recommendCamp(filtered);
+    lastRecommendation = rec;
+    var best = rec.best;
+    var runnerUp = rec.runnerUp;
+
+    if (!best || best.uncoveredCapturedCount === 0) {
+      if (resultEl) {
+        resultEl.style.display = 'block';
+        resultEl.innerHTML = '<div style="color:var(--green-700); font-weight:600; font-size:0.9rem;">All filtered requests are already covered by existing camps, or no uncovered demand falls within candidate areas.</div>';
+      }
+      return;
+    }
+
+    var radiusMeters = (HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3) * 1000;
+
+    // Best location coverage circle + pulsing marker
+    var bestCircle = L.circle([best.lat, best.lng], {
+      radius: radiusMeters,
+      color: '#1F5C4E',
+      weight: 2,
+      fillColor: '#2A7663',
+      fillOpacity: 0.18
+    }).addTo(advisorLayer);
+
+    var pulseIcon = L.divIcon({
+      className: 'hm-pulse-icon-wrap',
+      html: '<div class="hm-pulse-marker" title="Recommended #1: ' + esc(best.name) + '"><span>★</span></div>',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    });
+
+    var bestMarker = L.marker([best.lat, best.lng], { icon: pulseIcon })
+      .bindPopup(
+        '<div class="hm-popup">' +
+          '<h4>★ #1 Recommended: ' + esc(best.name) + '</h4>' +
+          '<div class="hm-popup-row"><span>Uncovered Captured</span><strong>' + best.uncoveredCapturedCount + ' requests</strong></div>' +
+          '<div class="hm-popup-row"><span>Coverage Gain</span><strong>+' + best.gainPct + '% (to ' + best.newCoveredPct + '%)</strong></div>' +
+          '<div class="hm-popup-row"><span>Advisor Score</span><strong>' + best.score.toFixed(1) + '</strong></div>' +
+        '</div>'
+      )
+      .addTo(advisorLayer);
+
+    // Runner-up marker (smaller)
+    if (runnerUp && runnerUp.uncoveredCapturedCount > 0) {
+      var runnerIcon = L.divIcon({
+        className: 'hm-runner-icon-wrap',
+        html: '<div class="hm-runner-marker" title="Runner-up #2: ' + esc(runnerUp.name) + '">2</div>',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+
+      L.marker([runnerUp.lat, runnerUp.lng], { icon: runnerIcon })
+        .bindPopup(
+          '<div class="hm-popup">' +
+            '<h4>#2 Runner-up: ' + esc(runnerUp.name) + '</h4>' +
+            '<div class="hm-popup-row"><span>Uncovered Captured</span><strong>' + runnerUp.uncoveredCapturedCount + ' requests</strong></div>' +
+            '<div class="hm-popup-row"><span>Coverage Gain</span><strong>+' + runnerUp.gainPct + '%</strong></div>' +
+            '<div class="hm-popup-row"><span>Advisor Score</span><strong>' + runnerUp.score.toFixed(1) + '</strong></div>' +
+          '</div>'
+        )
+        .addTo(advisorLayer);
+    }
+
+    demandMap.fitBounds(bestCircle.getBounds(), { padding: [45, 45], maxZoom: 13 });
+    setTimeout(function () { bestMarker.openPopup(); }, 350);
+
+    var overlapNote = best.nearestCampKm >= 6
+      ? 'minimal overlap (' + best.nearestCampKm.toFixed(1) + ' km from nearest camp)'
+      : 'nearest camp ' + best.nearestCampKm.toFixed(1) + ' km away';
+
+    var reason = 'Placing a camp in ' + best.name + ' captures ' + best.uncoveredCapturedCount +
+      ' uncovered requests (boosting total coverage by +' + best.gainPct + '% to ' + best.newCoveredPct + '%) with ' + overlapNote + '.';
+
+    if (resultEl) {
+      resultEl.style.display = 'block';
+      resultEl.innerHTML =
+        '<div class="hm-rec-header">' +
+          '<div>' +
+            '<span class="badge badge-accepted" style="margin-bottom:4px;">★ Top Recommendation</span>' +
+            '<h4>' + esc(best.name) + '</h4>' +
+          '</div>' +
+          '<div class="hm-rec-gain">+' + best.gainPct + '% Coverage</div>' +
+        '</div>' +
+        '<p class="hm-rec-reason">' + esc(reason) + '</p>' +
+        '<div class="hm-rec-stats">' +
+          '<div class="hm-rec-stat"><span>Uncovered Covered</span><strong>' + best.uncoveredCapturedCount + ' requests</strong></div>' +
+          '<div class="hm-rec-stat"><span>New Total Coverage</span><strong>' + best.newCoveredPct + '%</strong></div>' +
+          '<div class="hm-rec-stat"><span>Advisor Score</span><strong>' + best.score.toFixed(1) + '</strong></div>' +
+        '</div>' +
+        '<div class="hm-rec-meds"><strong>Stock Priority (Top 3):</strong> ' + renderTopMedsHtml(best.topMeds) + '</div>' +
+        (runnerUp && runnerUp.uncoveredCapturedCount > 0
+          ? '<div class="hm-rec-runner">Runner-up (#2): <strong>' + esc(runnerUp.name) + '</strong> — covers ' + runnerUp.uncoveredCapturedCount + ' uncovered requests (+' + runnerUp.gainPct + '% coverage, score ' + runnerUp.score.toFixed(1) + ').</div>'
+          : '');
+    }
+  }
+
+  function renderCustomSpotStats(lat, lng, filtered) {
+    var baseCoverage = computeCoverage(filtered);
+    var stats = evaluateSpotCoverage('Custom Spot', lat, lng, filtered, baseCoverage);
+    var resultEl = document.getElementById('hmAdvisorResult');
+    var clearBtn = document.getElementById('hmClearAdvisorBtn');
+    if (clearBtn) clearBtn.style.display = 'inline-flex';
+
+    if (customSpotMarker) {
+      customSpotMarker.bindPopup(
+        '<div class="hm-popup">' +
+          '<h4>📍 Custom Test Spot</h4>' +
+          '<div class="hm-popup-row"><span>Uncovered Covered</span><strong>' + stats.uncoveredCapturedCount + ' requests</strong></div>' +
+          '<div class="hm-popup-row"><span>New Coverage</span><strong>' + stats.newCoveredPct + '% (+' + stats.gainPct + '%)</strong></div>' +
+          '<div class="hm-popup-row"><span>Hint</span><strong>Drag pin to test nearby</strong></div>' +
+        '</div>'
+      );
+    }
+
+    if (resultEl) {
+      resultEl.style.display = 'block';
+      resultEl.innerHTML =
+        '<div class="hm-rec-header">' +
+          '<div>' +
+            '<span class="badge badge-new" style="margin-bottom:4px;">📍 What-If Custom Location (Draggable)</span>' +
+            '<h4>Lat ' + lat.toFixed(4) + ', Lng ' + lng.toFixed(4) + '</h4>' +
+          '</div>' +
+          '<div class="hm-rec-gain">+' + stats.gainPct + '% Coverage</div>' +
+        '</div>' +
+        '<div class="hm-rec-stats">' +
+          '<div class="hm-rec-stat"><span>Uncovered Covered</span><strong>' + stats.uncoveredCapturedCount + ' requests</strong></div>' +
+          '<div class="hm-rec-stat"><span>New Total Coverage</span><strong>' + stats.newCoveredPct + '%</strong></div>' +
+          '<div class="hm-rec-stat"><span>Total in 3 km Radius</span><strong>' + stats.totalInRadiusCount + ' requests</strong></div>' +
+        '</div>' +
+        '<div class="hm-rec-meds"><strong>Top 3 Medicines Here:</strong> ' + renderTopMedsHtml(stats.topMeds) + '</div>';
+    }
+  }
+
+  function placeCustomSpot(lat, lng) {
+    if (!demandMap || !advisorLayer) return;
+    advisorLayer.clearLayers();
+    advisorMode = 'custom';
+    customSpotLatLng = { lat: lat, lng: lng };
+    var radiusMeters = (HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3) * 1000;
+
+    customSpotCircle = L.circle([lat, lng], {
+      radius: radiusMeters,
+      color: '#C8862A',
+      weight: 2,
+      dashArray: '4, 4',
+      fillColor: '#E3A23F',
+      fillOpacity: 0.2
+    }).addTo(advisorLayer);
+
+    var dragIcon = L.divIcon({
+      className: 'hm-drag-icon-wrap',
+      html: '<div class="hm-drag-marker" title="Drag me to move test camp">📍</div>',
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    });
+
+    customSpotMarker = L.marker([lat, lng], { icon: dragIcon, draggable: true }).addTo(advisorLayer);
+
+    customSpotMarker.on('drag', function (ev) {
+      var pos = ev.target.getLatLng();
+      customSpotLatLng = { lat: pos.lat, lng: pos.lng };
+      if (customSpotCircle) customSpotCircle.setLatLng(pos);
+      renderCustomSpotStats(pos.lat, pos.lng, getFilteredRequests());
+    });
+
+    renderCustomSpotStats(lat, lng, getFilteredRequests());
+    customSpotMarker.openPopup();
+  }
+
+  function clearAdvisor() {
+    advisorMode = 'none';
+    isTestSpotPicking = false;
+    customSpotLatLng = null;
+    customSpotMarker = null;
+    customSpotCircle = null;
+    lastRecommendation = null;
+
+    if (advisorLayer) advisorLayer.clearLayers();
+
+    var mapEl = document.getElementById('demandMap');
+    if (mapEl) mapEl.classList.remove('hm-pick-cursor');
+
+    var testBtn = document.getElementById('hmTestSpotBtn');
+    if (testBtn) testBtn.classList.remove('active-pick');
+
+    var hintEl = document.getElementById('hmTestSpotHint');
+    if (hintEl) hintEl.style.display = 'none';
+
+    var resultEl = document.getElementById('hmAdvisorResult');
+    if (resultEl) {
+      resultEl.style.display = 'none';
+      resultEl.innerHTML = '';
+    }
+
+    var clearBtn = document.getElementById('hmClearAdvisorBtn');
+    if (clearBtn) clearBtn.style.display = 'none';
+  }
+
   function renderHeatmapScene() {
     if (!demandMap) return;
     var filtered = getFilteredRequests();
@@ -3317,6 +3660,13 @@
     renderHeatmapSummary(filtered, ranked);
     renderCoverageSummary(coverage);
     renderTopAreasTable(ranked, coverage);
+
+    // Keep advisor recommendation or custom what-if marker synced with active filters
+    if (advisorMode === 'suggest') {
+      renderRecommendation(filtered);
+    } else if (advisorMode === 'custom' && customSpotLatLng) {
+      renderCustomSpotStats(customSpotLatLng.lat, customSpotLatLng.lng, filtered);
+    }
   }
 
   function renderAreaMarkers(filtered) {
@@ -3439,9 +3789,55 @@
 
     areaMarkersLayer = L.layerGroup().addTo(demandMap);
     campsLayer = L.layerGroup().addTo(demandMap);
+    advisorLayer = L.layerGroup().addTo(demandMap);
 
     loadCombinedHeatmapRequests();
     renderHeatmapScene();
+
+    // Next Camp Advisor controls
+    var suggestBtn = document.getElementById('hmSuggestCampBtn');
+    var testSpotBtn = document.getElementById('hmTestSpotBtn');
+    var clearAdvBtn = document.getElementById('hmClearAdvisorBtn');
+
+    if (suggestBtn) {
+      suggestBtn.addEventListener('click', function () {
+        isTestSpotPicking = false;
+        customSpotLatLng = null;
+        if (mapEl) mapEl.classList.remove('hm-pick-cursor');
+        if (testSpotBtn) testSpotBtn.classList.remove('active-pick');
+        var hintEl = document.getElementById('hmTestSpotHint');
+        if (hintEl) hintEl.style.display = 'none';
+
+        advisorMode = 'suggest';
+        renderRecommendation(getFilteredRequests());
+      });
+    }
+
+    if (testSpotBtn) {
+      testSpotBtn.addEventListener('click', function () {
+        isTestSpotPicking = !isTestSpotPicking;
+        testSpotBtn.classList.toggle('active-pick', isTestSpotPicking);
+        if (mapEl) mapEl.classList.toggle('hm-pick-cursor', isTestSpotPicking);
+        var hintEl = document.getElementById('hmTestSpotHint');
+        if (hintEl) hintEl.style.display = isTestSpotPicking ? 'block' : 'none';
+        if (clearAdvBtn) clearAdvBtn.style.display = 'inline-flex';
+      });
+    }
+
+    if (clearAdvBtn) {
+      clearAdvBtn.addEventListener('click', clearAdvisor);
+    }
+
+    demandMap.on('click', function (e) {
+      if (!isTestSpotPicking) return;
+      isTestSpotPicking = false;
+      if (testSpotBtn) testSpotBtn.classList.remove('active-pick');
+      if (mapEl) mapEl.classList.remove('hm-pick-cursor');
+      var hintEl = document.getElementById('hmTestSpotHint');
+      if (hintEl) hintEl.style.display = 'none';
+
+      placeCustomSpot(e.latlng.lat, e.latlng.lng);
+    });
 
     var toggleCampsChk = document.getElementById('hmToggleCamps');
     if (toggleCampsChk) {

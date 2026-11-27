@@ -2332,3 +2332,242 @@ body.dark-mode .leaflet-bar a:hover {
   }
 }
 
+/* Next Camp Advisor */
+.hm-advisor-panel {
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 18px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.hm-advisor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hm-advisor-head h3 {
+  font-size: 1.05rem;
+}
+
+.hm-advisor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn.active-pick {
+  background: var(--gold-500);
+  color: var(--green-900);
+  border-color: var(--gold-600);
+}
+
+.hm-pick-cursor {
+  cursor: crosshair !important;
+}
+
+.hm-test-hint {
+  margin-top: 12px;
+  padding: 9px 14px;
+  border-radius: var(--radius-input);
+  background: var(--gold-100);
+  color: var(--green-900);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+body.dark-mode .hm-test-hint {
+  background: rgba(227, 162, 63, 0.22);
+  color: #fcd663;
+}
+
+.hm-advisor-result {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.hm-rec-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.hm-rec-header h4 {
+  font-size: 1.15rem;
+}
+
+.hm-rec-gain {
+  background: var(--green-700);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.84rem;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+}
+
+.hm-rec-reason {
+  font-size: 0.88rem;
+  color: var(--ink);
+  margin: 0 0 12px;
+}
+
+.hm-rec-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hm-rec-stat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hm-rec-stat span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.hm-rec-stat strong {
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+
+.hm-rec-meds {
+  font-size: 0.84rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.hm-stock-pill {
+  display: inline-block;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--green-700);
+}
+
+body.dark-mode .hm-stock-pill {
+  color: #81c995;
+}
+
+.hm-rec-runner {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.81rem;
+  color: var(--ink-soft);
+}
+
+.hm-algo-note {
+  margin-top: 12px;
+  font-size: 0.83rem;
+  color: var(--ink-soft);
+}
+
+.hm-algo-note summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--green-700);
+  user-select: none;
+}
+
+body.dark-mode .hm-algo-note summary {
+  color: #81c995;
+}
+
+.hm-algo-body {
+  margin-top: 8px;
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--line);
+  line-height: 1.55;
+}
+
+.hm-algo-body ul {
+  margin: 6px 0 0 18px;
+  padding: 0;
+}
+
+/* Map Advisor Markers */
+.hm-pulse-marker {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #1F5C4E;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 0 0 0 rgba(31, 92, 78, 0.7);
+  animation: hmPulseRing 1.6s infinite;
+}
+
+@keyframes hmPulseRing {
+  0%   { box-shadow: 0 0 0 0 rgba(31, 92, 78, 0.7); }
+  70%  { box-shadow: 0 0 0 16px rgba(31, 92, 78, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(31, 92, 78, 0); }
+}
+
+.hm-runner-marker {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #2C6E91;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.hm-drag-marker {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #E3A23F;
+  color: #16382F;
+  border: 2px solid #ffffff;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 640px) {
+  .hm-rec-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
