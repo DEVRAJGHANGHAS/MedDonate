@@ -1879,9 +1879,10 @@
   }
 
   // 3. Render Chart.js
+  var donationsChartInstance = null;
   var ctx = document.getElementById('donationsChart');
   if (ctx && typeof Chart !== 'undefined') {
-    new Chart(ctx, {
+    donationsChartInstance = new Chart(ctx, {
       type: 'bar',
       data: {
         labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
@@ -2715,7 +2716,8 @@
     } else {
       shell.style.display = '';
       scanView.style.display = 'none';
-      if (typeof invalidateHeatmapSize === 'function') invalidateHeatmapSize();
+      if (typeof onTabActivated === 'function') onTabActivated(activeTabId);
+      else if (typeof invalidateHeatmapSize === 'function') invalidateHeatmapSize();
     }
   }
 
@@ -2942,6 +2944,7 @@
   var customSpotMarker = null;
   var customSpotCircle = null;
   var lastRecommendation = null;
+  var lastBestBounds = null;
 
   var URGENCY_WEIGHTS = { Low: 0.25, Medium: 0.5, High: 0.8, Critical: 1.0 };
 
@@ -3549,7 +3552,8 @@
         .addTo(advisorLayer);
     }
 
-    demandMap.fitBounds(bestCircle.getBounds(), { padding: [45, 45], maxZoom: 13 });
+    lastBestBounds = bestCircle.getBounds();
+    demandMap.fitBounds(lastBestBounds, { padding: [45, 45], maxZoom: 13 });
     setTimeout(function () { bestMarker.openPopup(); }, 350);
 
     var overlapNote = best.nearestCampKm >= 6
@@ -3662,6 +3666,7 @@
     customSpotMarker = null;
     customSpotCircle = null;
     lastRecommendation = null;
+    lastBestBounds = null;
 
     if (advisorLayer) advisorLayer.clearLayers();
 
@@ -4136,6 +4141,30 @@
     if (!hash.startsWith('#tab=')) return null;
     var candidate = hash.slice(5).trim().toLowerCase();
     return TAB_PANEL_IDS.hasOwnProperty(candidate) ? candidate : null;
+  }
+
+  // Handles resize/reflow when a tab containing Chart.js, Leaflet, or Timeline opens
+  function onTabActivated(tabId) {
+    if (tabId === 'overview' && donationsChartInstance) {
+      requestAnimationFrame(function () {
+        donationsChartInstance.resize();
+        donationsChartInstance.update();
+      });
+    } else if (tabId === 'impact' && demandMap) {
+      setTimeout(function () {
+        demandMap.invalidateSize();
+        if (advisorMode === 'suggest' && lastBestBounds) {
+          demandMap.fitBounds(lastBestBounds, { padding: [45, 45], maxZoom: 13 });
+        }
+        if (heatLayer && typeof heatLayer.redraw === 'function') {
+          heatLayer.redraw();
+        }
+      }, 60);
+    } else if (tabId === 'journey') {
+      if (typeof initTimelineObserver === 'function') {
+        initTimelineObserver();
+      }
+    }
   }
 
   function switchTab(tabId, options) {
