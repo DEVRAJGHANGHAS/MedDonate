@@ -3692,6 +3692,28 @@
     if (clearBtn) clearBtn.style.display = 'none';
   }
 
+  function isHeatmapVisible() {
+    var mapEl = document.getElementById('demandMap');
+    if (!demandMap || !mapEl) return false;
+    var sz = demandMap.getSize();
+    return mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0 && sz && sz.x > 0 && sz.y > 0;
+  }
+
+  function syncHeatLayerPoints(points) {
+    if (!heatLayer || !demandMap || !isHeatmapVisible()) return;
+    try {
+      if (!demandMap.hasLayer(heatLayer)) {
+        heatLayer.addTo(demandMap);
+      }
+      heatLayer.setLatLngs(points);
+      if (typeof heatLayer.redraw === 'function') {
+        heatLayer.redraw();
+      }
+    } catch (err) {
+      console.warn('Heatmap canvas draw deferred until visible:', err);
+    }
+  }
+
   function renderHeatmapScene() {
     if (!demandMap) return;
     var filtered = getFilteredRequests();
@@ -3706,11 +3728,10 @@
       emptyOverlay.style.display = filtered.length === 0 ? 'flex' : 'none';
     }
 
-    // Update heat layer
+    // Only draw leaflet.heat canvas when the Impact tab container has non-zero dimensions
+    // (leaflet.heat throws IndexSizeError on 0x0 hidden containers)
     var points = buildHeatPoints(filtered);
-    if (heatLayer) {
-      heatLayer.setLatLngs(points);
-    }
+    syncHeatLayerPoints(points);
 
     // Update clickable area circle markers & existing camp coverage overlays
     renderAreaMarkers(filtered);
@@ -3846,7 +3867,10 @@
         maxZoom: 15,
         max: 1.0,
         gradient: { 0.2: '#2563eb', 0.45: '#22c55e', 0.72: '#eab308', 1.0: '#ef4444' }
-      }).addTo(demandMap);
+      });
+      if (isHeatmapVisible()) {
+        heatLayer.addTo(demandMap);
+      }
     }
 
     areaMarkersLayer = L.layerGroup().addTo(demandMap);
@@ -4124,8 +4148,6 @@
     invalidateHeatmapSize();
   }
 
-  initDemandHeatmap();
-
   /* ============================================================
      8. TABBED DASHBOARD NAVIGATION
      ============================================================ */
@@ -4138,6 +4160,7 @@
     journey:   'tabPanelJourney'
   };
   var activeTabId = 'overview';
+  var tabsReady = false;
 
   function getTabFromHash() {
     var hash = window.location.hash || '';
@@ -4148,6 +4171,15 @@
 
   // Handles resize/reflow when a tab containing Chart.js, Leaflet, or Timeline opens
   function onTabActivated(tabId) {
+    if (!tabsReady || !TAB_PANEL_IDS || !tabId) return;
+    // Ensure reveal animations inside newly shown panels are never stuck hidden
+    var activePanelEl = document.getElementById(TAB_PANEL_IDS[tabId]);
+    if (activePanelEl) {
+      activePanelEl.querySelectorAll('.md-reveal:not(.md-visible)').forEach(function (el) {
+        el.classList.add('md-visible');
+      });
+    }
+
     if (tabId === 'overview' && donationsChartInstance) {
       requestAnimationFrame(function () {
         donationsChartInstance.resize();
@@ -4156,11 +4188,9 @@
     } else if (tabId === 'impact' && demandMap) {
       setTimeout(function () {
         demandMap.invalidateSize();
+        syncHeatLayerPoints(buildHeatPoints(getFilteredRequests()));
         if (advisorMode === 'suggest' && lastBestBounds) {
           demandMap.fitBounds(lastBestBounds, { padding: [45, 45], maxZoom: 13 });
-        }
-        if (heatLayer && typeof heatLayer.redraw === 'function') {
-          heatLayer.redraw();
         }
       }, 60);
     } else if (tabId === 'journey') {
@@ -4224,6 +4254,7 @@
   function initDashboardTabs() {
     var tabBar = document.getElementById('dashTabBar');
     if (!tabBar) return;
+    tabsReady = true;
 
     tabBar.addEventListener('click', function (e) {
       var btn = e.target.closest('.dash-tab');
@@ -4347,6 +4378,11 @@
 
   initDashboardTabs();
   initHeroBannerToggle();
+  try {
+    initDemandHeatmap();
+  } catch (err) {
+    console.error('Heatmap init failed:', err);
+  }
 
 })();
 </script>
