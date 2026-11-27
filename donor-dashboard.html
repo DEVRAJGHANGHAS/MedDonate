@@ -41,14 +41,41 @@
     </div>
   </header>
 
+  <!-- ===== DONOR TAB BAR ===== -->
+  <nav class="dash-tab-bar" id="donorTabBar" role="tablist" aria-label="Donor dashboard sections">
+    <button type="button" class="dash-tab active" role="tab" id="tabBtnListings" data-tab="listings" aria-controls="tabPanelListings" aria-selected="true">
+      <span class="tab-ico" aria-hidden="true">💊</span>
+      <span>Listings</span>
+      <span class="tab-badge" id="tabBadgeListings" style="display:none;">0</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnDonations" data-tab="donations" aria-controls="tabPanelDonations" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">🧾</span>
+      <span>Donations &amp; Receipts</span>
+      <span class="tab-badge" id="tabBadgeDonations" style="display:none;">0</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnTracker" data-tab="tracker" aria-controls="tabPanelTracker" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">🚚</span>
+      <span>Track Donations</span>
+      <span class="tab-badge tab-badge-warn" id="tabBadgeTracker" style="display:none;">0</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnProfile" data-tab="profile" aria-controls="tabPanelProfile" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">👤</span>
+      <span>My Profile</span>
+    </button>
+  </nav>
+
+  <!-- ===== TAB PANELS CONTAINER ===== -->
+  <main class="tab-panels" id="donorTabPanels">
+    <section role="tabpanel" class="tab-panel active" id="tabPanelListings" aria-labelledby="tabBtnListings">
   <!-- Welcome Banner -->
-  <section class="hero-banner">
+  <section class="hero-banner hero-collapsed" id="donorHeroBanner">
     <div>
       <h1 id="welcomeHeading">Welcome, Donor!</h1>
-      <p>List unused, unexpired medicines to connect with nearby verified NGOs and clinics. Track your donations from listing to pickup.</p>
+      <p id="donorHeroSubtitle">List unused, unexpired medicines to connect with nearby verified NGOs and clinics. Track your donations from listing to pickup.</p>
     </div>
     <div class="hero-actions">
-      <button class="btn btn-primary" id="openListModalBtn">
+      <button type="button" class="btn btn-ghost btn-sm hero-toggle-btn" id="donorHeroToggleBtn" aria-expanded="false">Show banner</button>
+      <button class="btn btn-primary btn-sm" id="openListModalBtn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         List Medicine to Donate
       </button>
@@ -90,7 +117,9 @@
   <div class="donations-grid" id="donationsContainer">
     <!-- Rendered dynamically by JavaScript -->
   </div>
+    </section>
 
+    <section role="tabpanel" class="tab-panel" id="tabPanelDonations" aria-labelledby="tabBtnDonations" hidden>
   <!-- ===== MY DONATIONS (HISTORY & FILTERS) ===== -->
   <section class="hd-section" id="myDonationsSection">
     <div class="section-header" style="margin-top: 38px; margin-bottom: 14px;">
@@ -210,7 +239,9 @@
     <!-- Pagination -->
     <div class="hd-pagination" id="hdPagination"></div>
   </section>
+    </section>
 
+    <section role="tabpanel" class="tab-panel" id="tabPanelTracker" aria-labelledby="tabBtnTracker" hidden>
   <!-- ===== TRACK MY DONATIONS (Feature 4) ===== -->
   <section class="dt-section" id="trackDonationsSection">
     <div class="section-header" style="margin-top: 40px; margin-bottom: 14px;">
@@ -229,7 +260,9 @@
       <!-- Rendered dynamically -->
     </div>
   </section>
+    </section>
 
+    <section role="tabpanel" class="tab-panel" id="tabPanelProfile" aria-labelledby="tabBtnProfile" hidden>
   <!-- ===== MY PROFILE & SETTINGS (Feature 3) ===== -->
   <section class="dp-section" id="myProfileSection">
     <div class="section-header" style="margin-top: 40px; margin-bottom: 14px;">
@@ -347,6 +380,8 @@
       </form>
     </div>
   </section>
+    </section>
+  </main>
 </div>
 
 <!-- ================= MODAL: EDIT PROFILE ================= -->
@@ -871,6 +906,7 @@
     });
 
     container.innerHTML = html;
+    if (typeof updateDonorTabBadges === 'function') updateDonorTabBadges();
   }
 
   function escapeHtml(str){
@@ -879,10 +915,10 @@
     });
   }
 
-  // Filter switching
-  document.querySelector('.filter-pills').addEventListener('click', function(e){
+  // Filter switching (scoped to Listings filter pills)
+  document.querySelector('#tabPanelListings .filter-pills').addEventListener('click', function(e){
     if (!e.target.classList.contains('filter-btn')) return;
-    document.querySelectorAll('.filter-btn').forEach(function(b){ b.classList.remove('active'); });
+    this.querySelectorAll('.filter-btn').forEach(function(b){ b.classList.remove('active'); });
     e.target.classList.add('active');
     currentFilter = e.target.getAttribute('data-filter');
     renderDonations();
@@ -2441,6 +2477,7 @@
       if (!e || e.key === 'meddonate_batches' || e.key === 'donations' || e.key === null) {
         renderTracker();
         renderDonationTable();
+        updateDonorTabBadges();
         toast('🔄 Donation status synced live!');
       }
     });
@@ -2449,6 +2486,163 @@
   }
 
   initDonationTracker();
+
+  /* ============================================================
+     TABBED DONOR DASHBOARD NAVIGATION
+     ============================================================ */
+  var STORAGE_KEY_DONOR_TAB = 'meddonate_donor_active_tab';
+  var DONOR_TAB_PANEL_IDS = {
+    listings:  'tabPanelListings',
+    donations: 'tabPanelDonations',
+    tracker:   'tabPanelTracker',
+    profile:   'tabPanelProfile'
+  };
+  var donorTabsReady = false;
+
+  function updateDonorTabBadges() {
+    var listBadge = document.getElementById('tabBadgeListings');
+    if (listBadge) {
+      var listItems = getDonations() || [];
+      var activeListings = listItems.filter(function (d) { return d.status === 'pending' || d.status === 'accepted'; }).length;
+      listBadge.textContent = activeListings;
+      listBadge.style.display = activeListings > 0 ? 'inline-flex' : 'none';
+    }
+
+    var donBadge = document.getElementById('tabBadgeDonations');
+    var trkBadge = document.getElementById('tabBadgeTracker');
+    if (window.MedDonateDB) {
+      var allDons = window.MedDonateDB.getDonations() || [];
+      if (donBadge) {
+        donBadge.textContent = allDons.length;
+        donBadge.style.display = allDons.length > 0 ? 'inline-flex' : 'none';
+      }
+      if (trkBadge) {
+        var inProgressCount = allDons.filter(function (d) {
+          var liveBatch = (d.type === 'Medicine' && d.batchId) ? window.MedDonateDB.getBatchById(d.batchId) : null;
+          var eff = (liveBatch && liveBatch.status) ? liveBatch.status : (d.status || 'Received');
+          var s = eff.toLowerCase();
+          return s !== 'delivered' && s !== 'utilized';
+        }).length;
+        trkBadge.textContent = inProgressCount;
+        trkBadge.style.display = inProgressCount > 0 ? 'inline-flex' : 'none';
+      }
+    }
+  }
+
+  function getDonorTabFromHash() {
+    var hash = window.location.hash || '';
+    if (!hash.startsWith('#tab=')) return null;
+    var candidate = hash.slice(5).trim().toLowerCase();
+    return DONOR_TAB_PANEL_IDS.hasOwnProperty(candidate) ? candidate : null;
+  }
+
+  function switchDonorTab(tabId, options) {
+    if (!DONOR_TAB_PANEL_IDS.hasOwnProperty(tabId)) tabId = 'listings';
+    options = options || {};
+
+    var tabBtns = document.querySelectorAll('#donorTabBar .dash-tab');
+    tabBtns.forEach(function (btn) {
+      var isMatch = btn.getAttribute('data-tab') === tabId;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      btn.setAttribute('tabindex', isMatch ? '0' : '-1');
+    });
+
+    Object.keys(DONOR_TAB_PANEL_IDS).forEach(function (key) {
+      var panel = document.getElementById(DONOR_TAB_PANEL_IDS[key]);
+      if (!panel) return;
+      if (key === tabId) {
+        panel.removeAttribute('hidden');
+        panel.classList.add('active');
+        panel.querySelectorAll('.md-reveal:not(.md-visible)').forEach(function (el) {
+          el.classList.add('md-visible');
+        });
+      } else {
+        panel.setAttribute('hidden', 'hidden');
+        panel.classList.remove('active');
+      }
+    });
+
+    try {
+      localStorage.setItem(STORAGE_KEY_DONOR_TAB, tabId);
+    } catch (e) {}
+
+    if (options.updateHash !== false) {
+      var targetHash = '#tab=' + tabId;
+      if ((window.location.hash || '') !== targetHash) {
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', targetHash);
+        } else {
+          window.location.hash = targetHash;
+        }
+      }
+    }
+  }
+
+  function initDonorTabs() {
+    var tabBar = document.getElementById('donorTabBar');
+    if (!tabBar) return;
+    donorTabsReady = true;
+
+    tabBar.addEventListener('click', function (e) {
+      var btn = e.target.closest('.dash-tab');
+      if (!btn) return;
+      switchDonorTab(btn.getAttribute('data-tab'), { updateHash: true });
+    });
+
+    tabBar.addEventListener('keydown', function (e) {
+      var btn = e.target.closest('.dash-tab');
+      if (!btn) return;
+      var btns = Array.prototype.slice.call(tabBar.querySelectorAll('.dash-tab'));
+      var idx = btns.indexOf(btn);
+      if (idx === -1) return;
+      var nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % btns.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + btns.length) % btns.length;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        btns[nextIdx].focus();
+        switchDonorTab(btns[nextIdx].getAttribute('data-tab'), { updateHash: true });
+      }
+    });
+
+    window.addEventListener('hashchange', function () {
+      var tabFromHash = getDonorTabFromHash();
+      if (tabFromHash) switchDonorTab(tabFromHash, { updateHash: false });
+    });
+
+    var hashTab = getDonorTabFromHash();
+    var storedTab = 'listings';
+    try { storedTab = localStorage.getItem(STORAGE_KEY_DONOR_TAB) || 'listings'; } catch (e) {}
+    switchDonorTab(hashTab || storedTab, { updateHash: !!hashTab });
+    updateDonorTabBadges();
+  }
+
+  function initDonorHeroToggle() {
+    var banner = document.getElementById('donorHeroBanner');
+    var toggleBtn = document.getElementById('donorHeroToggleBtn');
+    if (!banner || !toggleBtn) return;
+
+    var STORAGE_KEY_HERO = 'meddonate_donor_hero_expanded';
+    var expanded = false;
+    try { expanded = localStorage.getItem(STORAGE_KEY_HERO) === '1'; } catch (e) {}
+
+    function sync() {
+      banner.classList.toggle('hero-collapsed', !expanded);
+      toggleBtn.textContent = expanded ? 'Hide banner' : 'Show banner';
+      toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+
+    sync();
+    toggleBtn.addEventListener('click', function () {
+      expanded = !expanded;
+      try { localStorage.setItem(STORAGE_KEY_HERO, expanded ? '1' : '0'); } catch (e) {}
+      sync();
+    });
+  }
+
+  initDonorTabs();
+  initDonorHeroToggle();
 
 })();
 </script>
