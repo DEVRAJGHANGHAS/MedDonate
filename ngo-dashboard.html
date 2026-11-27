@@ -283,6 +283,10 @@
         <h2>Demand Heatmap</h2>
         <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Visualize regional medicine request density, identify coverage gaps, and find optimal locations for mobile medical camps.</p>
       </div>
+      <div class="hm-export-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="hmDownloadCsvBtn">📄 Download data (CSV)</button>
+        <button type="button" class="btn btn-primary btn-sm" id="hmDownloadReportBtn">🖨️ Download report</button>
+      </div>
     </div>
 
     <!-- Filter Bar -->
@@ -681,8 +685,9 @@
   </div>
 </div>
 
-<!-- ===== PRINT CONTAINER ===== -->
+<!-- ===== PRINT CONTAINERS ===== -->
 <div id="batchPrintArea" class="batch-print-area" style="display:none;"></div>
+<div id="heatmapPrintReport" class="heatmap-print-report" style="display:none;"></div>
 
 <!-- ===== BATCH SCAN RESULT VIEW (Activated by #batch= URL hash) ===== -->
 <div id="batchScanView" class="batch-scan-view" style="display:none;">
@@ -3890,6 +3895,166 @@
       });
       themeObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     }
+
+  function csvEscape(val) {
+    var str = String(val == null ? '' : val);
+    if (/[",\n\r]/.test(str)) {
+      return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+  }
+
+  function exportHeatmapCsv() {
+    var filtered = getFilteredRequests();
+    if (!filtered.length) {
+      if (typeof toast === 'function') toast('No filtered requests to export.', 'error');
+      return;
+    }
+
+    var headers = ['ID', 'Area', 'Medicine', 'Category', 'Quantity', 'Urgency', 'Date', 'Source'];
+    var lines = [headers.join(',')];
+
+    filtered.forEach(function (r) {
+      lines.push([
+        csvEscape(r.id),
+        csvEscape(r.area),
+        csvEscape(r.medicine),
+        csvEscape(r.category),
+        csvEscape(r.quantity),
+        csvEscape(r.urgency),
+        csvEscape(r.date),
+        csvEscape(r.isUserSubmitted ? 'NGO Request Form' : 'Sample Dataset')
+      ].join(','));
+    });
+
+    var csvContent = '\uFEFF' + lines.join('\r\n');
+    var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var dateStamp = new Date().toISOString().split('T')[0];
+    a.href = url;
+    a.download = 'meddonate-demand-requests-' + dateStamp + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+
+    if (typeof toast === 'function') {
+      toast('Exported ' + filtered.length + ' requests to CSV', 'success');
+    }
+  }
+
+  function printHeatmapReport() {
+    var reportEl = document.getElementById('heatmapPrintReport');
+    if (!reportEl) return;
+
+    var filtered = getFilteredRequests();
+    var ranked = rankAreas(filtered);
+    var coverage = computeCoverage(filtered);
+    var rec = recommendCamp(filtered);
+
+    var timeLabel = document.getElementById('hmTimeFilter')
+      ? document.getElementById('hmTimeFilter').options[document.getElementById('hmTimeFilter').selectedIndex].text
+      : 'All';
+    var catLabel = document.getElementById('hmCategoryFilter')
+      ? document.getElementById('hmCategoryFilter').options[document.getElementById('hmCategoryFilter').selectedIndex].text
+      : 'All Categories';
+    var urgLabel = document.getElementById('hmUrgencyFilter')
+      ? document.getElementById('hmUrgencyFilter').options[document.getElementById('hmUrgencyFilter').selectedIndex].text
+      : 'All';
+
+    var critTotal = filtered.filter(function (r) { return r.urgency === 'Critical'; }).length;
+    var hottest = ranked.length && ranked[0].count > 0 ? ranked[0].area : 'None';
+    var top5 = ranked.filter(function (a) { return a.count > 0; }).slice(0, 5);
+
+    var rowsHtml = top5.length
+      ? top5.map(function (a, i) {
+          var areaTot = coverage.totalByArea[a.area] || 0;
+          var areaUncov = coverage.uncoveredByArea[a.area] || 0;
+          var statusNote = (areaTot > 0 && (areaUncov / areaTot) >= 0.5) ? 'Underserved' : 'Covered / Partial';
+          return '<tr>' +
+            '<td>#' + (i + 1) + '</td>' +
+            '<td><strong>' + esc(a.area) + '</strong></td>' +
+            '<td>' + a.count + '</td>' +
+            '<td>' + a.criticalCount + '</td>' +
+            '<td>' + a.score + ' / 100</td>' +
+            '<td>' + esc(statusNote) + '</td>' +
+          '</tr>';
+        }).join('')
+      : '<tr><td colspan="6" style="text-align:center;">No requests match the selected filters.</td></tr>';
+
+    var recHtml = '';
+    if (advisorMode === 'custom' && customSpotLatLng) {
+      var spot = evaluateSpotCoverage('Custom What-If Location', customSpotLatLng.lat, customSpotLatLng.lng, filtered, coverage);
+      recHtml = '<p><strong>Selected What-If Spot:</strong> Lat ' + spot.lat.toFixed(4) + ', Lng ' + spot.lng.toFixed(4) +
+        ' &mdash; covers <strong>' + spot.uncoveredCapturedCount + '</strong> uncovered requests (+' + spot.gainPct + '% coverage, bringing total to ' + spot.newCoveredPct + '%).</p>' +
+        '<p><strong>Top Medicines to Stock:</strong> ' + (spot.topMeds.map(function (m) { return esc(m.name) + ' (' + m.count + ')'; }).join(', ') || 'None') + '</p>';
+    } else if (rec.best && rec.best.uncoveredCapturedCount > 0) {
+      var b = rec.best;
+      recHtml = '<p><strong>Recommended Area:</strong> ' + esc(b.name) + ' (Score: ' + b.score.toFixed(1) + ')</p>' +
+        '<p>Covers <strong>' + b.uncoveredCapturedCount + '</strong> currently uncovered requests, improving total coverage by <strong>+' + b.gainPct + '%</strong> (to ' + b.newCoveredPct + '%).</p>' +
+        '<p><strong>Top 3 Medicines to Stock:</strong> ' + (b.topMeds.map(function (m) { return esc(m.name) + ' (' + m.count + ')'; }).join(', ') || 'None') + '</p>' +
+        (rec.runnerUp && rec.runnerUp.uncoveredCapturedCount > 0
+          ? '<p><strong>Runner-up (#2):</strong> ' + esc(rec.runnerUp.name) + ' (+' + rec.runnerUp.gainPct + '% coverage, score ' + rec.runnerUp.score.toFixed(1) + ')</p>'
+          : '');
+    } else {
+      recHtml = '<p>All filtered requests are currently within existing camp coverage or no requests matched.</p>';
+    }
+
+    var insightEl = document.getElementById('hmInsightText');
+    var insightStr = insightEl ? insightEl.textContent : '';
+
+    reportEl.innerHTML =
+      '<div class="hm-print-doc">' +
+        '<div class="hm-print-header">' +
+          '<div>' +
+            '<h1>MedDonate &mdash; Regional Demand &amp; Camp Location Report</h1>' +
+            '<p>' + esc(ngoData.org.name) + ' &middot; City: ' + esc(HEATMAP_CONFIG.CITY_NAME) + ' &middot; Generated: ' + esc(new Date().toLocaleString('en-IN')) + '</p>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="hm-print-block">' +
+          '<h3>Filters Applied</h3>' +
+          '<p><strong>Time Range:</strong> ' + esc(timeLabel) + ' &nbsp;|&nbsp; <strong>Category:</strong> ' + esc(catLabel) + ' &nbsp;|&nbsp; <strong>Min Urgency:</strong> ' + esc(urgLabel) + '</p>' +
+        '</div>' +
+
+        '<div class="hm-print-grid">' +
+          '<div class="hm-print-stat"><span>Total Requests</span><strong>' + formatIndian(filtered.length) + '</strong></div>' +
+          '<div class="hm-print-stat"><span>Hottest Area</span><strong>' + esc(hottest) + '</strong></div>' +
+          '<div class="hm-print-stat"><span>Critical Requests</span><strong>' + formatIndian(critTotal) + '</strong></div>' +
+          '<div class="hm-print-stat"><span>Camp Coverage (3 km)</span><strong>' + coverage.coveredPct + '% covered / ' + coverage.uncoveredPct + '% uncovered</strong></div>' +
+        '</div>' +
+
+        (insightStr ? '<p class="hm-print-insight"><strong>Key Insight:</strong> ' + esc(insightStr) + '</p>' : '') +
+
+        '<div class="hm-print-block">' +
+          '<h3>Top 5 Demand Areas</h3>' +
+          '<table class="hm-print-table">' +
+            '<thead><tr><th>Rank</th><th>Area</th><th>Requests</th><th>Critical</th><th>Demand Score</th><th>Coverage Status</th></tr></thead>' +
+            '<tbody>' + rowsHtml + '</tbody>' +
+          '</table>' +
+        '</div>' +
+
+        '<div class="hm-print-block">' +
+          '<h3>Next Camp Recommendation</h3>' +
+          recHtml +
+        '</div>' +
+      '</div>';
+
+    document.body.classList.add('printing-heatmap-report');
+    var cleanupPrint = function () {
+      document.body.classList.remove('printing-heatmap-report');
+    };
+    window.addEventListener('afterprint', cleanupPrint, { once: true });
+    setTimeout(cleanupPrint, 2500);
+    window.print();
+  }
+
+    // Export controls
+    var csvBtn = document.getElementById('hmDownloadCsvBtn');
+    var reportBtn = document.getElementById('hmDownloadReportBtn');
+    if (csvBtn) csvBtn.addEventListener('click', exportHeatmapCsv);
+    if (reportBtn) reportBtn.addEventListener('click', printHeatmapReport);
 
     // Fix grey tiles if container resizes or becomes visible later
     window.addEventListener('resize', invalidateHeatmapSize);
