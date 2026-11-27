@@ -288,6 +288,17 @@
     <div class="heatmap-card">
       <div class="heatmap-map-wrapper">
         <div id="demandMap" class="heatmap-map-box" aria-label="Medicine demand interactive map"></div>
+        <div class="heatmap-empty-overlay" id="heatmapEmptyOverlay" style="display:none;">
+          No requests match these filters
+        </div>
+        <div class="heatmap-legend" id="heatmapLegend">
+          <span class="legend-title">Demand Intensity</span>
+          <div class="legend-bar"></div>
+          <div class="legend-labels">
+            <span>Low demand</span>
+            <span>High demand</span>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -441,6 +452,10 @@
         <label for="reqQty">Quantity Requested *</label>
         <input type="number" id="reqQty" placeholder="e.g. 5" min="1">
         <p class="hint" id="reqQtyHint"></p>
+      </div>
+      <div class="form-group">
+        <label for="reqArea">Area / Locality *</label>
+        <select id="reqArea"></select>
       </div>
     </div>
     <div class="modal-foot">
@@ -1554,13 +1569,20 @@
     var l = listings.find(function(x){ return x.id === requestTargetId; });
     if (!l) return;
 
-    // Save request
+    var reqAreaEl = document.getElementById('reqArea');
+    var selectedArea = (reqAreaEl && reqAreaEl.value) ? reqAreaEl.value : HEATMAP_CONFIG.AREAS[0].name;
+
+    // Save request (includes area for Demand Heatmap integration)
     medicineRequests.push({
       id: Date.now(),
       medId: requestTargetId,
       medicine: l.name,
+      category: mapListingToHeatmapCategory(l.category),
       qty: qty,
+      area: selectedArea,
+      urgency: qty >= 20 ? 'High' : 'Medium',
       date: todayStr(),
+      isoDate: new Date().toISOString().split('T')[0],
       requester: name,
       phone: phone,
       status: 'Pending'
@@ -1577,6 +1599,7 @@
     closeRequestModal();
     renderListings();
     renderMyRequests();
+    if (typeof refreshHeatmapData === 'function') refreshHeatmapData();
     toast('✓ Request submitted for ' + l.name + '!', 'success');
   }
 
@@ -2707,6 +2730,277 @@
   var demandMap = null;
   var lightTileLayer = null;
   var darkTileLayer = null;
+  var heatLayer = null;
+  var areaMarkersLayer = null;
+  var areaMarkersByName = {};
+  var allHeatmapRequests = [];
+
+  var URGENCY_WEIGHTS = { Low: 0.25, Medium: 0.5, High: 0.8, Critical: 1.0 };
+
+  var HEATMAP_CATEGORIES = [
+    'Pain Relief',
+    'Antibiotics',
+    'Vitamins',
+    'Chronic Care',
+    'First Aid'
+  ];
+
+  var CATEGORY_MEDICINES = {
+    'Pain Relief': ['Paracetamol 650mg', 'Ibuprofen 400mg', 'Diclofenac Gel'],
+    'Antibiotics': ['Amoxicillin 500mg', 'Azithromycin 250mg', 'Ciprofloxacin 500mg'],
+    'Vitamins':    ['Vitamin D3 60K IU', 'B-Complex Syrup', 'Iron + Folic Acid'],
+    'Chronic Care':['Metformin 500mg', 'Atorvastatin 10mg', 'Amlodipine 5mg'],
+    'First Aid':   ['ORS Electrolyte Pack', 'Povidone Iodine Sol', 'Sterile Gauze Roll']
+  };
+
+  function mapListingToHeatmapCategory(cat) {
+    var c = (cat || '').toLowerCase();
+    if (c.indexOf('antibiotic') !== -1) return 'Antibiotics';
+    if (c.indexOf('analgesic') !== -1 || c.indexOf('pain') !== -1) return 'Pain Relief';
+    if (c.indexOf('supplement') !== -1 || c.indexOf('vitamin') !== -1) return 'Vitamins';
+    if (c.indexOf('diabetes') !== -1 || c.indexOf('cardiac') !== -1 || c.indexOf('gastric') !== -1) return 'Chronic Care';
+    return 'First Aid';
+  }
+
+  function populateRequestAreaSelect() {
+    var sel = document.getElementById('reqArea');
+    if (!sel) return;
+    sel.innerHTML = HEATMAP_CONFIG.AREAS.map(function (a) {
+      return '<option value="' + esc(a.name) + '">' + esc(a.name) + '</option>';
+    }).join('');
+  }
+
+  // Deterministic seeded PRNG (Mulberry32) so sample data stays identical on refresh
+  function createSeededRng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ============================================================
+     SAMPLE DATA (Replace generateSampleRequests() with an API
+     fetch returning { id, area, medicine, category, quantity,
+     urgency, date } objects in production.)
+     ============================================================ */
+  function generateSampleRequests() {
+    var rng = createSeededRng(20261127);
+    var areas = HEATMAP_CONFIG.AREAS;
+
+    // Uneven distribution on purpose: 4 hotspots, 4 mid-demand, 4 quiet
+    var areaProfiles = {
+      'Rohini':          { weight: 28, criticalBias: 0.34, preferredCat: 'Chronic Care' },
+      'Shahdara':        { weight: 25, criticalBias: 0.38, preferredCat: 'Antibiotics' },
+      'Okhla':           { weight: 24, criticalBias: 0.36, preferredCat: 'Chronic Care' },
+      'Najafgarh':       { weight: 21, criticalBias: 0.32, preferredCat: 'First Aid' },
+      'Dwarka':          { weight: 10, criticalBias: 0.22, preferredCat: 'Pain Relief' },
+      'Karol Bagh':      { weight: 10, criticalBias: 0.20, preferredCat: 'Vitamins' },
+      'Mayur Vihar':     { weight: 9,  criticalBias: 0.20, preferredCat: 'Pain Relief' },
+      'Janakpuri':       { weight: 9,  criticalBias: 0.18, preferredCat: 'Antibiotics' },
+      'Connaught Place': { weight: 4,  criticalBias: 0.12, preferredCat: 'Vitamins' },
+      'Lajpat Nagar':    { weight: 4,  criticalBias: 0.15, preferredCat: 'Pain Relief' },
+      'Saket':           { weight: 3,  criticalBias: 0.10, preferredCat: 'Vitamins' },
+      'Pitampura':       { weight: 3,  criticalBias: 0.12, preferredCat: 'First Aid' }
+    };
+
+    // Build weighted lookup bucket totaling 150 requests
+    var areaQueue = [];
+    areas.forEach(function (areaObj) {
+      var prof = areaProfiles[areaObj.name] || { weight: 5, criticalBias: 0.2, preferredCat: 'Pain Relief' };
+      for (var k = 0; k < prof.weight; k++) {
+        areaQueue.push({ areaObj: areaObj, prof: prof });
+      }
+    });
+
+    var sampleList = [];
+    for (var i = 0; i < areaQueue.length; i++) {
+      var entry = areaQueue[i];
+      var aObj = entry.areaObj;
+      var prof = entry.prof;
+
+      // Bias 55% towards area's preferred category so insights highlight clear medicine patterns
+      var cat = rng() < 0.55
+        ? prof.preferredCat
+        : HEATMAP_CATEGORIES[Math.floor(rng() * HEATMAP_CATEGORIES.length)];
+
+      var meds = CATEGORY_MEDICINES[cat];
+      var medicine = meds[Math.floor(rng() * meds.length)];
+
+      // Urgency assignment with area criticalBias
+      var uRoll = rng();
+      var urgency = 'Low';
+      if (uRoll < prof.criticalBias) urgency = 'Critical';
+      else if (uRoll < prof.criticalBias + 0.30) urgency = 'High';
+      else if (uRoll < prof.criticalBias + 0.58) urgency = 'Medium';
+
+      var quantity = 5 + Math.floor(rng() * 50); // 5 to 54 units
+      var daysAgo = Math.floor(rng() * 90);      // spread over last 90 days
+      var dateStr = calcDaysFromToday(-daysAgo);
+
+      // Small deterministic jitter (~1.1 km) around area center
+      var jitterLat = (rng() - 0.5) * 0.022;
+      var jitterLng = (rng() - 0.5) * 0.022;
+
+      sampleList.push({
+        id: 'REQ-' + (1001 + i),
+        area: aObj.name,
+        medicine: medicine,
+        category: cat,
+        quantity: quantity,
+        urgency: urgency,
+        date: dateStr,
+        lat: aObj.lat + jitterLat,
+        lng: aObj.lng + jitterLng,
+        isUserSubmitted: false
+      });
+    }
+
+    return sampleList;
+  }
+
+  // Merge sample data with any user requests in localStorage that have an area field
+  function loadCombinedHeatmapRequests() {
+    var base = generateSampleRequests();
+    var areaLookup = {};
+    HEATMAP_CONFIG.AREAS.forEach(function (a) { areaLookup[a.name] = a; });
+
+    var merged = base.slice();
+    if (Array.isArray(medicineRequests)) {
+      medicineRequests.forEach(function (r, idx) {
+        if (r && r.area && areaLookup[r.area]) {
+          var aObj = areaLookup[r.area];
+          var jLat = ((idx % 5) - 2) * 0.002;
+          var jLng = (((idx * 3) % 5) - 2) * 0.002;
+          var parsedDate = r.isoDate || new Date().toISOString().split('T')[0];
+          merged.push({
+            id: 'USER-' + (r.id || idx),
+            area: r.area,
+            medicine: r.medicine || 'Medicine Request',
+            category: r.category || 'First Aid',
+            quantity: parseInt(r.qty || r.quantity || 10, 10) || 10,
+            urgency: r.urgency || 'Medium',
+            date: parsedDate,
+            lat: aObj.lat + jLat,
+            lng: aObj.lng + jLng,
+            isUserSubmitted: true
+          });
+        }
+      });
+    }
+    allHeatmapRequests = merged;
+  }
+
+  // Computes capped demand heat weight for a single request
+  function getRequestWeight(req) {
+    var uWeight = URGENCY_WEIGHTS[req.urgency] || 0.5;
+    var qtyFactor = Math.min(1.0, 0.4 + ((req.quantity || 1) / 50) * 0.6);
+    return uWeight * qtyFactor;
+  }
+
+  // Converts filtered request records into [lat, lng, intensity] points for leaflet.heat
+  function buildHeatPoints(requests) {
+    if (!requests || !requests.length) return [];
+    return requests.map(function (r) {
+      return [r.lat, r.lng, getRequestWeight(r)];
+    });
+  }
+
+  // Returns filtered requests (expanded in Sub-feature 2 with toolbar filters)
+  function getFilteredRequests() {
+    return allHeatmapRequests.slice();
+  }
+
+  function refreshHeatmapData() {
+    loadCombinedHeatmapRequests();
+    renderHeatmapScene();
+  }
+
+  function renderHeatmapScene() {
+    if (!demandMap) return;
+    var filtered = getFilteredRequests();
+    var emptyOverlay = document.getElementById('heatmapEmptyOverlay');
+
+    if (emptyOverlay) {
+      emptyOverlay.style.display = filtered.length === 0 ? 'flex' : 'none';
+    }
+
+    // Update heat layer
+    var points = buildHeatPoints(filtered);
+    if (heatLayer) {
+      heatLayer.setLatLngs(points);
+    }
+
+    // Update clickable area circle markers
+    renderAreaMarkers(filtered);
+  }
+
+  function renderAreaMarkers(filtered) {
+    if (!demandMap || !areaMarkersLayer) return;
+    areaMarkersLayer.clearLayers();
+    areaMarkersByName = {};
+
+    // Aggregate filtered stats per area
+    var statsByArea = {};
+    HEATMAP_CONFIG.AREAS.forEach(function (a) {
+      statsByArea[a.name] = {
+        area: a,
+        count: 0,
+        totalQty: 0,
+        criticalCount: 0,
+        medCounts: {}
+      };
+    });
+
+    filtered.forEach(function (r) {
+      var bucket = statsByArea[r.area];
+      if (!bucket) return;
+      bucket.count += 1;
+      bucket.totalQty += r.quantity;
+      if (r.urgency === 'Critical') bucket.criticalCount += 1;
+      bucket.medCounts[r.medicine] = (bucket.medCounts[r.medicine] || 0) + 1;
+    });
+
+    HEATMAP_CONFIG.AREAS.forEach(function (a) {
+      var st = statsByArea[a.name];
+      var topMed = 'None';
+      var topMedCnt = 0;
+      Object.keys(st.medCounts).forEach(function (med) {
+        if (st.medCounts[med] > topMedCnt) {
+          topMedCnt = st.medCounts[med];
+          topMed = med;
+        }
+      });
+
+      var critShare = st.count > 0 ? Math.round((st.criticalCount / st.count) * 100) : 0;
+      var radius = st.count === 0 ? 5 : Math.min(14, 6 + Math.round(st.count / 4));
+      var fillColor = critShare >= 30 ? '#B3452F' : (st.count >= 12 ? '#E3A23F' : '#1F5C4E');
+
+      var marker = L.circleMarker([a.lat, a.lng], {
+        radius: radius,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: fillColor,
+        fillOpacity: 0.9
+      });
+
+      var popupHtml =
+        '<div class="hm-popup">' +
+          '<h4>' + esc(a.name) + '</h4>' +
+          '<div class="hm-popup-row"><span>Total Requests</span><strong>' + st.count + '</strong></div>' +
+          '<div class="hm-popup-row"><span>Total Quantity</span><strong>' + formatIndian(st.totalQty) + ' units</strong></div>' +
+          '<div class="hm-popup-row"><span>Most Requested</span><strong>' + esc(topMed) + '</strong></div>' +
+          '<div class="hm-popup-row"><span>Critical Share</span><strong>' + critShare + '% (' + st.criticalCount + ')</strong></div>' +
+        '</div>';
+
+      marker.bindPopup(popupHtml);
+      marker.addTo(areaMarkersLayer);
+      areaMarkersByName[a.name] = marker;
+    });
+  }
 
   function invalidateHeatmapSize() {
     if (!demandMap) return;
@@ -2728,6 +3022,8 @@
   }
 
   function initDemandHeatmap() {
+    populateRequestAreaSelect();
+
     var mapEl = document.getElementById('demandMap');
     if (!mapEl || typeof L === 'undefined') return;
 
@@ -2749,6 +3045,21 @@
     });
 
     updateHeatmapTiles();
+
+    if (typeof L.heatLayer === 'function') {
+      heatLayer = L.heatLayer([], {
+        radius: 28,
+        blur: 20,
+        maxZoom: 15,
+        max: 1.0,
+        gradient: { 0.2: '#2563eb', 0.45: '#22c55e', 0.72: '#eab308', 1.0: '#ef4444' }
+      }).addTo(demandMap);
+    }
+
+    areaMarkersLayer = L.layerGroup().addTo(demandMap);
+
+    loadCombinedHeatmapRequests();
+    renderHeatmapScene();
 
     // React to dark mode class changes on <body>
     if (typeof MutationObserver !== 'undefined') {

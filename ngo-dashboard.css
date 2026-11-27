@@ -1944,6 +1944,101 @@ body.dark-mode .scan-meta-grid {
   background: var(--surface-2);
 }
 
+.heatmap-empty-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 450;
+  background: rgba(239, 242, 234, 0.85);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  text-align: center;
+  padding: 20px;
+}
+
+body.dark-mode .heatmap-empty-overlay {
+  background: rgba(20, 24, 22, 0.82);
+  color: var(--ink);
+}
+
+.heatmap-legend {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  z-index: 400;
+  background: rgba(251, 252, 249, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  min-width: 156px;
+}
+
+.heatmap-legend .legend-title {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.heatmap-legend .legend-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #2563eb 0%, #22c55e 35%, #eab308 70%, #ef4444 100%);
+  margin-bottom: 4px;
+}
+
+.heatmap-legend .legend-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+body.dark-mode .heatmap-legend {
+  background: rgba(30, 30, 30, 0.92);
+  border-color: var(--line);
+}
+
+/* Custom Leaflet popup styling */
+.hm-popup {
+  min-width: 190px;
+  font-family: var(--font-body);
+}
+
+.hm-popup h4 {
+  font-size: 0.95rem;
+  margin: 0 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+  color: var(--green-700);
+}
+
+body.dark-mode .hm-popup h4 {
+  color: #81c995;
+}
+
+.hm-popup-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.8rem;
+  padding: 2px 0;
+  color: var(--ink-soft);
+}
+
+.hm-popup-row strong {
+  color: var(--ink);
+}
+
 /* Dark mode Leaflet controls and popups */
 body.dark-mode .heatmap-card {
   background: var(--surface);
