@@ -318,11 +318,15 @@
           </select>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="hmResetFiltersBtn">Reset filters</button>
+        <label class="hm-toggle-label" for="hmToggleCamps">
+          <input type="checkbox" id="hmToggleCamps" checked>
+          <span>Show camp coverage</span>
+        </label>
       </div>
       <div class="hm-filter-count" id="hmShowingCount">Showing 0 requests</div>
     </div>
 
-    <!-- Summary Cards -->
+    <!-- Summary & Coverage Cards -->
     <div class="hm-summary-grid">
       <div class="batch-summary-card">
         <div class="b-icon">📋</div>
@@ -343,6 +347,13 @@
         <div>
           <div class="b-val text-red" id="hmStatCritical">0</div>
           <div class="b-lbl">Critical Requests</div>
+        </div>
+      </div>
+      <div class="batch-summary-card" id="hmCoverageCard">
+        <div class="b-icon">⛺</div>
+        <div>
+          <div class="b-val" id="hmCoverageDisplay" style="font-size:0.98rem; line-height:1.3;">Demand covered: 0% | Uncovered: 100%</div>
+          <div class="b-lbl" id="hmCoverageSub">0 of 0 requests inside 3 km camp radius</div>
         </div>
       </div>
     </div>
@@ -690,6 +701,12 @@
       { name: 'Mayur Vihar',     lat: 28.6047, lng: 77.2950 },
       { name: 'Okhla',           lat: 28.5355, lng: 77.2732 },
       { name: 'Najafgarh',       lat: 28.6092, lng: 76.9798 }
+    ],
+    DEFAULT_CAMP_RADIUS_KM: 3,
+    EXISTING_CAMPS: [
+      { name: 'Central Relief Camp (CP)',      lat: 28.6315, lng: 77.2167, radiusKm: 3 },
+      { name: 'South Delhi Camp (Lajpat Ngr)', lat: 28.5677, lng: 77.2433, radiusKm: 3 },
+      { name: 'West Delhi Camp (Janakpuri)',   lat: 28.6219, lng: 77.0878, radiusKm: 3 }
     ]
   };
 
@@ -2826,6 +2843,7 @@
   var darkTileLayer = null;
   var heatLayer = null;
   var areaMarkersLayer = null;
+  var campsLayer = null;
   var areaMarkersByName = {};
   var allHeatmapRequests = [];
 
@@ -3120,7 +3138,118 @@
     }
   }
 
-  function renderTopAreasTable(ranked) {
+  // Haversine formula to compute straight-line distance in kilometers between two coordinates
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    var R = 6371;
+    var toRad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * toRad;
+    var dLng = (lng2 - lng1) * toRad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  // Evaluates which requests fall inside existing camps (+ optional extra camp) using Haversine distance
+  function computeCoverage(requests, extraCamp) {
+    var camps = HEATMAP_CONFIG.EXISTING_CAMPS.slice();
+    if (extraCamp) camps.push(extraCamp);
+
+    var totalWeight = 0;
+    var coveredWeight = 0;
+    var coveredCount = 0;
+    var uncoveredByArea = {};
+    var totalByArea = {};
+    var uncoveredRequests = [];
+
+    requests.forEach(function (r) {
+      var w = getRequestWeight(r);
+      totalWeight += w;
+      totalByArea[r.area] = (totalByArea[r.area] || 0) + w;
+
+      var isCovered = camps.some(function (camp) {
+        var radius = camp.radiusKm || HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3;
+        return haversineKm(r.lat, r.lng, camp.lat, camp.lng) <= radius;
+      });
+
+      if (isCovered) {
+        coveredCount += 1;
+        coveredWeight += w;
+      } else {
+        uncoveredRequests.push(r);
+        uncoveredByArea[r.area] = (uncoveredByArea[r.area] || 0) + w;
+      }
+    });
+
+    var coveredPct = totalWeight > 0 ? Math.round((coveredWeight / totalWeight) * 100) : 0;
+    var uncoveredPct = requests.length > 0 ? (100 - coveredPct) : 0;
+
+    return {
+      total: requests.length,
+      coveredCount: coveredCount,
+      uncoveredCount: requests.length - coveredCount,
+      totalWeight: totalWeight,
+      coveredWeight: coveredWeight,
+      coveredPct: coveredPct,
+      uncoveredPct: uncoveredPct,
+      uncoveredRequests: uncoveredRequests,
+      uncoveredByArea: uncoveredByArea,
+      totalByArea: totalByArea
+    };
+  }
+
+  function renderExistingCamps() {
+    if (!demandMap || !campsLayer) return;
+    campsLayer.clearLayers();
+
+    var showCamps = document.getElementById('hmToggleCamps') ? document.getElementById('hmToggleCamps').checked : true;
+    if (!showCamps) return;
+
+    HEATMAP_CONFIG.EXISTING_CAMPS.forEach(function (camp) {
+      var radiusMeters = (camp.radiusKm || 3) * 1000;
+
+      // Translucent coverage circle
+      L.circle([camp.lat, camp.lng], {
+        radius: radiusMeters,
+        color: '#2C6E91',
+        weight: 1.5,
+        dashArray: '5, 5',
+        fillColor: '#2C6E91',
+        fillOpacity: 0.14
+      }).addTo(campsLayer);
+
+      // Camp marker icon
+      var campIcon = L.divIcon({
+        className: 'hm-camp-div-icon',
+        html: '<div class="hm-camp-pin" title="' + esc(camp.name) + '">⛺</div>',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+      });
+
+      L.marker([camp.lat, camp.lng], { icon: campIcon })
+        .bindPopup(
+          '<div class="hm-popup">' +
+            '<h4>' + esc(camp.name) + '</h4>' +
+            '<div class="hm-popup-row"><span>Status</span><strong>Active NGO Camp</strong></div>' +
+            '<div class="hm-popup-row"><span>Coverage Radius</span><strong>' + (camp.radiusKm || 3) + ' km</strong></div>' +
+          '</div>'
+        )
+        .addTo(campsLayer);
+    });
+  }
+
+  function renderCoverageSummary(coverage) {
+    var elCov = document.getElementById('hmCoverageDisplay');
+    var elSub = document.getElementById('hmCoverageSub');
+    if (elCov) {
+      elCov.textContent = 'Demand covered: ' + coverage.coveredPct + '% | Uncovered: ' + coverage.uncoveredPct + '%';
+    }
+    if (elSub) {
+      elSub.textContent = coverage.coveredCount + ' of ' + coverage.total + ' requests inside ' + (HEATMAP_CONFIG.DEFAULT_CAMP_RADIUS_KM || 3) + ' km camp radius';
+    }
+  }
+
+  function renderTopAreasTable(ranked, coverage) {
     var tbody = document.getElementById('hmTopAreasBody');
     if (!tbody) return;
 
@@ -3130,11 +3259,22 @@
       return;
     }
 
+    // Determine areas with significant uncovered demand to flag as "Underserved"
+    var uncovMap = coverage ? coverage.uncoveredByArea : {};
+    var totMap = coverage ? coverage.totalByArea : {};
+
     tbody.innerHTML = top5.map(function (a, idx) {
       var barColor = a.score >= 80 ? '#B3452F' : (a.score >= 50 ? '#E3A23F' : '#1F5C4E');
+      var areaUncov = uncovMap[a.area] || 0;
+      var areaTot = totMap[a.area] || 0;
+      var isUnderserved = areaTot > 0 && (areaUncov / areaTot) >= 0.5;
+      var underservedTag = isUnderserved
+        ? ' <span class="hm-badge-underserved" title="High uncovered demand outside existing camp radius">Underserved</span>'
+        : '';
+
       return '<tr class="hm-rank-row" data-area="' + esc(a.area) + '" title="Click to fly to ' + esc(a.area) + '">' +
         '<td><strong>#' + (idx + 1) + '</strong></td>' +
-        '<td><strong>' + esc(a.area) + '</strong></td>' +
+        '<td><strong>' + esc(a.area) + '</strong>' + underservedTag + '</td>' +
         '<td>' + a.count + '</td>' +
         '<td><span class="text-red" style="font-weight:600;">' + a.criticalCount + '</span></td>' +
         '<td>' +
@@ -3167,13 +3307,16 @@
       heatLayer.setLatLngs(points);
     }
 
-    // Update clickable area circle markers
+    // Update clickable area circle markers & existing camp coverage overlays
     renderAreaMarkers(filtered);
+    renderExistingCamps();
 
-    // Rank areas and update summary, insight & Top 5 table
+    // Rank areas, compute coverage gaps, and update summary, insight & Top 5 table
     var ranked = rankAreas(filtered);
+    var coverage = computeCoverage(filtered);
     renderHeatmapSummary(filtered, ranked);
-    renderTopAreasTable(ranked);
+    renderCoverageSummary(coverage);
+    renderTopAreasTable(ranked, coverage);
   }
 
   function renderAreaMarkers(filtered) {
@@ -3295,9 +3438,15 @@
     }
 
     areaMarkersLayer = L.layerGroup().addTo(demandMap);
+    campsLayer = L.layerGroup().addTo(demandMap);
 
     loadCombinedHeatmapRequests();
     renderHeatmapScene();
+
+    var toggleCampsChk = document.getElementById('hmToggleCamps');
+    if (toggleCampsChk) {
+      toggleCampsChk.addEventListener('change', renderExistingCamps);
+    }
 
     // Filter toolbar controls
     var timeSel = document.getElementById('hmTimeFilter');
