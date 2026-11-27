@@ -44,6 +44,41 @@
     </div>
   </header>
 
+  <!-- ===== DASHBOARD TAB BAR ===== -->
+  <nav class="dash-tab-bar" id="dashTabBar" role="tablist" aria-label="Dashboard sections">
+    <button type="button" class="dash-tab active" role="tab" id="tabBtnOverview" data-tab="overview" aria-controls="tabPanelOverview" aria-selected="true">
+      <span class="tab-ico" aria-hidden="true">📊</span>
+      <span>Overview</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnMedicines" data-tab="medicines" aria-controls="tabPanelMedicines" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">💊</span>
+      <span>Medicines</span>
+      <span class="tab-badge" id="tabBadgeMedicines" style="display:none;">0</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnBatches" data-tab="batches" aria-controls="tabPanelBatches" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">📦</span>
+      <span>Batches</span>
+      <span class="tab-badge tab-badge-warn" id="tabBadgeBatches" style="display:none;">0</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnImpact" data-tab="impact" aria-controls="tabPanelImpact" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">🗺️</span>
+      <span>Impact</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnJourney" data-tab="journey" aria-controls="tabPanelJourney" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">🌱</span>
+      <span>Our Journey</span>
+    </button>
+  </nav>
+
+  <!-- ===== TAB PANELS CONTAINER ===== -->
+  <main class="tab-panels" id="dashTabPanels">
+    <section role="tabpanel" class="tab-panel active" id="tabPanelOverview" aria-labelledby="tabBtnOverview"></section>
+    <section role="tabpanel" class="tab-panel" id="tabPanelMedicines" aria-labelledby="tabBtnMedicines" hidden></section>
+    <section role="tabpanel" class="tab-panel" id="tabPanelBatches" aria-labelledby="tabBtnBatches" hidden></section>
+    <section role="tabpanel" class="tab-panel" id="tabPanelImpact" aria-labelledby="tabBtnImpact" hidden></section>
+    <section role="tabpanel" class="tab-panel" id="tabPanelJourney" aria-labelledby="tabBtnJourney" hidden></section>
+  </main>
+
   <!-- ===== HERO ===== -->
   <section class="hero-banner" id="heroBanner">
     <div>
@@ -4068,6 +4103,132 @@
   }
 
   initDemandHeatmap();
+
+  /* ============================================================
+     8. TABBED DASHBOARD NAVIGATION
+     ============================================================ */
+  var STORAGE_KEY_ACTIVE_TAB = 'meddonate_ngo_active_tab';
+  var TAB_PANEL_IDS = {
+    overview:  'tabPanelOverview',
+    medicines: 'tabPanelMedicines',
+    batches:   'tabPanelBatches',
+    impact:    'tabPanelImpact',
+    journey:   'tabPanelJourney'
+  };
+  var activeTabId = 'overview';
+
+  function getTabFromHash() {
+    var hash = window.location.hash || '';
+    if (!hash.startsWith('#tab=')) return null;
+    var candidate = hash.slice(5).trim().toLowerCase();
+    return TAB_PANEL_IDS.hasOwnProperty(candidate) ? candidate : null;
+  }
+
+  function switchTab(tabId, options) {
+    if (!TAB_PANEL_IDS.hasOwnProperty(tabId)) tabId = 'overview';
+    options = options || {};
+    activeTabId = tabId;
+
+    // Update tab buttons
+    var tabBtns = document.querySelectorAll('#dashTabBar .dash-tab');
+    tabBtns.forEach(function (btn) {
+      var isMatch = btn.getAttribute('data-tab') === tabId;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      btn.setAttribute('tabindex', isMatch ? '0' : '-1');
+    });
+
+    // Update tab panels
+    Object.keys(TAB_PANEL_IDS).forEach(function (key) {
+      var panel = document.getElementById(TAB_PANEL_IDS[key]);
+      if (!panel) return;
+      var isMatch = key === tabId;
+      if (isMatch) {
+        panel.removeAttribute('hidden');
+        panel.classList.add('active');
+      } else {
+        panel.setAttribute('hidden', 'hidden');
+        panel.classList.remove('active');
+      }
+    });
+
+    // Persist active tab
+    try {
+      localStorage.setItem(STORAGE_KEY_ACTIVE_TAB, tabId);
+    } catch (e) {}
+
+    // Update #tab= deep link ONLY if not inside a #batch= QR scan URL
+    var currentHash = window.location.hash || '';
+    if (options.updateHash !== false && !currentHash.startsWith('#batch=')) {
+      var targetHash = '#tab=' + tabId;
+      if (currentHash !== targetHash) {
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', targetHash);
+        } else {
+          window.location.hash = targetHash;
+        }
+      }
+    }
+
+    if (typeof onTabActivated === 'function') {
+      onTabActivated(tabId);
+    }
+  }
+
+  function initDashboardTabs() {
+    var tabBar = document.getElementById('dashTabBar');
+    if (!tabBar) return;
+
+    tabBar.addEventListener('click', function (e) {
+      var btn = e.target.closest('.dash-tab');
+      if (!btn) return;
+      var target = btn.getAttribute('data-tab');
+      switchTab(target, { updateHash: true });
+    });
+
+    // Keyboard arrow support on tablist
+    tabBar.addEventListener('keydown', function (e) {
+      var btn = e.target.closest('.dash-tab');
+      if (!btn) return;
+      var btns = Array.prototype.slice.call(tabBar.querySelectorAll('.dash-tab'));
+      var idx = btns.indexOf(btn);
+      if (idx === -1) return;
+      var nextIdx = -1;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % btns.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + btns.length) % btns.length;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        btns[nextIdx].focus();
+        switchTab(btns[nextIdx].getAttribute('data-tab'), { updateHash: true });
+      }
+    });
+
+    // React strictly to #tab= hash changes (never touch #batch= hashes)
+    window.addEventListener('hashchange', function () {
+      var hash = window.location.hash || '';
+      if (hash.startsWith('#batch=')) return;
+      var tabFromHash = getTabFromHash();
+      if (tabFromHash) {
+        switchTab(tabFromHash, { updateHash: false });
+      }
+    });
+
+    // Determine initial tab: #tab= deep link > localStorage > 'overview'
+    var currentHash = window.location.hash || '';
+    if (currentHash.startsWith('#batch=')) {
+      var savedWhileBatch = 'overview';
+      try { savedWhileBatch = localStorage.getItem(STORAGE_KEY_ACTIVE_TAB) || 'overview'; } catch (e) {}
+      switchTab(savedWhileBatch, { updateHash: false });
+      return;
+    }
+
+    var hashTab = getTabFromHash();
+    var storedTab = 'overview';
+    try { storedTab = localStorage.getItem(STORAGE_KEY_ACTIVE_TAB) || 'overview'; } catch (e) {}
+    switchTab(hashTab || storedTab, { updateHash: !!hashTab });
+  }
+
+  initDashboardTabs();
 
 })();
 </script>
