@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,680&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="donor-dashboard.css">
   <link rel="stylesheet" href="animations.css">
+  <script src="data.js"></script>
 </head>
 <body>
 
@@ -25,6 +26,9 @@
     </a>
 
     <div class="nav-right">
+      <button class="btn btn-ghost btn-sm" id="darkModeToggle" title="Toggle Dark Mode">
+        🌙 Dark
+      </button>
       <div class="user-chip" id="userProfileChip" title="Click to view/edit your profile or log out">
         <span class="user-avatar" id="userAvatar">D</span>
         <span id="userNameDisplay">Donor</span>
@@ -85,6 +89,124 @@
   <div class="donations-grid" id="donationsContainer">
     <!-- Rendered dynamically by JavaScript -->
   </div>
+
+  <!-- ===== MY DONATIONS (HISTORY & FILTERS) ===== -->
+  <section class="hd-section" id="myDonationsSection">
+    <div class="section-header" style="margin-top: 38px; margin-bottom: 14px;">
+      <div>
+        <h2>My Donations</h2>
+        <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Complete record of your monetary and medicine contributions across campaigns.</p>
+      </div>
+      <div class="hd-header-actions" id="hdHeaderActions"></div>
+    </div>
+
+    <!-- Summary Row -->
+    <div class="hd-summary-grid">
+      <div class="hd-summary-card">
+        <div class="hd-sum-icon">🧾</div>
+        <div>
+          <div class="hd-sum-val" id="hdStatCount">0</div>
+          <div class="hd-sum-lbl">Total Donations</div>
+        </div>
+      </div>
+      <div class="hd-summary-card">
+        <div class="hd-sum-icon">₹</div>
+        <div>
+          <div class="hd-sum-val" id="hdStatMoney" style="color:var(--green-700);">₹0</div>
+          <div class="hd-sum-lbl">Total Money Given</div>
+        </div>
+      </div>
+      <div class="hd-summary-card">
+        <div class="hd-sum-icon">💊</div>
+        <div>
+          <div class="hd-sum-val" id="hdStatMeds">0</div>
+          <div class="hd-sum-lbl">Medicine Donations</div>
+        </div>
+      </div>
+      <div class="hd-summary-card">
+        <div class="hd-sum-icon">🏥</div>
+        <div>
+          <div class="hd-sum-val" id="hdStatCampaigns">0</div>
+          <div class="hd-sum-lbl">Campaigns Supported</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters Bar -->
+    <div class="hd-filter-bar">
+      <div class="hd-filter-row">
+        <div class="hd-filter-group">
+          <label for="hdDatePreset">Date Range</label>
+          <select id="hdDatePreset" class="hd-control">
+            <option value="30">Last 30 days</option>
+            <option value="180">Last 6 months</option>
+            <option value="year">This year</option>
+            <option value="all" selected>All</option>
+            <option value="custom">Custom range</option>
+          </select>
+        </div>
+        <div class="hd-filter-group hd-custom-dates" id="hdCustomDateWrap" style="display:none;">
+          <label for="hdDateFrom">From</label>
+          <input type="date" id="hdDateFrom" class="hd-control">
+        </div>
+        <div class="hd-filter-group hd-custom-dates" id="hdCustomDateToWrap" style="display:none;">
+          <label for="hdDateTo">To</label>
+          <input type="date" id="hdDateTo" class="hd-control">
+        </div>
+        <div class="hd-filter-group">
+          <label for="hdTypeFilter">Type</label>
+          <select id="hdTypeFilter" class="hd-control">
+            <option value="all">All Types</option>
+            <option value="Money">Money</option>
+            <option value="Medicine">Medicine</option>
+          </select>
+        </div>
+        <div class="hd-filter-group">
+          <label for="hdStatusFilter">Status</label>
+          <select id="hdStatusFilter" class="hd-control">
+            <option value="all">All Statuses</option>
+            <option value="Received">Received</option>
+            <option value="Verified">Verified</option>
+            <option value="In Stock">In Stock</option>
+            <option value="Dispatched">Dispatched</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Utilized">Utilized</option>
+          </select>
+        </div>
+        <div class="hd-filter-group hd-search-group">
+          <label for="hdSearchInput">Search Campaign / Medicine</label>
+          <input type="text" id="hdSearchInput" class="hd-control" placeholder="e.g. Rural Clinic or Amoxicillin..." autocomplete="off">
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="hdResetFiltersBtn">Reset</button>
+      </div>
+    </div>
+
+    <!-- Donations Table -->
+    <div class="hd-table-wrap">
+      <table class="hd-table" id="hdDonationsTable">
+        <thead>
+          <tr>
+            <th class="hd-sortable" data-sort="date" title="Sort by date">
+              Date <span class="hd-sort-ind" id="sortIndDate">↓</span>
+            </th>
+            <th>Type</th>
+            <th class="hd-sortable" data-sort="amount" title="Sort by amount">
+              Amount / Medicine &amp; Qty <span class="hd-sort-ind" id="sortIndAmount">↕</span>
+            </th>
+            <th>Campaign</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="hdDonationsBody">
+          <!-- Rendered dynamically -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="hd-pagination" id="hdPagination"></div>
+  </section>
 </div>
 
 <!-- ================= MODAL: EDIT PROFILE ================= -->
@@ -1075,6 +1197,303 @@
 
   // Initial render
   renderDonations();
+
+  /* ============================================================
+     DARK MODE TOGGLE
+     ============================================================ */
+  var darkToggleBtn = document.getElementById('darkModeToggle');
+  if (darkToggleBtn) {
+    darkToggleBtn.addEventListener('click', function () {
+      document.body.classList.toggle('dark-mode');
+      var isDark = document.body.classList.contains('dark-mode');
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      this.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+      toast(isDark ? '🌙 Dark mode enabled' : '☀️ Light mode enabled');
+    });
+  }
+
+  /* ============================================================
+     MY DONATIONS HISTORY & FILTERS (Feature 1)
+     ============================================================ */
+  // NOTE: Donor login is a demo; real authentication would replace CURRENT_DONOR.
+  var CURRENT_DONOR = window.MedDonateDB
+    ? window.MedDonateDB.getCurrentDonor()
+    : { id: 'donor-demo-1', name: 'Devraj Sharma', phone: '9876543210', email: 'devraj.sharma@example.com', address: 'New Delhi' };
+
+  var hdState = {
+    sortField: 'date',
+    sortDir: 'desc',
+    page: 1,
+    pageSize: 8
+  };
+
+  function formatDisplayDate(isoStr) {
+    if (!isoStr) return '—';
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return isoStr;
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function formatRupees(amount) {
+    var fn = window.MedDonateDB ? window.MedDonateDB.formatIndian : function (n) { return String(Math.round(n || 0)); };
+    return '₹' + fn(amount || 0);
+  }
+
+  function getEffectiveDonationStatus(d) {
+    if (d && d.type === 'Medicine' && d.batchId && window.MedDonateDB) {
+      var batch = window.MedDonateDB.getBatchById(d.batchId);
+      if (batch && batch.status) return batch.status;
+    }
+    return (d && d.status) ? d.status : 'Received';
+  }
+
+  function getHistoryStatusBadge(status) {
+    var s = (status || 'Received').trim();
+    var cls = 'badge-pending';
+    if (s === 'Received') cls = 'badge-completed';
+    else if (s === 'Verified' || s === 'In Stock') cls = 'badge-accepted';
+    else if (s === 'Dispatched') cls = 'badge-pending';
+    else if (s === 'Delivered' || s === 'Utilized') cls = 'badge-completed';
+    return '<span class="badge ' + cls + '">' + escapeHtml(s) + '</span>';
+  }
+
+  // Filters donation records by date range, type, status, and search query, then sorts them
+  function applyFilters() {
+    var all = window.MedDonateDB ? window.MedDonateDB.getDonations() : [];
+    var preset = document.getElementById('hdDatePreset') ? document.getElementById('hdDatePreset').value : 'all';
+    var fromVal = document.getElementById('hdDateFrom') ? document.getElementById('hdDateFrom').value : '';
+    var toVal = document.getElementById('hdDateTo') ? document.getElementById('hdDateTo').value : '';
+    var typeVal = document.getElementById('hdTypeFilter') ? document.getElementById('hdTypeFilter').value : 'all';
+    var statusVal = document.getElementById('hdStatusFilter') ? document.getElementById('hdStatusFilter').value : 'all';
+    var searchVal = document.getElementById('hdSearchInput') ? document.getElementById('hdSearchInput').value.trim().toLowerCase() : '';
+
+    var now = new Date();
+    var minDate = '';
+    var maxDate = '';
+
+    if (preset === '30') {
+      var d30 = new Date(now); d30.setDate(d30.getDate() - 30);
+      minDate = d30.toISOString().split('T')[0];
+    } else if (preset === '180') {
+      var d180 = new Date(now); d180.setDate(d180.getDate() - 180);
+      minDate = d180.toISOString().split('T')[0];
+    } else if (preset === 'year') {
+      minDate = now.getFullYear() + '-01-01';
+    } else if (preset === 'custom') {
+      minDate = fromVal;
+      maxDate = toVal;
+    }
+
+    var filtered = all.filter(function (d) {
+      if (!d) return false;
+      var effStatus = getEffectiveDonationStatus(d);
+
+      if (minDate && (!d.date || d.date < minDate)) return false;
+      if (maxDate && (!d.date || d.date > maxDate)) return false;
+      if (typeVal !== 'all' && d.type !== typeVal) return false;
+      if (statusVal !== 'all' && effStatus.toLowerCase() !== statusVal.toLowerCase()) return false;
+
+      if (searchVal) {
+        var campStr = (d.campaign || '').toLowerCase();
+        var medStr = (d.medicine || '').toLowerCase();
+        var batchStr = (d.batchId || '').toLowerCase();
+        if (campStr.indexOf(searchVal) === -1 && medStr.indexOf(searchVal) === -1 && batchStr.indexOf(searchVal) === -1) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    filtered.sort(function (a, b) {
+      var mult = hdState.sortDir === 'asc' ? 1 : -1;
+      if (hdState.sortField === 'amount') {
+        var valA = a.type === 'Money' ? (Number(a.amount) || 0) : 0;
+        var valB = b.type === 'Money' ? (Number(b.amount) || 0) : 0;
+        if (valA !== valB) return (valA - valB) * mult;
+      }
+      var dateA = a.date || '';
+      var dateB = b.date || '';
+      return dateA.localeCompare(dateB) * mult;
+    });
+
+    return filtered;
+  }
+
+  function updateHistorySummary(filtered) {
+    var totalMoney = 0;
+    var medCount = 0;
+    var campSet = {};
+
+    filtered.forEach(function (d) {
+      if (d.type === 'Money') {
+        totalMoney += (Number(d.amount) || 0);
+      } else if (d.type === 'Medicine') {
+        medCount += 1;
+      }
+      if (d.campaign) campSet[d.campaign] = true;
+    });
+
+    var elCount = document.getElementById('hdStatCount');
+    var elMoney = document.getElementById('hdStatMoney');
+    var elMeds  = document.getElementById('hdStatMeds');
+    var elCamp  = document.getElementById('hdStatCampaigns');
+
+    if (elCount) elCount.textContent = filtered.length;
+    if (elMoney) elMoney.textContent = formatRupees(totalMoney);
+    if (elMeds)  elMeds.textContent  = medCount;
+    if (elCamp)  elCamp.textContent  = Object.keys(campSet).length;
+  }
+
+  function resetHistoryFilters() {
+    var p = document.getElementById('hdDatePreset');
+    var f = document.getElementById('hdDateFrom');
+    var t = document.getElementById('hdDateTo');
+    var ty = document.getElementById('hdTypeFilter');
+    var st = document.getElementById('hdStatusFilter');
+    var q = document.getElementById('hdSearchInput');
+
+    if (p) p.value = 'all';
+    if (f) f.value = '';
+    if (t) t.value = '';
+    if (ty) ty.value = 'all';
+    if (st) st.value = 'all';
+    if (q) q.value = '';
+
+    var cw1 = document.getElementById('hdCustomDateWrap');
+    var cw2 = document.getElementById('hdCustomDateToWrap');
+    if (cw1) cw1.style.display = 'none';
+    if (cw2) cw2.style.display = 'none';
+
+    hdState.page = 1;
+    renderDonationTable();
+  }
+
+  // Renders filtered, sorted, paginated donations into #hdDonationsBody
+  function renderDonationTable() {
+    var tbody = document.getElementById('hdDonationsBody');
+    var pagEl = document.getElementById('hdPagination');
+    if (!tbody) return;
+
+    var filtered = applyFilters();
+    updateHistorySummary(filtered);
+
+    // Update sort indicators
+    var indDate = document.getElementById('sortIndDate');
+    var indAmt  = document.getElementById('sortIndAmount');
+    if (indDate) indDate.textContent = hdState.sortField === 'date' ? (hdState.sortDir === 'asc' ? '↑' : '↓') : '↕';
+    if (indAmt)  indAmt.textContent  = hdState.sortField === 'amount' ? (hdState.sortDir === 'asc' ? '↑' : '↓') : '↕';
+
+    var totalPages = Math.max(1, Math.ceil(filtered.length / hdState.pageSize));
+    if (hdState.page > totalPages) hdState.page = totalPages;
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="hd-empty-cell">' +
+        '<div>No donations match these filters</div>' +
+        '<button type="button" class="btn btn-ghost btn-sm" id="hdEmptyResetBtn" style="margin-top:10px;">Reset Filters</button>' +
+      '</td></tr>';
+      if (pagEl) pagEl.innerHTML = '';
+      var emptyBtn = document.getElementById('hdEmptyResetBtn');
+      if (emptyBtn) emptyBtn.addEventListener('click', resetHistoryFilters);
+      return;
+    }
+
+    var start = (hdState.page - 1) * hdState.pageSize;
+    var pageItems = filtered.slice(start, start + hdState.pageSize);
+
+    tbody.innerHTML = pageItems.map(function (d) {
+      var effStatus = getEffectiveDonationStatus(d);
+      var typeBadge = d.type === 'Money'
+        ? '<span class="badge hd-type-money">₹ Money</span>'
+        : '<span class="badge hd-type-med">💊 Medicine</span>';
+
+      var detailHtml = d.type === 'Money'
+        ? '<strong class="hd-amount-val">' + escapeHtml(formatRupees(d.amount)) + '</strong>'
+        : '<strong>' + escapeHtml(d.medicine || 'Medicine') + '</strong>' +
+          '<div class="hd-sub-qty">' + escapeHtml(d.quantity || '') + (d.batchId ? ' · Batch ' + escapeHtml(d.batchId) : '') + '</div>';
+
+      var actionHtml = typeof buildReceiptActionBtn === 'function'
+        ? buildReceiptActionBtn(d, effStatus)
+        : '<span style="font-size:0.78rem; color:var(--ink-soft);">' + escapeHtml(d.reference || d.id) + '</span>';
+
+      return '<tr>' +
+        '<td style="white-space:nowrap;">' + escapeHtml(formatDisplayDate(d.date)) + '</td>' +
+        '<td>' + typeBadge + '</td>' +
+        '<td>' + detailHtml + '</td>' +
+        '<td>' + escapeHtml(d.campaign || 'General Fund') + '</td>' +
+        '<td>' + getHistoryStatusBadge(effStatus) + '</td>' +
+        '<td>' + actionHtml + '</td>' +
+      '</tr>';
+    }).join('');
+
+    if (pagEl) {
+      pagEl.innerHTML =
+        '<div class="hd-page-info">Showing ' + (start + 1) + '–' + (start + pageItems.length) + ' of ' + filtered.length + ' donations</div>' +
+        '<div class="hd-page-btns">' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="hdPrevPageBtn" ' + (hdState.page <= 1 ? 'disabled' : '') + '>&larr; Prev</button>' +
+          '<span class="hd-page-num">Page ' + hdState.page + ' of ' + totalPages + '</span>' +
+          '<button type="button" class="btn btn-ghost btn-sm" id="hdNextPageBtn" ' + (hdState.page >= totalPages ? 'disabled' : '') + '>Next &rarr;</button>' +
+        '</div>';
+
+      var prevBtn = document.getElementById('hdPrevPageBtn');
+      var nextBtn = document.getElementById('hdNextPageBtn');
+      if (prevBtn) prevBtn.addEventListener('click', function () { hdState.page = Math.max(1, hdState.page - 1); renderDonationTable(); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { hdState.page = Math.min(totalPages, hdState.page + 1); renderDonationTable(); });
+    }
+  }
+
+  function initDonationHistory() {
+    var presetEl = document.getElementById('hdDatePreset');
+    var fromEl   = document.getElementById('hdDateFrom');
+    var toEl     = document.getElementById('hdDateTo');
+    var typeEl   = document.getElementById('hdTypeFilter');
+    var statusEl = document.getElementById('hdStatusFilter');
+    var searchEl = document.getElementById('hdSearchInput');
+    var resetBtn = document.getElementById('hdResetFiltersBtn');
+
+    function onFilterChange() {
+      hdState.page = 1;
+      renderDonationTable();
+    }
+
+    if (presetEl) {
+      presetEl.addEventListener('change', function () {
+        var isCustom = this.value === 'custom';
+        var cw1 = document.getElementById('hdCustomDateWrap');
+        var cw2 = document.getElementById('hdCustomDateToWrap');
+        if (cw1) cw1.style.display = isCustom ? 'flex' : 'none';
+        if (cw2) cw2.style.display = isCustom ? 'flex' : 'none';
+        onFilterChange();
+      });
+    }
+    if (fromEl) fromEl.addEventListener('change', onFilterChange);
+    if (toEl) toEl.addEventListener('change', onFilterChange);
+    if (typeEl) typeEl.addEventListener('change', onFilterChange);
+    if (statusEl) statusEl.addEventListener('change', onFilterChange);
+    if (searchEl) searchEl.addEventListener('input', onFilterChange);
+    if (resetBtn) resetBtn.addEventListener('click', resetHistoryFilters);
+
+    // Sortable column header clicks
+    var thead = document.querySelector('#hdDonationsTable thead');
+    if (thead) {
+      thead.addEventListener('click', function (e) {
+        var th = e.target.closest('.hd-sortable');
+        if (!th) return;
+        var field = th.getAttribute('data-sort');
+        if (hdState.sortField === field) {
+          hdState.sortDir = hdState.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          hdState.sortField = field;
+          hdState.sortDir = 'desc';
+        }
+        hdState.page = 1;
+        renderDonationTable();
+      });
+    }
+
+    renderDonationTable();
+  }
+
+  initDonationHistory();
 
 })();
 </script>
