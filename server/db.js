@@ -30,13 +30,21 @@ function getDbNameFromUri(uri) {
   }
 }
 
+function redactUri(uri) {
+  return String(uri || '').replace(/:\/\/([^:@]+):([^@]+)@/g, '://$1:***@');
+}
+
 var _connectPromise = null;
+var _lastDbError = null;
 
 async function connectDb(customUri, retries) {
   var uri = customUri || config.mongoUri;
-  var maxAttempts = typeof retries === 'number' ? retries : 3;
+  var isVercel = process.env.VERCEL === '1';
+  var maxAttempts = typeof retries === 'number' ? retries : (isVercel ? 1 : 3);
+  var selectionTimeout = isVercel ? 5000 : 8000;
 
   if (mongoose.connection.readyState === 1) {
+    _lastDbError = null;
     return mongoose.connection;
   }
   if (_connectPromise) {
@@ -48,16 +56,19 @@ async function connectDb(customUri, retries) {
       for (var attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
           await mongoose.connect(uri, {
-            serverSelectionTimeoutMS: 8000
+            serverSelectionTimeoutMS: selectionTimeout
           });
+          _lastDbError = null;
           return mongoose.connection;
         } catch (err) {
+          var rawMsg = err && err.message ? err.message : String(err);
+          _lastDbError = redactUri(rawMsg);
           if (attempt >= maxAttempts) {
             var dbName = getDbNameFromUri(uri);
             var helpMsg = [
-              'Unable to connect to MongoDB at ' + uri + '.',
+              'Unable to connect to MongoDB at ' + redactUri(uri) + '.',
               'Please make sure your MongoDB server / Atlas URI is reachable, then verify.',
-              'Underlying error (' + dbName + '): ' + (err && err.message ? err.message : String(err))
+              'Underlying error (' + dbName + '): ' + _lastDbError
             ].join('\n');
             var wrapped = new Error(helpMsg);
             wrapped.cause = err;
@@ -89,7 +100,9 @@ function getDbHealth() {
   return {
     dbConnected: state === 1,
     dbState: READY_STATE_LABELS[state] || 'unknown',
-    dbName: (mongoose.connection.db && mongoose.connection.db.databaseName) || getDbNameFromUri(config.mongoUri)
+    dbName: (mongoose.connection.db && mongoose.connection.db.databaseName) || getDbNameFromUri(config.mongoUri),
+    dbError: state === 1 ? null : _lastDbError,
+    mongoUriConfigured: Boolean(process.env.MONGODB_URI)
   };
 }
 

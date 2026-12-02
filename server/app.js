@@ -93,6 +93,8 @@ function createApp() {
       dbConnected: health.dbConnected,
       dbState: health.dbState,
       dbName: health.dbName,
+      mongoUriConfigured: health.mongoUriConfigured,
+      dbError: health.dbError || undefined,
       environment: config.nodeEnv
     }, status);
   });
