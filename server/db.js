@@ -30,6 +30,8 @@ function getDbNameFromUri(uri) {
   }
 }
 
+var _connectPromise = null;
+
 async function connectDb(customUri, retries) {
   var uri = customUri || config.mongoUri;
   var maxAttempts = typeof retries === 'number' ? retries : 3;
@@ -37,33 +39,43 @@ async function connectDb(customUri, retries) {
   if (mongoose.connection.readyState === 1) {
     return mongoose.connection;
   }
-
-  for (var attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      await mongoose.connect(uri, {
-        serverSelectionTimeoutMS: 4000
-      });
-      return mongoose.connection;
-    } catch (err) {
-      if (attempt >= maxAttempts) {
-        var dbName = getDbNameFromUri(uri);
-        var helpMsg = [
-          'Unable to connect to MongoDB at ' + uri + '.',
-          'Please make sure your local MongoDB server is running, then verify with:',
-          '  mongosh "' + uri + '" --eval "db.runCommand({ ping: 1 })"',
-          'Underlying error (' + dbName + '): ' + (err && err.message ? err.message : String(err))
-        ].join('\n');
-        var wrapped = new Error(helpMsg);
-        wrapped.cause = err;
-        throw wrapped;
-      }
-      if (!config.isTest) {
-        console.warn('[DB] Connection attempt ' + attempt + ' failed; retrying in 1.5s...');
-      }
-      await sleep(1500);
-    }
+  if (_connectPromise) {
+    return _connectPromise;
   }
-  return mongoose.connection;
+
+  _connectPromise = (async function () {
+    try {
+      for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          await mongoose.connect(uri, {
+            serverSelectionTimeoutMS: 8000
+          });
+          return mongoose.connection;
+        } catch (err) {
+          if (attempt >= maxAttempts) {
+            var dbName = getDbNameFromUri(uri);
+            var helpMsg = [
+              'Unable to connect to MongoDB at ' + uri + '.',
+              'Please make sure your MongoDB server / Atlas URI is reachable, then verify.',
+              'Underlying error (' + dbName + '): ' + (err && err.message ? err.message : String(err))
+            ].join('\n');
+            var wrapped = new Error(helpMsg);
+            wrapped.cause = err;
+            throw wrapped;
+          }
+          if (!config.isTest) {
+            console.warn('[DB] Connection attempt ' + attempt + ' failed; retrying in 1.5s...');
+          }
+          await sleep(1500);
+        }
+      }
+      return mongoose.connection;
+    } finally {
+      _connectPromise = null;
+    }
+  })();
+
+  return _connectPromise;
 }
 
 async function disconnectDb() {

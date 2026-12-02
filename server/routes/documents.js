@@ -13,6 +13,7 @@ var config = require('../config');
 var models = require('../models');
 var response = require('../utils/response');
 var audit = require('../utils/audit');
+var uploads = require('../utils/uploads');
 var authMw = require('../middleware/auth');
 
 var router = express.Router();
@@ -44,14 +45,27 @@ router.get('/:id', authMw.authenticate, authMw.requireRole('admin', 'ngo'), resp
     });
   }
 
+  res.setHeader('Content-Type', doc.mime);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Disposition', 'inline; filename="' + encodeURIComponent(path.basename(doc.originalName)) + '"');
+
+  if (doc.gridFsId) {
+    var bucket = uploads.getGridFsBucket();
+    var downloadStream = bucket.openDownloadStream(doc.gridFsId);
+    downloadStream.on('error', function () {
+      if (!res.headersSent) {
+        return response.sendError(res, 404, 'FILE_MISSING', 'Uploaded file missing in storage');
+      }
+      res.end();
+    });
+    return downloadStream.pipe(res);
+  }
+
   var safeFile = path.join(config.uploadDir, path.basename(doc.storedName));
   if (!fs.existsSync(safeFile)) {
     return response.sendError(res, 404, 'FILE_MISSING', 'Uploaded file missing on disk');
   }
 
-  res.setHeader('Content-Type', doc.mime);
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Disposition', 'inline; filename="' + encodeURIComponent(path.basename(doc.originalName)) + '"');
   return fs.createReadStream(safeFile).pipe(res);
 }));
 

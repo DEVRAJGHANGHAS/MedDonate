@@ -35,6 +35,7 @@ var FORBIDDEN_PREFIXES = [
 
 function createApp() {
   var app = express();
+  app.set('trust proxy', 1);
 
   /* Security headers with CSP tailored for MedDonate's CDN scripts, Google Fonts,
      Leaflet map tiles, blob/data previews, and legacy inline scripts. */

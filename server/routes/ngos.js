@@ -147,8 +147,8 @@ router.post(
         var slot = slots[i];
         var f = filesMap[slot] && filesMap[slot][0];
         if (!f) continue;
-        var savedFile = uploads.verifyAndPersistFile(f);
-        persistedFiles.push(savedFile.storedName);
+        var savedFile = await uploads.verifyAndPersistFile(f);
+        persistedFiles.push({ storedName: savedFile.storedName, gridFsId: savedFile.gridFsId });
         docRecords.push(Object.assign({ slot: slot, slotLabel: slotLabels[slot] }, savedFile));
       }
 
@@ -229,7 +229,7 @@ router.post(
       var populatedNgo = await models.Ngo.findById(ngo._id).populate('documents');
       return response.sendOk(res, { user: user.toJSON(), ngo: populatedNgo.toJSON() }, 201);
     } catch (err) {
-      uploads.removeStoredFiles(persistedFiles);
+      await uploads.removeStoredFiles(persistedFiles);
       throw err;
     }
   })

@@ -15,6 +15,7 @@ var documentSchema = new mongoose.Schema({
   slotLabel: { type: String, trim: true, default: '' },
   originalName: { type: String, required: true, trim: true, maxlength: 255 },
   storedName: { type: String, required: true, unique: true },
+  gridFsId: { type: mongoose.Schema.Types.ObjectId, default: null },
   mime: { type: String, required: true, enum: ['image/jpeg', 'image/png', 'application/pdf'] },
   size: { type: Number, required: true, min: 1 },
   uploadedAt: { type: Date, default: Date.now }

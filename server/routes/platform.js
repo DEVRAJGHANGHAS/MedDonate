@@ -116,6 +116,9 @@ router.post('/notifications/read', authMw.authenticate, response.asyncHandler(as
 
 /* GET /api/events — Authenticated Server-Sent Events (SSE) stream */
 router.get('/events', authMw.authenticate, function (req, res) {
+  if (process.env.VERCEL === '1') {
+    return response.sendError(res, 503, 'SSE_POLLING_FALLBACK', 'SSE disabled on serverless; client falls back to polling');
+  }
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
