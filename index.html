@@ -11,77 +11,84 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="animations.css">
 </head>
-<body>
+<body class="home-compact">
 
   <!-- Shared Sticky Navbar (injected by site-shared.js) -->
   <header id="siteHeader"></header>
 
   <main class="site-main">
-    <!-- ===== 1. HERO + COUNTERS ===== -->
+    <!-- ===== 1. COMPACT EDITORIAL HERO + IMPACT BENTO ===== -->
     <section class="site-container pub-hero-wrap">
-      <div class="hero">
-        <svg class="pill-float" width="90" height="38" viewBox="0 0 90 38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="1" y="1" width="88" height="36" rx="18" fill="var(--green-100)" stroke="var(--green-600)" stroke-width="2"/>
-          <line x1="45" y1="1" x2="45" y2="37" stroke="var(--green-600)" stroke-width="2"/>
-          <circle cx="22" cy="19" r="6" fill="var(--green-600)" opacity="0.4"/>
-          <circle cx="68" cy="19" r="6" fill="var(--gold-500)" opacity="0.4"/>
-        </svg>
-
-        <div>
+      <div class="hero hero-bento">
+        <div class="hero-copy-col">
           <span class="pub-eyebrow">Community Medicine Redistribution</span>
-          <h1>Unused medicine finds<br>somewhere to go.</h1>
-          <p class="lede">MedDonate connects people with unexpired, unused medicine to verified NGOs and clinics nearby &mdash; with photo verification, demand heatmaps, and QR custody tracking.</p>
+          <h1>Unused medicine finds <em>somewhere to go.</em></h1>
+          <p class="lede">Connect sealed, unexpired medicines with verified NGOs nearby &mdash; complete with photo checks, demand heatmaps, and live QR custody tracking.</p>
+
+          <div class="choice-row">
+            <a href="login.html?role=donor" class="choice-card donor" aria-label="Continue as someone who wants to donate">
+              <div class="choice-head">
+                <div class="icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M4 9h16v11H4V9z" stroke="#C8862A" stroke-width="1.8" />
+                    <path d="M12 9v11M4 9V6a2 2 0 012-2h1a3 3 0 013 3v2M12 9V7a3 3 0 013-3h1a2 2 0 012 2v3" stroke="#C8862A" stroke-width="1.8" stroke-linejoin="round" />
+                  </svg>
+                </div>
+                <h3>I want to donate</h3>
+              </div>
+              <p>List unused medicine or support a rural camp.</p>
+            </a>
+            <a href="login.html?role=ngo" class="choice-card ngo" aria-label="Continue as an NGO">
+              <div class="choice-head">
+                <div class="icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M5 21V5a1 1 0 011-1h6a1 1 0 011 1v16M13 21v-9a1 1 0 011-1h4a1 1 0 011 1v9M9 8h.01M9 11h.01M9 14h.01" stroke="#1F5C4E" stroke-width="1.8" stroke-linecap="round" />
+                    <path d="M3 21h18" stroke="#1F5C4E" stroke-width="1.8" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <h3>NGO Portal</h3>
+              </div>
+              <p>Accept donor listings, track QR batches &amp; heatmaps.</p>
+            </a>
+          </div>
         </div>
 
-        <div class="choice-row">
-          <a href="donor-signup.html" class="choice-card donor" aria-label="Continue as someone who wants to donate">
-            <div class="icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M4 9h16v11H4V9z" stroke="#C8862A" stroke-width="1.7" />
-                <path d="M12 9v11M4 9V6a2 2 0 012-2h1a3 3 0 013 3v2M12 9V7a3 3 0 013-3h1a2 2 0 012 2v3" stroke="#C8862A" stroke-width="1.7" stroke-linejoin="round" />
-              </svg>
+        <!-- Compact Impact Snapshot Card -->
+        <aside class="hero-impact-panel" aria-label="Verified platform impact">
+          <div class="hero-impact-head">
+            <span class="hero-live-pill"><span class="live-pulse"></span> Live Network Impact</span>
+            <a href="about.html" class="hero-more-link">Full report &rarr;</a>
+          </div>
+          <div class="idx-counters-grid">
+            <div class="idx-counter-card">
+              <div class="val site-counter" data-target="1245" data-suffix="+">0</div>
+              <div class="lbl">Donations Verified</div>
             </div>
-            <h3>I want to donate</h3>
-            <p>List sealed, unexpired medicine with photo proof or fund a rural health camp.</p>
-          </a>
-          <a href="ngo-signup.html" class="choice-card ngo" aria-label="Continue as an NGO or clinic">
-            <div class="icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M5 21V5a1 1 0 011-1h6a1 1 0 011 1v16M13 21v-9a1 1 0 011-1h4a1 1 0 011 1v9M9 8h.01M9 11h.01M9 14h.01" stroke="#1F5C4E" stroke-width="1.7" stroke-linecap="round" />
-                <path d="M3 21h18" stroke="#1F5C4E" stroke-width="1.7" stroke-linecap="round" />
-              </svg>
+            <div class="idx-counter-card">
+              <div class="val site-counter" data-target="4500" data-suffix="+">0</div>
+              <div class="lbl">Patients Helped</div>
             </div>
-            <h3>I&rsquo;m an NGO / clinic</h3>
-            <p>Review nearby donations, track QR batches, and plan camps with demand heatmaps.</p>
-          </a>
-        </div>
-
-        <!-- Hero Impact Counters -->
-        <div class="idx-counters-grid">
-          <div class="idx-counter-card">
-            <div class="val site-counter" data-target="1245" data-suffix="+">0</div>
-            <div class="lbl">Donations Verified</div>
+            <div class="idx-counter-card">
+              <div class="val site-counter" data-target="38" data-suffix="">0</div>
+              <div class="lbl">Partner Clinics</div>
+            </div>
+            <div class="idx-counter-card">
+              <div class="val site-counter" data-target="18500" data-prefix="" data-suffix="+">0</div>
+              <div class="lbl">Medicine Units Delivered</div>
+            </div>
           </div>
-          <div class="idx-counter-card">
-            <div class="val site-counter" data-target="4500" data-suffix="+">0</div>
-            <div class="lbl">Patients Helped</div>
+          <div class="hero-impact-foot">
+            <span>💊 Unopened blister packs only</span>
+            <span>📍 Delhi NCR &amp; Rural Camps</span>
           </div>
-          <div class="idx-counter-card">
-            <div class="val site-counter" data-target="38" data-suffix="">0</div>
-            <div class="lbl">Partner Clinics &amp; NGOs</div>
-          </div>
-          <div class="idx-counter-card">
-            <div class="val site-counter" data-target="420000" data-prefix="₹" data-suffix="+">0</div>
-            <div class="lbl">Medical Aid Delivered</div>
-          </div>
-        </div>
+        </aside>
       </div>
     </section>
 
-    <!-- ===== 2. TRUST STRIP ===== -->
+    <!-- ===== 2. SLEEK TRUST STRIP ===== -->
     <section class="idx-trust-strip" aria-label="Safety and verification guarantees">
       <div class="site-container idx-trust-inner">
-        <span>🛡️ Admin-Verified NGOs</span>
+        <span>🛡️ Verified NGO Partners</span>
         <span>🔍 Photo &amp; Expiry Screening</span>
         <span>📱 End-to-End QR Custody</span>
         <span>🚫 Zero Resale Policy</span>
@@ -89,151 +96,177 @@
       </div>
     </section>
 
-    <!-- ===== 3. 4 PROGRAM CARDS ===== -->
-    <section class="pub-section">
+    <!-- ===== 3. CORE PROGRAMS + 4-STEP FLOW ===== -->
+    <section class="pub-section idx-tight-sec">
       <div class="site-container">
-        <div class="pub-section-head">
-          <span class="pub-eyebrow">Our Core Programs</span>
-          <h2>Targeted Care Where Surplus Meets Need</h2>
-          <p>Four focused initiatives ensure every verified strip and rupee creates measurable healthcare relief.</p>
+        <div class="idx-inline-head">
+          <div>
+            <span class="pub-eyebrow">What We Do</span>
+            <h2>Core Programs &amp; 4-Step Flow</h2>
+          </div>
+          <a href="about.html" class="btn btn-ghost btn-sm">Explore Our Story &rarr;</a>
         </div>
 
         <div class="idx-programs-grid">
           <article class="pub-card idx-program-card">
-            <div class="idx-prog-ico">💊</div>
-            <h3>Surplus Medicine Recovery</h3>
-            <p>Collects sealed, unexpired household and clinic medications before they go to waste, saving families thousands in out-of-pocket costs.</p>
+            <div class="idx-card-top">
+              <div class="idx-prog-ico">💊</div>
+              <h3>Medicine Recovery</h3>
+            </div>
+            <p>Collects sealed, unexpired strips before waste, cutting family healthcare costs.</p>
           </article>
           <article class="pub-card idx-program-card">
-            <div class="idx-prog-ico">⛺</div>
-            <h3>Mobile Rural Health Camps</h3>
-            <p>Deploys weekend doctor consultations and stocked dispensaries to high-demand underserved blocks identified by our Demand Heatmap.</p>
+            <div class="idx-card-top">
+              <div class="idx-prog-ico">⛺</div>
+              <h3>Rural Health Camps</h3>
+            </div>
+            <p>Weekend doctor consultations targeted using regional demand heatmaps.</p>
           </article>
           <article class="pub-card idx-program-card">
-            <div class="idx-prog-ico">🩺</div>
-            <h3>Chronic Care Continuity</h3>
-            <p>Maintains steady monthly refills of essential diabetes, cardiac, and blood-pressure prescriptions for low-income seniors.</p>
+            <div class="idx-card-top">
+              <div class="idx-prog-ico">🩺</div>
+              <h3>Chronic Care</h3>
+            </div>
+            <p>Steady refills of diabetes, cardiac &amp; BP medicine for low-income seniors.</p>
           </article>
           <article class="pub-card idx-program-card">
-            <div class="idx-prog-ico">🚑</div>
-            <h3>Emergency Relief Dispatch</h3>
-            <p>Rapidly dispatches antibiotics, ORS, sterile dressings, and first-aid batches during monsoon outbreaks and local crises.</p>
+            <div class="idx-card-top">
+              <div class="idx-prog-ico">🚑</div>
+              <h3>Emergency Aid</h3>
+            </div>
+            <p>Rapid dispatch of antibiotics, ORS &amp; sterile kits during monsoon crises.</p>
           </article>
         </div>
-      </div>
-    </section>
 
-    <!-- ===== 4. HOW IT WORKS (4 STEPS) ===== -->
-    <section class="pub-section pub-section-alt">
-      <div class="site-container">
-        <div class="pub-section-head">
-          <span class="pub-eyebrow">Simple 4-Step Flow</span>
-          <h2>How MedDonate Works</h2>
-          <p>Safe, traceable medicine redistribution from your shelf to a patient&rsquo;s hand.</p>
-        </div>
-
-        <div class="idx-steps-grid">
+        <div class="idx-steps-grid" style="margin-top: 14px;">
           <div class="pub-card idx-step-card">
             <span class="idx-step-num">01</span>
-            <h3>Upload Photos &amp; Expiry</h3>
-            <p>Share front &amp; back packaging photos and expiry dates in under two minutes from your donor dashboard.</p>
+            <div>
+              <h3>Photo &amp; Expiry</h3>
+              <p>Upload front/back pack photos in under 2 minutes.</p>
+            </div>
           </div>
           <div class="pub-card idx-step-card">
             <span class="idx-step-num">02</span>
-            <h3>Pharmacist &amp; NGO Match</h3>
-            <p>Nearby admin-verified NGOs review condition and stock need, then accept listings within their pickup range.</p>
+            <div>
+              <h3>Clinic Review</h3>
+              <p>Verified NGOs inspect expiry and match stock need.</p>
+            </div>
           </div>
           <div class="pub-card idx-step-card">
             <span class="idx-step-num">03</span>
-            <h3>Verified Doorstep Pickup</h3>
-            <p>Coordinate pickup time via built-in chat; volunteers collect sealed packs into batch-tracked containers.</p>
+            <div>
+              <h3>Doorstep Pickup</h3>
+              <p>Schedule volunteer courier via built-in pickup chat.</p>
+            </div>
           </div>
           <div class="pub-card idx-step-card">
             <span class="idx-step-num">04</span>
-            <h3>QR Custody &amp; Delivery</h3>
-            <p>Every batch gets a printable QR label and live timeline from Received to Delivered so donors see real impact.</p>
+            <div>
+              <h3>QR Delivery Proof</h3>
+              <p>Track batch status live from Received to Delivered.</p>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===== 5. FEATURED CAMPAIGN TEASER ===== -->
-    <section class="pub-section">
+    <!-- ===== 4. FEATURED CAMPAIGN + COMMUNITY VOICES (SIDE BY SIDE) ===== -->
+    <section class="pub-section pub-section-alt idx-tight-sec">
       <div class="site-container">
-        <div class="idx-campaign-teaser">
-          <div class="idx-camp-copy">
-            <span class="badge badge-gold">🔥 Featured Campaign</span>
-            <h2>Rural Clinic Support &amp; Monsoon Medical Aid</h2>
-            <p>We are equipping 6 partner dispensaries and 2 mobile health camps in Rohini &amp; Shahdara with antibiotics, ORS packs, and chronic-care refills for 1,200+ families.</p>
-            <div class="idx-camp-progress-wrap">
-              <div class="idx-camp-nums">
-                <strong>₹60,000 raised</strong>
-                <span>Goal: ₹1,00,000 (60%)</span>
+        <div class="idx-split-showcase">
+          <!-- Featured Campaign Teaser -->
+          <div class="idx-campaign-teaser">
+            <div class="idx-camp-copy">
+              <div class="idx-camp-header-row">
+                <span class="badge badge-gold">🔥 Featured Campaign</span>
+                <span class="idx-camp-tag">6 Clinics · 1,200+ Families</span>
               </div>
-              <div class="idx-progress-track">
-                <div class="idx-progress-fill" style="width: 60%;"></div>
+              <h2>Rural Clinic Support &amp; Monsoon Medical Aid</h2>
+              <p>Equipping dispensaries &amp; mobile camps in Rohini and Shahdara with antibiotics, ORS, and chronic-care kits.</p>
+              <div class="idx-camp-pills">
+                <span class="idx-camp-pill">💊 Antibiotics</span>
+                <span class="idx-camp-pill">🧪 ORS Kits</span>
+                <span class="idx-camp-pill">🩺 Chronic Care</span>
+              </div>
+              <div class="idx-camp-progress-wrap">
+                <div class="idx-camp-nums">
+                  <strong>600 packs donated</strong>
+                  <span>60% of 1,000 pack goal</span>
+                </div>
+                <div class="idx-progress-track">
+                  <div class="idx-progress-fill" style="width: 60%;"></div>
+                </div>
+              </div>
+              <div class="idx-camp-actions">
+                <a href="get-involved.html#featured-campaign" class="btn btn-primary btn-sm">Support Campaign &rarr;</a>
+                <a href="get-involved.html#donate-forms" class="btn btn-ghost btn-sm">Pledge Medicine</a>
               </div>
             </div>
-            <div class="idx-camp-actions">
-              <a href="get-involved.html#featured-campaign" class="btn btn-primary">Support This Campaign &rarr;</a>
-              <a href="about.html" class="btn btn-ghost">See Our Past Impact</a>
-            </div>
           </div>
-          <div class="idx-camp-highlights">
-            <div class="idx-camp-mini">
-              <strong>1,200+</strong>
-              <span>Target Families</span>
+
+          <!-- Testimonials Slider -->
+          <div class="idx-slider-box" id="idxTestimonialsSlider">
+            <div class="idx-slider-badge-row">
+              <span class="pub-eyebrow" style="margin:0;">Community Voices</span>
+              <div class="idx-slider-dots" id="idxSliderDots" role="tablist" aria-label="Select testimonial"></div>
             </div>
-            <div class="idx-camp-mini">
-              <strong>6 Clinics</strong>
-              <span>Partner Dispensaries</span>
+            <div class="idx-slides-track" id="idxSlidesTrack">
+              <!-- Populated dynamically -->
             </div>
-            <div class="idx-camp-mini">
-              <strong>3 km</strong>
-              <span>Mobile Camp Radius</span>
-            </div>
-            <div class="idx-camp-mini">
-              <strong>PDF</strong>
-              <span>Instant Tax Receipt</span>
+            <div class="idx-slider-controls">
+              <button type="button" class="btn btn-ghost btn-sm" id="idxPrevSlide" aria-label="Previous testimonial">&larr; Prev</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="idxNextSlide" aria-label="Next testimonial">Next &rarr;</button>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===== 6. TESTIMONIALS SLIDER ===== -->
-    <section class="pub-section pub-section-alt">
+    <!-- ===== 5. COMPACT CTA BANNER ===== -->
+    <section class="pub-section idx-cta-sec">
       <div class="site-container">
-        <div class="pub-section-head">
-          <span class="pub-eyebrow">Community Voices</span>
-          <h2>Trusted by Donors &amp; Partner Clinics</h2>
-        </div>
-
-        <div class="idx-slider-box" id="idxTestimonialsSlider">
-          <div class="idx-slides-track" id="idxSlidesTrack">
-            <!-- Populated dynamically -->
-          </div>
-          <div class="idx-slider-controls">
-            <button type="button" class="btn btn-ghost btn-sm" id="idxPrevSlide" aria-label="Previous testimonial">&larr; Prev</button>
-            <div class="idx-slider-dots" id="idxSliderDots" role="tablist" aria-label="Select testimonial"></div>
-            <button type="button" class="btn btn-ghost btn-sm" id="idxNextSlide" aria-label="Next testimonial">Next &rarr;</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===== 7. CTA BANNER ===== -->
-    <section class="pub-section">
-      <div class="site-container">
-        <div class="pub-cta-banner">
+        <div class="pub-cta-banner idx-cta-compact">
           <div>
             <h2>Ready to give unused medicine a second life?</h2>
-            <p>Whether you have a sealed strip at home, want to sponsor a clinic camp, or manage an NGO dispensary, start in under two minutes.</p>
+            <p>List a sealed strip, sponsor a rural camp, or register your dispensary in under two minutes.</p>
           </div>
           <div class="pub-cta-actions">
-            <a href="get-involved.html#donate-forms" class="btn btn-gold">Donate / Volunteer</a>
-            <a href="ngo-signup.html" class="btn btn-ghost" style="color:#fff; border-color:rgba(255,255,255,0.38);">Register Your NGO</a>
+            <a href="get-involved.html#donate-forms" class="btn btn-gold btn-sm">Donate / Volunteer</a>
+            <a href="register-ngo.html" class="btn btn-ghost btn-sm" style="color:#fff; border-color:rgba(255,255,255,0.38);">Register your NGO</a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Join as an NGO section -->
+    <section class="pub-section idx-join-ngo-section" id="join-ngo" aria-labelledby="joinNgoHeading">
+      <div class="site-container">
+        <div class="idx-join-ngo-card">
+          <div class="idx-join-ngo-head">
+            <span class="pub-badge">🏥 For NGOs</span>
+            <h2 id="joinNgoHeading">Join as an NGO</h2>
+            <p>Onboard your organization to receive verified community medicine donations and coordinate clinic relief drives.</p>
+          </div>
+          <div class="idx-ngo-benefits">
+            <div class="idx-ngo-benefit">
+              <h3>Reach donors</h3>
+              <p>Connect directly with verified household donors and local clinics in your district.</p>
+            </div>
+            <div class="idx-ngo-benefit">
+              <h3>Track stock with QR</h3>
+              <p>Log sealed donations with FEFO batch custody and printable A4 QR batch labels.</p>
+            </div>
+            <div class="idx-ngo-benefit">
+              <h3>Transparent reporting</h3>
+              <p>Publish verified distribution summaries and donor receipts with clear audit trails.</p>
+            </div>
+          </div>
+          <div class="idx-join-ngo-actions">
+            <a href="register-ngo.html" class="btn btn-primary" id="idxNgoRegisterBtn">Register your NGO</a>
+            <a href="login.html?role=ngo" class="btn btn-ghost" id="idxNgoLoginBtn">NGO Login</a>
+          </div>
+          <p class="idx-join-ngo-note">Reviewed by the platform admin before going live.</p>
         </div>
       </div>
     </section>
@@ -242,42 +275,90 @@
   <!-- Shared Footer (injected by site-shared.js) -->
   <footer id="siteFooter"></footer>
 
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="data.js"></script>
+  <script src="js/auth.js"></script>
   <script src="site-shared.js"></script>
   <script>
     (function () {
       'use strict';
 
-      // Preserve smart portal links on index choice cards
-      try {
-        if (localStorage.getItem('meddonate_user')) {
+      // Smart portal links using session state (updates on initial /api/auth/me load too)
+      function syncIndexPortalLinks() {
+        try {
+          var sess = window.Auth ? window.Auth.getSession() : null;
+          var ngoEnabled = !window.Auth || window.Auth.NGO_LOGIN_ENABLED !== false;
           var donorCard = document.querySelector('.choice-card.donor');
-          if (donorCard) donorCard.href = 'donor-dashboard.html';
-        }
-        if (localStorage.getItem('meddonate_ngo')) {
           var ngoCard = document.querySelector('.choice-card.ngo');
-          if (ngoCard) ngoCard.href = 'ngo-dashboard.html';
-        }
-      } catch (e) {}
+          var ngoLoginBtn = document.getElementById('idxNgoLoginBtn');
+          var ngoRegBtn = document.getElementById('idxNgoRegisterBtn');
+
+          if (!ngoEnabled && ngoLoginBtn) {
+            ngoLoginBtn.style.display = 'none';
+          }
+
+          if (sess) {
+            if (ngoLoginBtn) ngoLoginBtn.style.display = 'none';
+            if (ngoRegBtn && (sess.role === 'donor' || sess.role === 'admin' || sess.role === 'ngo')) {
+              ngoRegBtn.style.display = 'none';
+            }
+            if (donorCard) {
+              if (window.Auth.can('view_donor_portal')) {
+                donorCard.href = 'donor-dashboard.html';
+                donorCard.style.display = '';
+              } else {
+                donorCard.style.display = 'none';
+              }
+            }
+            if (ngoCard) {
+              if (sess.role === 'ngo') {
+                ngoCard.href = window.Auth.getPortalForOperator ? window.Auth.getPortalForOperator(sess) : 'ngo-portal.html';
+              } else if (sess.role === 'admin') {
+                ngoCard.href = 'ngo-dashboard.html';
+                var ngoCardH3 = ngoCard.querySelector('h3');
+                var ngoCardP = ngoCard.querySelector('p');
+                if (ngoCardH3) ngoCardH3.textContent = 'Admin Dashboard';
+                if (ngoCardP) ngoCardP.textContent = 'Approve NGOs and oversee platform requests, stock & maps.';
+              } else {
+                ngoCard.style.display = 'none';
+              }
+            }
+          } else {
+            if (donorCard) { donorCard.href = 'login.html?role=donor'; donorCard.style.display = ''; }
+            if (ngoCard) {
+              ngoCard.style.display = '';
+              ngoCard.href = ngoEnabled ? 'login.html?role=ngo' : 'register-ngo.html';
+              if (!ngoEnabled) {
+                var nh3 = ngoCard.querySelector('h3');
+                if (nh3) nh3.textContent = 'Register your NGO';
+              }
+            }
+          }
+        } catch (e) {}
+      }
+      syncIndexPortalLinks();
+      window.addEventListener('meddonate:authchange', syncIndexPortalLinks);
 
       // Testimonials Slider
       var TESTIMONIALS = [
         {
-          quote: 'After my father\'s prescription changed, we had four sealed strips of cardiac tablets left. MedDonate matched us with Aarogya Seva Clinic the same evening and sent live QR batch tracking all the way to delivery.',
+          quote: 'We had four sealed strips of cardiac tablets left. MedDonate matched us with Aarogya Seva Clinic the same evening with live QR batch tracking.',
           author: 'Devraj Sharma',
           role: 'Individual Donor · New Delhi'
         },
         {
-          quote: 'The Demand Heatmap and QR Batch Tracking cut our clinic\'s medicine sorting time in half. We now know exactly where critical antibiotics are needed before deploying a weekend camp.',
+          quote: 'The Demand Heatmap and QR Batch Tracking cut our clinic sorting time in half before deploying weekend rural medical camps.',
           author: 'Dr. Sunita Sharma',
-          role: 'Medical Director · Aarogya Seva Medical Trust'
+          role: 'Medical Director · Aarogya Seva Trust'
         },
         {
-          quote: 'As a volunteer courier, scanning batch QR stickers at pickup and clinic handover makes accountability effortless. Patients receive verified medicines completely free of cost.',
+          quote: 'Scanning batch QR stickers at pickup and clinic handover makes accountability effortless. Patients receive verified medicines free of cost.',
           author: 'Rajesh Verma',
           role: 'Volunteer Coordinator · Delhi NCR'
         },
         {
-          quote: 'Being able to download official PDF donation receipts right from our Donor Dashboard makes annual community giving transparent and hassle-free.',
+          quote: 'Downloading official PDF donation receipts directly from the Donor Dashboard makes community giving transparent and effortless.',
           author: 'Priya Mehta',
           role: 'Monthly Campaign Supporter'
         }

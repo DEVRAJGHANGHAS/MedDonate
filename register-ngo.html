@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register your NGO — MedDonate</title>
+  <link rel="stylesheet" href="site-shared.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <style>
+    .ngo-reg-main {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+      flex: 1;
+    }
+
+    .ngo-reg-header {
+      margin-bottom: 20px;
+    }
+
+    .ngo-reg-header h1 {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .ngo-reg-intro {
+      font-size: 0.96rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      max-width: 72ch;
+    }
+
+    .ngo-draft-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--green-500);
+      background: var(--green-50);
+      color: var(--green-900);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    [data-theme="dark"] .ngo-draft-banner,
+    body.dark-mode .ngo-draft-banner {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+
+    .ngo-reg-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px 26px;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Progress bar + step tracker */
+    .wizard-progress-wrap {
+      margin-bottom: 22px;
+    }
+
+    .wizard-progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .wizard-progress-track {
+      height: 8px;
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .wizard-progress-fill {
+      height: 100%;
+      width: 16.66%;
+      background: linear-gradient(90deg, var(--green-600), var(--green-700));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .wizard-steps-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .wizard-step-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-soft);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .wizard-step-btn .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--line);
+      color: var(--ink);
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .wizard-step-btn.is-active {
+      background: var(--green-50);
+      border-color: var(--green-600);
+      color: var(--green-800);
+      font-weight: 700;
+    }
+
+    .wizard-step-btn.is-active .step-num {
+      background: var(--green-700);
+      color: #fff;
+    }
+
+    .wizard-step-btn.is-done {
+      border-color: var(--green-500);
+      color: var(--green-700);
+    }
+
+    .wizard-step-btn.is-done .step-num {
+      background: var(--green-500);
+      color: #fff;
+    }
+
+    [data-theme="dark"] .wizard-step-btn.is-active,
+    body.dark-mode .wizard-step-btn.is-active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--green-500);
+      color: #a7f3d0;
+    }
+
+    [data-theme="dark"] .wizard-step-btn.is-done,
+    body.dark-mode .wizard-step-btn.is-done {
+      color: #6ee7b7;
+    }
+
+    /* Step panes & form layout */
+    .wizard-step-pane {
+      margin-top: 6px;
+    }
+
+    .wizard-step-heading {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 4px;
+      outline: none;
+    }
+
+    .wizard-step-sub {
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      margin-bottom: 18px;
+    }
+
+    .reg-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .reg-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .reg-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .reg-field label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .req-star {
+      color: var(--red-600);
+      margin-inline-start: 2px;
+    }
+
+    .reg-hint {
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      line-height: 1.4;
+    }
+
+    .reg-input,
+    .reg-select,
+    .reg-textarea {
+      width: 100%;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      padding: 10px 12px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .reg-textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    .reg-input:focus-visible,
+    .reg-select:focus-visible,
+    .reg-textarea:focus-visible,
+    .wizard-step-btn:focus-visible,
+    .reg-nav-btn:focus-visible,
+    .doc-remove-btn:focus-visible,
+    .review-edit-btn:focus-visible,
+    .pwd-eye-btn:focus-visible {
+      outline: 3px solid var(--green-600);
+      outline-offset: 2px;
+    }
+
+    .reg-input[aria-invalid="true"],
+    .reg-select[aria-invalid="true"],
+    .reg-textarea[aria-invalid="true"],
+    :is(.reg-input, .reg-select, .reg-textarea):user-invalid {
+      border-color: var(--red-600);
+    }
+
+    .reg-error-msg {
+      display: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--red-600);
+      line-height: 1.35;
+    }
+
+    .reg-field.has-error .reg-error-msg {
+      display: block;
+    }
+
+    .reg-note-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--blue-500);
+      background: var(--blue-50);
+      color: var(--blue-600);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    .reg-warn-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--gold-500);
+      background: var(--gold-50);
+      color: var(--gold-700);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+
+    .reg-danger-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--red-500);
+      background: var(--red-50);
+      color: var(--red-700);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    [data-theme="dark"] .reg-note-box,
+    body.dark-mode .reg-note-box {
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+    }
+
+    [data-theme="dark"] .reg-warn-box,
+    body.dark-mode .reg-warn-box {
+      background: rgba(217, 119, 6, 0.16);
+      color: #fde68a;
+    }
+
+    [data-theme="dark"] .reg-danger-box,
+    body.dark-mode .reg-danger-box {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+    }
+
+    .char-counter-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .char-counter-row.is-met {
+      color: var(--green-700);
+      font-weight: 700;
+    }
+
+    /* Leaflet map picker */
+    .map-picker-wrap {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface-2);
+    }
+
+    #ngoLocationMap {
+      height: 240px;
+      width: 100%;
+      z-index: 1;
+    }
+
+    .map-picker-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-top: 1px solid var(--line);
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+    }
+
+    /* Document upload cards */
+    .doc-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .doc-slot-card {
+      border: 1.5px dashed var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .doc-slot-card.has-file {
+      border-style: solid;
+      border-color: var(--green-500);
+    }
+
+    .doc-slot-card.has-error {
+      border-color: var(--red-600);
+    }
+
+    .doc-slot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .doc-slot-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .doc-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink-soft);
+    }
+
+    .doc-badge.req {
+      background: var(--red-50);
+      border-color: var(--red-500);
+      color: var(--red-700);
+    }
+
+    [data-theme="dark"] .doc-badge.req,
+    body.dark-mode .doc-badge.req {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    .doc-file-input {
+      width: 100%;
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+      min-height: 40px;
+    }
+
+    .doc-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .doc-thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .doc-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .doc-meta-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-meta-size {
+      font-size: 0.74rem;
+      color: var(--ink-soft);
+    }
+
+    .doc-remove-btn {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--red-600);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Password field + meter */
+    .pwd-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .pwd-input-wrap .reg-input {
+      padding-inline-end: 78px;
+    }
+
+    .pwd-eye-btn {
+      position: absolute;
+      inset-inline-end: 6px;
+      min-height: 34px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pwd-strength-wrap {
+      margin-top: 4px;
+    }
+
+    .pwd-strength-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+
+    .pwd-strength-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .pwd-strength-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    /* Review section cards */
+    .review-section-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: var(--surface-2);
+      margin-bottom: 12px;
+    }
+
+    .review-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .review-section-head h3 {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .review-edit-btn {
+      min-height: 36px;
+      padding: 4px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--green-600);
+      background: transparent;
+      color: var(--green-700);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    [data-theme="dark"] .review-edit-btn,
+    body.dark-mode .review-edit-btn {
+      color: #6ee7b7;
+      border-color: #34d399;
+    }
+
+    .review-dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 14px;
+      margin: 0;
+    }
+
+    .review-item {
+      font-size: 0.82rem;
+    }
+
+    .review-item dt {
+      font-weight: 700;
+      color: var(--ink-soft);
+      font-size: 0.75rem;
+    }
+
+    .review-item dd {
+      margin: 1px 0 0;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .terms-check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+
+    .terms-check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      accent-color: var(--green-700);
+    }
+
+    .terms-check-row label {
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: var(--ink);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Footer wizard navigation */
+    .wizard-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .reg-nav-btn {
+      min-height: 46px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .reg-nav-btn.primary {
+      background: linear-gradient(135deg, var(--green-600), var(--green-800));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .reg-nav-btn.primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .ngo-toast {
+      position: fixed;
+      inset-block-end: 20px;
+      inset-inline-end: 20px;
+      z-index: 9999;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: var(--green-800);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      max-width: calc(100vw - 32px);
+    }
+
+    @media (max-width: 780px) {
+      .wizard-steps-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .doc-slots-grid,
+      .review-dl {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .ngo-reg-main {
+        padding: 14px 12px 36px;
+      }
+      .ngo-reg-card {
+        padding: 18px 14px;
+      }
+      .reg-grid {
+        grid-template-columns: 1fr;
+      }
+      .wizard-steps-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .wizard-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body class="auth-page">
+  <header class="auth-topbar">
+    <a href="index.html" class="auth-brand">
+      <span class="brand-badge" aria-hidden="true">💊</span>
+      <span>MedDonate</span>
+    </a>
+    <div class="auth-top-actions">
+      <a href="login.html?role=ngo" class="btn btn-ghost btn-sm">NGO Sign In</a>
+      <button type="button" id="themeToggleBtn" class="btn btn-ghost btn-sm" aria-pressed="false" aria-label="Toggle dark theme">🌙 Dark</button>
+    </div>
+  </header>
+
+  <main id="main-content" class="ngo-reg-main">
+    <header class="ngo-reg-header">
+      <h1 id="pageMainHeading">Register your NGO</h1>
+      <p class="ngo-reg-intro">Join MedDonate. Your NGO will be reviewed by the platform admin before it goes live. This usually takes a few days.</p>
+
+      <div id="draftBanner" class="ngo-draft-banner" hidden>
+        <span id="draftBannerText">Saved registration draft restored.</span>
+        <button type="button" id="discardDraftBtn" class="btn btn-ghost btn-sm">Discard draft</button>
+      </div>
+    </header>
+
+    <section class="ngo-reg-card" aria-labelledby="pageMainHeading">
+      <div class="wizard-progress-wrap">
+        <div class="wizard-progress-top">
+          <span id="stepCounterLabel">Step 1 of 6 — Organization</span>
+          <span id="completenessLabel">Profile completeness: 0%</span>
+        </div>
+        <div class="wizard-progress-track" aria-hidden="true">
+          <div id="wizardProgressFill" class="wizard-progress-fill"></div>
+        </div>
+        <nav aria-label="Registration steps">
+          <ol class="wizard-steps-list" id="wizardStepsNav">
+            <li><button type="button" class="wizard-step-btn is-active" data-step="1" aria-current="step"><span class="step-num">1</span> Organization</button></li>
+            <li><button type="button" class="wizard-step-btn" data-step="2"><span class="step-num">2</span> Registration</button></li>
+            <li><button type="button" class="wizard-step-btn" data-step="3"><span class="step-num">3</span> Contact</button></li>
+            <li><button type="button" class="wizard-step-btn" data-step="4"><span class="step-num">4</span> Payments</button></li>
+            <li><button type="button" class="wizard-step-btn" data-step="5"><span class="step-num">5</span> Documents</button></li>
+            <li><button type="button" class="wizard-step-btn" data-step="6"><span class="step-num">6</span> Account &amp; Review</button></li>
+          </ol>
+        </nav>
+      </div>
+
+      <div id="formLiveAnnouncer" class="visually-hidden" aria-live="polite"></div>
+      <div id="stepGlobalError" class="reg-danger-box" role="alert" hidden></div>
+
+      <form id="ngoRegForm" novalidate>
+        <!-- STEP 1: Organization -->
+        <section class="wizard-step-pane" id="stepPane1" data-step="1">
+          <h2 id="stepHeading1" class="wizard-step-heading" tabindex="-1">1. Organization details</h2>
+          <p class="wizard-step-sub">Tell donors and the platform admin about your organization and mission.</p>
+
+          <div class="reg-grid">
+            <div class="reg-field full">
+              <label for="orgName">NGO name <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="text" id="orgName" name="name" class="reg-input" required autocomplete="organization" enterkeyhint="next" data-error="err-orgName">
+              <span id="err-orgName" class="reg-error-msg">Error: Enter the official NGO name.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="orgCategory">Primary category <span class="req-star" aria-hidden="true">*</span></label>
+              <select id="orgCategory" name="category" class="reg-select" required data-error="err-orgCategory">
+                <option value="">Select category…</option>
+                <option value="Medicine donation">Medicine donation</option>
+                <option value="Health camps">Health camps</option>
+                <option value="Education">Education</option>
+                <option value="Food">Food</option>
+                <option value="Disaster relief">Disaster relief</option>
+                <option value="Other">Other</option>
+              </select>
+              <span id="err-orgCategory" class="reg-error-msg">Error: Select your primary category.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="yearFounded">Year founded <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="text" id="yearFounded" name="yearFounded" class="reg-input" required inputmode="numeric" maxlength="4" placeholder="e.g. 2018" enterkeyhint="next" data-error="err-yearFounded">
+              <span id="err-yearFounded" class="reg-error-msg">Error: Enter a valid 4-digit founding year.</span>
+            </div>
+
+            <div class="reg-field full">
+              <label for="website">Website (optional)</label>
+              <span id="website-hint" class="reg-hint">Include https:// if applicable, e.g. https://your-ngo.org</span>
+              <input type="url" id="website" name="website" class="reg-input" autocomplete="url" spellcheck="false" autocapitalize="none" placeholder="https://…" aria-describedby="website-hint" enterkeyhint="next" data-error="err-website">
+              <span id="err-website" class="reg-error-msg">Error: Enter a valid URL starting with http:// or https://.</span>
+            </div>
+
+            <div class="reg-field full">
+              <label for="mission">Mission statement <span class="req-star" aria-hidden="true">*</span></label>
+              <span id="mission-hint" class="reg-hint">Describe your community work (minimum 50 characters).</span>
+              <textarea id="mission" name="mission" class="reg-textarea" required minlength="50" rows="4" aria-describedby="mission-hint missionCountRow" data-error="err-mission"></textarea>
+              <div id="missionCountRow" class="char-counter-row">
+                <span id="missionCountText">0 / 50 minimum characters</span>
+              </div>
+              <span id="err-mission" class="reg-error-msg">Error: Write at least 50 characters describing your NGO mission.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 2: Registration details -->
+        <section class="wizard-step-pane" id="stepPane2" data-step="2" hidden>
+          <h2 id="stepHeading2" class="wizard-step-heading" tabindex="-1">2. Registration details</h2>
+          <p class="wizard-step-sub">Provide your legal registration and tax exemption identifiers.</p>
+
+          <div class="reg-note-box" role="note">
+            These details are reviewed by the platform admin. Format checks here do not verify them.
+          </div>
+
+          <div class="reg-grid">
+            <div class="reg-field">
+              <label for="regType">Registration type <span class="req-star" aria-hidden="true">*</span></label>
+              <select id="regType" name="regType" class="reg-select" required data-error="err-regType">
+                <option value="">Select type…</option>
+                <option value="Trust">Trust</option>
+                <option value="Society">Society</option>
+                <option value="Section 8 company">Section 8 company</option>
+                <option value="Other">Other</option>
+              </select>
+              <span id="err-regType" class="reg-error-msg">Error: Select your NGO registration type.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="regNumber">Registration number <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="text" id="regNumber" name="regNumber" class="reg-input" required spellcheck="false" autocapitalize="characters" enterkeyhint="next" data-error="err-regNumber">
+              <span id="err-regNumber" class="reg-error-msg">Error: Enter your registration number.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="regYear">Registration year <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="text" id="regYear" name="regYear" class="reg-input" required inputmode="numeric" maxlength="4" placeholder="e.g. 2019" enterkeyhint="next" data-error="err-regYear">
+              <span id="err-regYear" class="reg-error-msg">Error: Enter a valid 4-digit registration year.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="regState">State of registration <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="text" id="regState" name="state" list="indiaStatesList" class="reg-input" required autocomplete="address-level1" enterkeyhint="next" data-error="err-regState">
+              <span id="err-regState" class="reg-error-msg">Error: Enter the state where your NGO is registered.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="pan">PAN <span class="req-star" aria-hidden="true">*</span></label>
+              <span id="pan-hint" class="reg-hint">10-character PAN format (e.g. AAAAA1234A)</span>
+              <input type="text" id="pan" name="pan" class="reg-input" required maxlength="10" spellcheck="false" autocapitalize="characters" aria-describedby="pan-hint" placeholder="AAADM0001A" enterkeyhint="next" data-error="err-pan">
+              <span id="err-pan" class="reg-error-msg">Error: Enter a valid 10-character PAN (5 letters, 4 digits, 1 letter).</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="reg12A">12A number (optional)</label>
+              <input type="text" id="reg12A" name="reg12A" class="reg-input" spellcheck="false" autocapitalize="characters" enterkeyhint="next">
+            </div>
+
+            <div class="reg-field">
+              <label for="reg80G">80G number (optional)</label>
+              <input type="text" id="reg80G" name="reg80G" class="reg-input" spellcheck="false" autocapitalize="characters" enterkeyhint="next">
+            </div>
+
+            <div class="reg-field">
+              <label for="fcra">FCRA number (optional)</label>
+              <input type="text" id="fcra" name="fcra" class="reg-input" spellcheck="false" autocapitalize="characters" enterkeyhint="next">
+            </div>
+          </div>
+
+          <div id="dupRegWarning" class="reg-warn-box" role="status" hidden></div>
+        </section>
+
+        <!-- STEP 3: Contact and location -->
+        <section class="wizard-step-pane" id="stepPane3" data-step="3" hidden>
+          <h2 id="stepHeading3" class="wizard-step-heading" tabindex="-1">3. Contact and location</h2>
+          <p class="wizard-step-sub">Where your NGO operates and how the admin team can reach your representative.</p>
+
+          <div class="reg-grid">
+            <div class="reg-field full">
+              <label for="address">Street address <span class="req-star" aria-hidden="true">*</span></label>
+              <textarea id="address" name="address" class="reg-textarea" required rows="2" autocomplete="street-address" data-error="err-address"></textarea>
+              <span id="err-address" class="reg-error-msg">Error: Enter your NGO street address.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="city">City <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="text" id="city" name="city" class="reg-input" required autocomplete="address-level2" enterkeyhint="next" data-error="err-city">
+              <span id="err-city" class="reg-error-msg">Error: Enter your city.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="locState">State <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="text" id="locState" name="locState" list="indiaStatesList" class="reg-input" required autocomplete="address-level1" enterkeyhint="next" data-error="err-locState">
+              <span id="err-locState" class="reg-error-msg">Error: Enter your state.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="pin">PIN code <span class="req-star" aria-hidden="true">*</span></label>
+              <span id="pin-hint" class="reg-hint">6-digit postal PIN code</span>
+              <input type="text" id="pin" name="pin" class="reg-input" required inputmode="numeric" maxlength="6" autocomplete="postal-code" aria-describedby="pin-hint" enterkeyhint="next" data-error="err-pin">
+              <span id="err-pin" class="reg-error-msg">Error: Enter a valid 6-digit PIN code.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="contactName">Contact person name <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="text" id="contactName" name="contactName" class="reg-input" required autocomplete="name" enterkeyhint="next" data-error="err-contactName">
+              <span id="err-contactName" class="reg-error-msg">Error: Enter a primary contact person name.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="phone">Contact phone <span class="req-star" aria-hidden="true">*</span></label>
+              <span id="phone-hint" class="reg-hint">10-digit mobile or landline number</span>
+              <input type="tel" id="phone" name="phone" class="reg-input" required inputmode="tel" maxlength="14" autocomplete="tel" aria-describedby="phone-hint" enterkeyhint="next" data-error="err-phone">
+              <span id="err-phone" class="reg-error-msg">Error: Enter a valid 10-digit phone number.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="contactEmail">Organization email <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="email" id="contactEmail" name="email" class="reg-input" required autocomplete="email" spellcheck="false" autocapitalize="none" enterkeyhint="next" data-error="err-contactEmail">
+              <span id="err-contactEmail" class="reg-error-msg">Error: Enter a valid organization email address.</span>
+            </div>
+
+            <div class="reg-field full">
+              <fieldset style="border:0;margin:0;padding:0;">
+                <legend style="font-size:0.84rem;font-weight:700;color:var(--ink);margin-bottom:4px;">Location map pin (optional)</legend>
+                <span class="reg-hint" style="display:block;margin-bottom:6px;">Click anywhere on the map below to place a pin at your NGO center.</span>
+                <div class="map-picker-wrap">
+                  <div id="ngoLocationMap" role="application" aria-label="Interactive NGO location map pin selector"></div>
+                  <div class="map-picker-bar">
+                    <span id="mapCoordsText">No map pin placed yet.</span>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                      <input type="hidden" id="latInput" name="lat">
+                      <input type="hidden" id="lngInput" name="lng">
+                      <button type="button" id="clearMapPinBtn" class="btn btn-ghost btn-sm" hidden>Clear pin</button>
+                    </div>
+                  </div>
+                </div>
+              </fieldset>
+            </div>
+          </div>
+
+          <div id="dupContactWarning" class="reg-warn-box" role="status" hidden></div>
+        </section>
+
+        <!-- STEP 4: Payments -->
+        <section class="wizard-step-pane" id="stepPane4" data-step="4" hidden>
+          <h2 id="stepHeading4" class="wizard-step-heading" tabindex="-1">4. Payments</h2>
+          <p class="wizard-step-sub">Optional UPI details for verified charitable contributions.</p>
+
+          <div class="reg-note-box" role="note">
+            We never ask for bank account numbers or card details. Only a UPI ID and payee name are collected here.
+          </div>
+
+          <div class="reg-grid">
+            <div class="reg-field">
+              <label for="upiId">UPI ID (optional)</label>
+              <span id="upi-hint" class="reg-hint">Format: name@bank (e.g. sevahealth@sbi)</span>
+              <input type="text" id="upiId" name="upiId" class="reg-input" spellcheck="false" autocapitalize="none" placeholder="ngo@bank" aria-describedby="upi-hint" enterkeyhint="next" data-error="err-upiId">
+              <span id="err-upiId" class="reg-error-msg">Error: Enter a valid UPI ID in the format name@bank.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="upiPayee">UPI payee name</label>
+              <span id="payee-hint" class="reg-hint">Registered beneficiary name shown on UPI</span>
+              <input type="text" id="upiPayee" name="upiPayee" class="reg-input" aria-describedby="payee-hint" enterkeyhint="next" data-error="err-upiPayee">
+              <span id="err-upiPayee" class="reg-error-msg">Error: Enter the UPI payee name matching your UPI ID.</span>
+            </div>
+          </div>
+
+          <div id="upiMismatchWarning" class="reg-warn-box" role="status" hidden></div>
+        </section>
+
+        <!-- STEP 5: Documents -->
+        <section class="wizard-step-pane" id="stepPane5" data-step="5" hidden>
+          <h2 id="stepHeading5" class="wizard-step-heading" tabindex="-1">5. Documents</h2>
+          <p class="wizard-step-sub">Upload clear scans or photos (JPG, PNG, WebP, or PDF, maximum 2 MB per file).</p>
+
+          <div class="reg-note-box" role="note">
+            Privacy note: Only the platform admin can view these documents.
+          </div>
+
+          <div class="doc-slots-grid" id="docSlotsGrid">
+            <div class="doc-slot-card" data-slot="regCert" id="card-regCert">
+              <div class="doc-slot-head">
+                <label for="file-regCert" class="doc-slot-title">Registration certificate <span class="req-star" aria-hidden="true">*</span></label>
+                <span class="doc-badge req">Required</span>
+              </div>
+              <input type="file" id="file-regCert" class="doc-file-input" accept="image/*,application/pdf,.pdf,.png,.jpg,.jpeg,.webp">
+              <div class="doc-slot-preview" id="preview-regCert"></div>
+              <span id="err-doc-regCert" class="reg-error-msg">Error: Upload your NGO registration certificate (image or PDF, max 2 MB).</span>
+            </div>
+
+            <div class="doc-slot-card" data-slot="idProof" id="card-idProof">
+              <div class="doc-slot-head">
+                <label for="file-idProof" class="doc-slot-title">Authorized person ID proof <span class="req-star" aria-hidden="true">*</span></label>
+                <span class="doc-badge req">Required</span>
+              </div>
+              <input type="file" id="file-idProof" class="doc-file-input" accept="image/*,application/pdf,.pdf,.png,.jpg,.jpeg,.webp">
+              <div class="doc-slot-preview" id="preview-idProof"></div>
+              <span id="err-doc-idProof" class="reg-error-msg">Error: Upload an authorized representative ID proof (image or PDF, max 2 MB).</span>
+            </div>
+
+            <div class="doc-slot-card" data-slot="addressProof" id="card-addressProof">
+              <div class="doc-slot-head">
+                <label for="file-addressProof" class="doc-slot-title">Address proof</label>
+                <span class="doc-badge">Optional</span>
+              </div>
+              <input type="file" id="file-addressProof" class="doc-file-input" accept="image/*,application/pdf,.pdf,.png,.jpg,.jpeg,.webp">
+              <div class="doc-slot-preview" id="preview-addressProof"></div>
+              <span id="err-doc-addressProof" class="reg-error-msg">Error: Upload a valid image or PDF under 2 MB.</span>
+            </div>
+
+            <div class="doc-slot-card" data-slot="otherProof" id="card-otherProof">
+              <div class="doc-slot-head">
+                <label for="file-otherProof" class="doc-slot-title">Other supporting proof</label>
+                <span class="doc-badge">Optional</span>
+              </div>
+              <input type="file" id="file-otherProof" class="doc-file-input" accept="image/*,application/pdf,.pdf,.png,.jpg,.jpeg,.webp">
+              <div class="doc-slot-preview" id="preview-otherProof"></div>
+              <span id="err-doc-otherProof" class="reg-error-msg">Error: Upload a valid image or PDF under 2 MB.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- STEP 6: Account and review -->
+        <section class="wizard-step-pane" id="stepPane6" data-step="6" hidden>
+          <h2 id="stepHeading6" class="wizard-step-heading" tabindex="-1">6. Account and review</h2>
+          <p class="wizard-step-sub">Create your NGO sign-in credentials and verify your application summary.</p>
+
+          <div id="editAccountNotice" class="reg-note-box" hidden></div>
+
+          <div id="operatorAccountFields" class="reg-grid" style="margin-bottom:20px;">
+            <div class="reg-field">
+              <label for="operatorName">Authorized representative name <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="text" id="operatorName" name="operatorName" class="reg-input" required autocomplete="name" enterkeyhint="next" data-error="err-operatorName">
+              <span id="err-operatorName" class="reg-error-msg">Error: Enter the NGO account holder name.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="operatorEmail">NGO login email <span class="req-star" aria-hidden="true">*</span></label>
+              <input type="email" id="operatorEmail" name="operatorEmail" class="reg-input" required autocomplete="username" spellcheck="false" autocapitalize="none" enterkeyhint="next" data-error="err-operatorEmail">
+              <span id="err-operatorEmail" class="reg-error-msg">Error: Enter a valid email not already registered on MedDonate.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="operatorPassword">Password <span class="req-star" aria-hidden="true">*</span></label>
+              <span id="pwd-hint" class="reg-hint">At least 8 characters. Mix uppercase, numbers, and symbols.</span>
+              <div class="pwd-input-wrap">
+                <input type="password" id="operatorPassword" name="operatorPassword" class="reg-input" required minlength="8" autocomplete="new-password" aria-describedby="pwd-hint" enterkeyhint="next" data-error="err-operatorPassword">
+                <button type="button" id="togglePwdBtn" class="pwd-eye-btn" aria-pressed="false" aria-label="Show password">Show</button>
+              </div>
+              <div class="pwd-strength-wrap">
+                <div class="pwd-strength-bar"><div id="pwdStrengthFill" class="pwd-strength-fill"></div></div>
+                <span id="pwdStrengthLabel" class="pwd-strength-label">Password strength: —</span>
+              </div>
+              <span id="err-operatorPassword" class="reg-error-msg">Error: Password must be at least 8 characters long.</span>
+            </div>
+
+            <div class="reg-field">
+              <label for="operatorConfirm">Confirm password <span class="req-star" aria-hidden="true">*</span></label>
+              <span class="reg-hint">Re-enter your password to avoid typos.</span>
+              <div class="pwd-input-wrap">
+                <input type="password" id="operatorConfirm" name="operatorConfirm" class="reg-input" required minlength="8" autocomplete="new-password" enterkeyhint="done" data-error="err-operatorConfirm">
+                <button type="button" id="toggleConfirmBtn" class="pwd-eye-btn" aria-pressed="false" aria-label="Show confirm password">Show</button>
+              </div>
+              <span id="err-operatorConfirm" class="reg-error-msg">Error: Passwords do not match.</span>
+            </div>
+          </div>
+
+          <div id="reviewSummaryContainer" aria-label="Application review summary"></div>
+
+          <div id="reviewRiskBanner" class="reg-warn-box" hidden></div>
+
+          <div class="terms-check-row reg-field" id="termsFieldWrap">
+            <div style="display:flex;align-items:flex-start;gap:10px;width:100%;">
+              <input type="checkbox" id="termsAgree" name="termsAgree" required data-error="err-termsAgree">
+              <label for="termsAgree">I confirm that all submitted NGO information and documents are accurate for review by the platform admin, and I agree to MedDonate's verification terms. <span class="req-star" aria-hidden="true">*</span></label>
+            </div>
+            <span id="err-termsAgree" class="reg-error-msg">Error: Please accept the verification terms before submitting.</span>
+          </div>
+        </section>
+
+        <div class="wizard-actions">
+          <button type="button" id="wizardBackBtn" class="reg-nav-btn" enterkeyhint="previous" hidden>← Back</button>
+          <div style="display:flex;gap:10px;margin-inline-start:auto;flex-wrap:wrap;">
+            <button type="button" id="wizardNextBtn" class="reg-nav-btn primary" enterkeyhint="next">Next →</button>
+            <button type="submit" id="wizardSubmitBtn" class="reg-nav-btn primary" hidden>Submit NGO application</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <datalist id="indiaStatesList">
+    <option value="Andhra Pradesh"><option value="Arunachal Pradesh"><option value="Assam">
+    <option value="Bihar"><option value="Chhattisgarh"><option value="Delhi">
+    <option value="Goa"><option value="Gujarat"><option value="Haryana">
+    <option value="Himachal Pradesh"><option value="Jharkhand"><option value="Karnataka">
+    <option value="Kerala"><option value="Madhya Pradesh"><option value="Maharashtra">
+    <option value="Manipur"><option value="Meghalaya"><option value="Mizoram">
+    <option value="Nagaland"><option value="Odisha"><option value="Punjab">
+    <option value="Rajasthan"><option value="Sikkim"><option value="Tamil Nadu">
+    <option value="Telangana"><option value="Tripura"><option value="Uttar Pradesh">
+    <option value="Uttarakhand"><option value="West Bengal">
+    <option value="Chandigarh"><option value="Jammu & Kashmir"><option value="Ladakh">
+    <option value="Puducherry"><option value="Andaman & Nicobar Islands">
+  </datalist>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="data.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var TOTAL_STEPS = 6;
+      var STEP_NAMES = ['Organization', 'Registration', 'Contact', 'Payments', 'Documents', 'Account & Review'];
+      var MAX_DOC_BYTES = 2 * 1024 * 1024;
+      var DOC_SLOTS = [
+        { key: 'regCert',      label: 'Registration certificate',   required: true },
+        { key: 'idProof',      label: 'Authorized person ID proof', required: true },
+        { key: 'addressProof', label: 'Address proof',              required: false },
+        { key: 'otherProof',   label: 'Other supporting proof',     required: false }
+      ];
+
+      var currentStep = 1;
+      var maxVisitedStep = 1;
+      var docMetas = {};        // { slotKey: { id, slot, slotLabel, name, size, type, uploadedAt } }
+      var docBlobs = {};        // { slotKey: { blob: Blob, uploadName: String } } in BACKEND_MODE
+      var previewUrls = {};     // object URLs for active image previews
+      var editNgoId = null;     // non-null when editing existing NGO (?edit=)
+      var existingEditNgo = null;
+      var leafletMap = null;
+      var leafletMarker = null;
+      var saveDraftTimer = null;
+
+      var params = new URLSearchParams(window.location.search || '');
+      var reqEditId = params.get('edit');
+      var isReapply = params.get('reapply') === '1';
+
+      /* ---------------- Theme helper ---------------- */
+      function applyTheme(theme) {
+        var dark = theme === 'dark';
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.body.classList.toggle('dark-mode', dark);
+        var btn = document.getElementById('themeToggleBtn');
+        if (btn) {
+          btn.setAttribute('aria-pressed', String(dark));
+          btn.textContent = dark ? '☀️ Light' : '🌙 Dark';
+        }
+      }
+
+      applyTheme(window.DB ? window.DB.getTheme() : 'light');
+      document.getElementById('themeToggleBtn').addEventListener('click', function () {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        if (window.DB) window.DB.setTheme(next);
+        applyTheme(next);
+      });
+
+      /* ---------------- Toast & Announcer helpers ---------------- */
+      function showToast(msg) {
+        var existing = document.querySelector('.ngo-toast');
+        if (existing) existing.remove();
+        var el = document.createElement('div');
+        el.className = 'ngo-toast';
+        el.setAttribute('role', 'status');
+        el.textContent = msg;
+        document.body.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 3500);
+      }
+
+      function announce(msg) {
+        var reg = document.getElementById('formLiveAnnouncer');
+        if (!reg) return;
+        reg.textContent = '';
+        setTimeout(function () { reg.textContent = msg; }, 40);
+      }
+
+      /* ---------------- Utilities ---------------- */
+      function val(id) {
+        var el = document.getElementById(id);
+        return el ? el.value.trim() : '';
+      }
+
+      function setVal(id, v) {
+        var el = document.getElementById(id);
+        if (el && v !== undefined && v !== null) el.value = String(v);
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes && bytes !== 0) return '';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function slugify(name) {
+        var base = String(name || 'ngo').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ngo';
+        return base + '-' + Math.floor(Math.random() * 900 + 100);
+      }
+
+      function getCurrentProfileObject() {
+        var latStr = val('latInput');
+        var lngStr = val('lngInput');
+        return {
+          name:        val('orgName'),
+          category:    val('orgCategory'),
+          yearFounded: val('yearFounded') ? Number(val('yearFounded')) : '',
+          mission:     val('mission'),
+          website:     val('website'),
+          regType:     val('regType'),
+          regNumber:   val('regNumber'),
+          regYear:     val('regYear') ? Number(val('regYear')) : '',
+          state:       val('regState'),
+          pan:         val('pan').toUpperCase(),
+          reg12A:      val('reg12A'),
+          reg80G:      val('reg80G'),
+          fcra:        val('fcra'),
+          address:     val('address'),
+          city:        val('city'),
+          locState:    val('locState') || val('regState'),
+          pin:         val('pin'),
+          contactName: val('contactName'),
+          phone:       val('phone').replace(/\D/g, '').slice(-10),
+          email:       val('contactEmail').toLowerCase(),
+          lat:         latStr ? Number(latStr) : null,
+          lng:         lngStr ? Number(lngStr) : null,
+          upiId:       val('upiId'),
+          upiPayee:    val('upiPayee')
+        };
+      }
+
+      function getDocumentIdsList() {
+        return DOC_SLOTS.map(function (s) {
+          return docMetas[s.key] ? docMetas[s.key].id : null;
+        }).filter(Boolean);
+      }
+
+      /* ---------------- Field error linking (accessible-error-announcement) ---------------- */
+      function setFieldError(inputEl, message) {
+        if (!inputEl) return;
+        var wrap = inputEl.closest('.reg-field');
+        var errId = inputEl.dataset.error;
+        var errEl = errId ? document.getElementById(errId) : null;
+        if (message) {
+          if (wrap) wrap.classList.add('has-error');
+          inputEl.setAttribute('aria-invalid', 'true');
+          if (errEl) {
+            errEl.textContent = 'Error: ' + message;
+            var described = (inputEl.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) { return x && x !== errId; });
+            described.push(errId);
+            inputEl.setAttribute('aria-describedby', described.join(' '));
+          }
+        } else {
+          if (wrap) wrap.classList.remove('has-error');
+          inputEl.setAttribute('aria-invalid', 'false');
+          if (errEl) {
+            var cleaned = (inputEl.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) { return x && x !== errId; });
+            if (cleaned.length) inputEl.setAttribute('aria-describedby', cleaned.join(' '));
+            else inputEl.removeAttribute('aria-describedby');
+          }
+        }
+      }
+
+      function clearStepErrors(stepNum) {
+        var pane = document.getElementById('stepPane' + stepNum);
+        if (!pane) return;
+        pane.querySelectorAll('.reg-field').forEach(function (w) { w.classList.remove('has-error'); });
+        pane.querySelectorAll('.doc-slot-card').forEach(function (c) { c.classList.remove('has-error'); });
+        pane.querySelectorAll('input, select, textarea').forEach(function (el) {
+          if (el.id) setFieldError(el, '');
+        });
+        var globalErr = document.getElementById('stepGlobalError');
+        if (globalErr) globalErr.hidden = true;
+      }
+
+      /* ---------------- Completeness & Duplicate Warnings ---------------- */
+      function updateCompletenessUI() {
+        if (!window.DB || !window.DB.calcNgoCompleteness) return;
+        var comp = window.DB.calcNgoCompleteness({
+          profile: getCurrentProfileObject(),
+          documents: getDocumentIdsList()
+        });
+        var el = document.getElementById('completenessLabel');
+        if (el) el.textContent = 'Profile completeness: ' + comp.pct + '%';
+      }
+
+      function refreshStepWarnings() {
+        if (!window.DB || !window.DB.computeRiskFlags) return;
+        var prof = getCurrentProfileObject();
+        var flags = window.DB.computeRiskFlags(prof, editNgoId || '__new__', getDocumentIdsList().length);
+
+        var dupReg = flags.filter(function (f) { return f.rule === 'dup_reg'; });
+        var dupRegBox = document.getElementById('dupRegWarning');
+        if (dupRegBox) {
+          dupRegBox.hidden = dupReg.length === 0;
+          dupRegBox.textContent = dupReg.length ? 'Warning: ' + dupReg[0].text + ' You can continue, and this will be flagged for platform admin review.' : '';
+        }
+
+        var dupContact = flags.filter(function (f) { return f.rule === 'dup_phone' || f.rule === 'dup_email'; });
+        var dupContactBox = document.getElementById('dupContactWarning');
+        if (dupContactBox) {
+          dupContactBox.hidden = dupContact.length === 0;
+          dupContactBox.textContent = dupContact.length ? 'Warning: ' + dupContact.map(function (f) { return f.text; }).join(' ') : '';
+        }
+
+        var upiWarn = flags.filter(function (f) { return f.rule === 'upi_mismatch'; });
+        var upiBox = document.getElementById('upiMismatchWarning');
+        if (upiBox) {
+          upiBox.hidden = upiWarn.length === 0;
+          upiBox.textContent = upiWarn.length ? 'Notice: ' + upiWarn[0].text : '';
+        }
+      }
+
+      /* ---------------- Email account duplicate check ---------------- */
+      function accountEmailExists(email) {
+        if (!email || !window.DB) return false;
+        if (window.API && window.API.isBackendMode()) return false; // verified server-side cleanly
+        var norm = String(email).trim().toLowerCase();
+        var users = window.DB.getUsers();
+        if (!Array.isArray(users)) return false;
+        return users.some(function (u) {
+          return u && u.email && String(u.email).trim().toLowerCase() === norm;
+        });
+      }
+
+      /* ---------------- Draft autosave ---------------- */
+      function collectDraftObject() {
+        return {
+          savedAt: new Date().toISOString(),
+          currentStep: currentStep,
+          maxVisitedStep: maxVisitedStep,
+          editNgoId: editNgoId,
+          isReapply: isReapply,
+          profile: getCurrentProfileObject(),
+          operatorName: val('operatorName'),
+          operatorEmail: val('operatorEmail'),
+          docMetas: docMetas
+        };
+      }
+
+      function scheduleDraftSave() {
+        updateCompletenessUI();
+        refreshStepWarnings();
+        if (saveDraftTimer) clearTimeout(saveDraftTimer);
+        saveDraftTimer = setTimeout(function () {
+          if (window.DB && window.DB.saveNgoRegDraft) {
+            window.DB.saveNgoRegDraft(collectDraftObject());
+          }
+        }, 120);
+      }
+
+      function applyDataToForm(data, showBannerLabel) {
+        if (!data || typeof data !== 'object') return;
+        var p = data.profile || {};
+        setVal('orgName', p.name);
+        setVal('orgCategory', p.category);
+        setVal('yearFounded', p.yearFounded);
+        setVal('website', p.website);
+        setVal('mission', p.mission);
+        setVal('regType', p.regType);
+        setVal('regNumber', p.regNumber);
+        setVal('regYear', p.regYear);
+        setVal('regState', p.state);
+        setVal('pan', p.pan);
+        setVal('reg12A', p.reg12A);
+        setVal('reg80G', p.reg80G);
+        setVal('fcra', p.fcra);
+        setVal('address', p.address);
+        setVal('city', p.city);
+        setVal('locState', p.locState || p.state);
+        setVal('pin', p.pin);
+        setVal('contactName', p.contactName);
+        setVal('phone', p.phone);
+        setVal('contactEmail', p.email);
+        if (p.lat !== null && p.lat !== undefined && p.lat !== '') {
+          setVal('latInput', p.lat);
+          setVal('lngInput', p.lng);
+        }
+        setVal('upiId', p.upiId);
+        setVal('upiPayee', p.upiPayee);
+        setVal('operatorName', data.operatorName || '');
+        setVal('operatorEmail', data.operatorEmail || '');
+
+        if (data.docMetas && typeof data.docMetas === 'object') {
+          docMetas = Object.assign({}, data.docMetas);
+        }
+
+        updateMissionCounter();
+        renderAllDocSlots();
+        updateCompletenessUI();
+        refreshStepWarnings();
+
+        if (showBannerLabel) {
+          var banner = document.getElementById('draftBanner');
+          var txt = document.getElementById('draftBannerText');
+          if (banner && txt) {
+            txt.textContent = showBannerLabel;
+            banner.hidden = false;
+          }
+        }
+      }
+
+      /* ---------------- Step validation rules ---------------- */
+      function validateField(el) {
+        if (!el || !el.id) return true;
+        var id = el.id;
+        var v = el.value.trim();
+        var nowYear = new Date().getFullYear();
+
+        if (id === 'orgName') {
+          if (v.length < 2) { setFieldError(el, 'Enter the official NGO name.'); return false; }
+        } else if (id === 'orgCategory') {
+          if (!v) { setFieldError(el, 'Select your primary category.'); return false; }
+        } else if (id === 'yearFounded') {
+          var yf = Number(v);
+          if (!/^\d{4}$/.test(v) || yf < 1800 || yf > nowYear) {
+            setFieldError(el, 'Enter a valid year between 1800 and ' + nowYear + '.');
+            return false;
+          }
+        } else if (id === 'website') {
+          if (v && !/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(v)) {
+            setFieldError(el, 'Enter a valid URL starting with http:// or https://.');
+            return false;
+          }
+        } else if (id === 'mission') {
+          if (v.length < 50) {
+            setFieldError(el, 'Write at least 50 characters (' + v.length + ' / 50 entered).');
+            return false;
+          }
+        } else if (id === 'regType') {
+          if (!v) { setFieldError(el, 'Select a registration type.'); return false; }
+        } else if (id === 'regNumber') {
+          if (v.length < 2) { setFieldError(el, 'Enter your registration number.'); return false; }
+        } else if (id === 'regYear') {
+          var ry = Number(v);
+          if (!/^\d{4}$/.test(v) || ry < 1800 || ry > nowYear) {
+            setFieldError(el, 'Enter a valid registration year between 1800 and ' + nowYear + '.');
+            return false;
+          }
+        } else if (id === 'regState' || id === 'locState') {
+          if (!v) { setFieldError(el, 'Enter a state name.'); return false; }
+        } else if (id === 'pan') {
+          if (!/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(v)) {
+            setFieldError(el, 'PAN must follow the 10-character format AAAAA1234A.');
+            return false;
+          }
+        } else if (id === 'address') {
+          if (v.length < 5) { setFieldError(el, 'Enter the full street address.'); return false; }
+        } else if (id === 'city') {
+          if (!v) { setFieldError(el, 'Enter a city.'); return false; }
+        } else if (id === 'pin') {
+          if (!/^\d{6}$/.test(v)) { setFieldError(el, 'PIN code must be exactly 6 digits.'); return false; }
+        } else if (id === 'contactName') {
+          if (v.length < 2) { setFieldError(el, 'Enter the contact person name.'); return false; }
+        } else if (id === 'phone') {
+          var digits = v.replace(/\D/g, '');
+          if (digits.length === 12 && digits.slice(0, 2) === '91') digits = digits.slice(2);
+          if (!/^\d{10}$/.test(digits)) {
+            setFieldError(el, 'Enter a valid 10-digit phone number.');
+            return false;
+          }
+        } else if (id === 'contactEmail') {
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
+            setFieldError(el, 'Enter a valid email address (e.g. contact@ngo.org).');
+            return false;
+          }
+        } else if (id === 'upiId') {
+          if (v && !/^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z0-9.\-]{2,}$/.test(v)) {
+            setFieldError(el, 'Enter a valid UPI ID in the format name@bank.');
+            return false;
+          }
+        } else if (id === 'upiPayee') {
+          if (val('upiId') && v.length < 2) {
+            setFieldError(el, 'Enter the UPI payee name matching this UPI ID.');
+            return false;
+          }
+        } else if (id === 'operatorName' && !editNgoId) {
+          if (v.length < 2) { setFieldError(el, 'Enter the NGO account holder name.'); return false; }
+        } else if (id === 'operatorEmail' && !editNgoId) {
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
+            setFieldError(el, 'Enter a valid NGO login email.');
+            return false;
+          }
+          if (accountEmailExists(v)) {
+            setFieldError(el, 'An account with this email already exists. Use another email or sign in.');
+            return false;
+          }
+        } else if (id === 'operatorPassword' && !editNgoId) {
+          if (el.value.length < 8) {
+            setFieldError(el, 'Password must be at least 8 characters long.');
+            return false;
+          }
+        } else if (id === 'operatorConfirm' && !editNgoId) {
+          if (!el.value || el.value !== document.getElementById('operatorPassword').value) {
+            setFieldError(el, 'Passwords do not match.');
+            return false;
+          }
+        } else if (id === 'termsAgree') {
+          if (!el.checked) {
+            setFieldError(el, 'Confirm that the details are accurate to proceed.');
+            return false;
+          }
+        }
+
+        setFieldError(el, '');
+        return true;
+      }
+
+      function validateStep(stepNum) {
+        clearStepErrors(stepNum);
+        var firstInvalid = null;
+
+        if (stepNum === 1) {
+          ['orgName', 'orgCategory', 'yearFounded', 'website', 'mission'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!validateField(el) && !firstInvalid) firstInvalid = el;
+          });
+        } else if (stepNum === 2) {
+          ['regType', 'regNumber', 'regYear', 'regState', 'pan'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!validateField(el) && !firstInvalid) firstInvalid = el;
+          });
+        } else if (stepNum === 3) {
+          ['address', 'city', 'locState', 'pin', 'contactName', 'phone', 'contactEmail'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!validateField(el) && !firstInvalid) firstInvalid = el;
+          });
+        } else if (stepNum === 4) {
+          ['upiId', 'upiPayee'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!validateField(el) && !firstInvalid) firstInvalid = el;
+          });
+        } else if (stepNum === 5) {
+          DOC_SLOTS.filter(function (s) { return s.required; }).forEach(function (s) {
+            if (!docMetas[s.key]) {
+              var card = document.getElementById('card-' + s.key);
+              var err = document.getElementById('err-doc-' + s.key);
+              if (card) card.classList.add('has-error');
+              if (err) err.style.display = 'block';
+              if (!firstInvalid) firstInvalid = document.getElementById('file-' + s.key);
+            } else {
+              var errOk = document.getElementById('err-doc-' + s.key);
+              if (errOk) errOk.style.display = '';
+            }
+          });
+        } else if (stepNum === 6) {
+          var fields = editNgoId ? ['termsAgree'] : ['operatorName', 'operatorEmail', 'operatorPassword', 'operatorConfirm', 'termsAgree'];
+          fields.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!validateField(el) && !firstInvalid) firstInvalid = el;
+          });
+        }
+
+        if (firstInvalid) {
+          var globalErr = document.getElementById('stepGlobalError');
+          if (globalErr) {
+            globalErr.textContent = 'Please fix the highlighted fields in Step ' + stepNum + ' before continuing.';
+            globalErr.hidden = false;
+          }
+          firstInvalid.focus();
+          announce('Validation errors on step ' + stepNum + '. Focus moved to first issue.');
+          return false;
+        }
+        return true;
+      }
+
+      /* ---------------- Step switching ---------------- */
+      function goToStep(stepNum, skipFocus) {
+        if (stepNum < 1 || stepNum > TOTAL_STEPS) return;
+        currentStep = stepNum;
+        if (stepNum > maxVisitedStep) maxVisitedStep = stepNum;
+
+        for (var i = 1; i <= TOTAL_STEPS; i++) {
+          var pane = document.getElementById('stepPane' + i);
+          if (pane) pane.hidden = i !== stepNum;
+        }
+
+        document.querySelectorAll('.wizard-step-btn').forEach(function (btn) {
+          var s = Number(btn.dataset.step);
+          btn.classList.toggle('is-active', s === stepNum);
+          btn.classList.toggle('is-done', s < stepNum);
+          if (s === stepNum) btn.setAttribute('aria-current', 'step');
+          else btn.removeAttribute('aria-current');
+        });
+
+        var fill = document.getElementById('wizardProgressFill');
+        if (fill) fill.style.width = ((stepNum / TOTAL_STEPS) * 100).toFixed(2) + '%';
+
+        var label = document.getElementById('stepCounterLabel');
+        if (label) label.textContent = 'Step ' + stepNum + ' of ' + TOTAL_STEPS + ' — ' + STEP_NAMES[stepNum - 1];
+
+        document.getElementById('wizardBackBtn').hidden = stepNum === 1;
+        document.getElementById('wizardNextBtn').hidden = stepNum === TOTAL_STEPS;
+        document.getElementById('wizardSubmitBtn').hidden = stepNum !== TOTAL_STEPS;
+
+        var globalErr = document.getElementById('stepGlobalError');
+        if (globalErr) globalErr.hidden = true;
+
+        if (stepNum === 3) {
+          initLeafletMapOnce();
+          setTimeout(function () {
+            if (leafletMap) leafletMap.invalidateSize();
+          }, 120);
+        }
+        if (stepNum === 6) {
+          renderReviewSummary();
+        }
+
+        if (!skipFocus) {
+          var heading = document.getElementById('stepHeading' + stepNum);
+          if (heading) heading.focus({ preventScroll: false });
+        }
+
+        scheduleDraftSave();
+      }
+
+      /* ---------------- Mission counter & password strength ---------------- */
+      function updateMissionCounter() {
+        var el = document.getElementById('mission');
+        var row = document.getElementById('missionCountRow');
+        var txt = document.getElementById('missionCountText');
+        if (!el || !txt) return;
+        var len = el.value.trim().length;
+        txt.textContent = len + ' / 50 minimum characters';
+        if (row) row.classList.toggle('is-met', len >= 50);
+      }
+
+      function updatePasswordStrength() {
+        var pwd = document.getElementById('operatorPassword').value || '';
+        var fill = document.getElementById('pwdStrengthFill');
+        var label = document.getElementById('pwdStrengthLabel');
+        if (!fill || !label) return;
+        if (!pwd) {
+          fill.style.width = '0%';
+          fill.style.backgroundColor = 'transparent';
+          label.textContent = 'Password strength: —';
+          return;
+        }
+        var score = 0;
+        if (pwd.length >= 8) score++;
+        if (pwd.length >= 12) score++;
+        if (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) score++;
+        if (/\d/.test(pwd)) score++;
+        if (/[^A-Za-z0-9]/.test(pwd)) score++;
+
+        var map = [
+          { w: '22%', c: '#dc2626', t: 'Weak' },
+          { w: '44%', c: '#d97706', t: 'Fair' },
+          { w: '70%', c: '#2563eb', t: 'Good' },
+          { w: '100%', c: '#16a34a', t: 'Strong' }
+        ];
+        var idx = score <= 1 ? 0 : score === 2 ? 1 : score <= 4 ? 2 : 3;
+        var tier = map[idx];
+        fill.style.width = tier.w;
+        fill.style.backgroundColor = tier.c;
+        label.textContent = 'Password strength: ' + tier.t;
+      }
+
+      /* ---------------- Leaflet Map Picker ---------------- */
+      function updateMapCoordsDisplay(lat, lng) {
+        var text = document.getElementById('mapCoordsText');
+        var clearBtn = document.getElementById('clearMapPinBtn');
+        setVal('latInput', lat !== null ? lat.toFixed(5) : '');
+        setVal('lngInput', lng !== null ? lng.toFixed(5) : '');
+        if (lat !== null && lng !== null) {
+          if (text) text.textContent = 'Pin placed at: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+          if (clearBtn) clearBtn.hidden = false;
+        } else {
+          if (text) text.textContent = 'No map pin placed yet.';
+          if (clearBtn) clearBtn.hidden = true;
+        }
+      }
+
+      function initLeafletMapOnce() {
+        var container = document.getElementById('ngoLocationMap');
+        if (!container || leafletMap) return;
+        if (typeof window.L === 'undefined') {
+          var text = document.getElementById('mapCoordsText');
+          container.style.display = 'none';
+          if (text) text.textContent = 'Map preview unavailable offline. Location pin is optional.';
+          return;
+        }
+        var latVal = val('latInput') ? Number(val('latInput')) : 20.5937;
+        var lngVal = val('lngInput') ? Number(val('lngInput')) : 78.9629;
+        var hasSaved = Boolean(val('latInput') && val('lngInput'));
+
+        leafletMap = window.L.map(container).setView([latVal, lngVal], hasSaved ? 13 : 5);
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19
+        }).addTo(leafletMap);
+
+        if (hasSaved) {
+          leafletMarker = window.L.marker([latVal, lngVal]).addTo(leafletMap);
+          updateMapCoordsDisplay(latVal, lngVal);
+        }
+
+        leafletMap.on('click', function (evt) {
+          var lat = evt.latlng.lat;
+          var lng = evt.latlng.lng;
+          if (!leafletMarker) {
+            leafletMarker = window.L.marker([lat, lng]).addTo(leafletMap);
+          } else {
+            leafletMarker.setLatLng([lat, lng]);
+          }
+          updateMapCoordsDisplay(lat, lng);
+          scheduleDraftSave();
+        });
+      }
+
+      document.getElementById('clearMapPinBtn').addEventListener('click', function () {
+        if (leafletMarker && leafletMap) {
+          leafletMap.removeLayer(leafletMarker);
+          leafletMarker = null;
+        }
+        updateMapCoordsDisplay(null, null);
+        scheduleDraftSave();
+      });
+
+      /* ---------------- Image Compression + Document Slots ---------------- */
+      function compressImageIfNeeded(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function (e) {
+            var img = new Image();
+            img.onload = function () {
+              var maxDim = 1400;
+              var w = img.width;
+              var h = img.height;
+              if (w > maxDim || h > maxDim) {
+                var ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+              }
+              var canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              var ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              canvas.toBlob(function (blob) {
+                if (!blob) return reject(new Error('Could not compress image.'));
+                if (blob.size > MAX_DOC_BYTES) {
+                  canvas.toBlob(function (blobLow) {
+                    if (!blobLow || blobLow.size > MAX_DOC_BYTES) {
+                      reject(new Error('Compressed image still exceeds 2 MB limit. Choose a smaller image.'));
+                    } else {
+                      resolve(blobLow);
+                    }
+                  }, 'image/jpeg', 0.65);
+                } else {
+                  resolve(blob);
+                }
+              }, 'image/jpeg', 0.82);
+            };
+            img.onerror = function () { reject(new Error('Invalid image file.')); };
+            img.src = e.target.result;
+          };
+          reader.onerror = function () { reject(new Error('Could not read file.')); };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderDocSlot(slotKey) {
+        var meta = docMetas[slotKey];
+        var card = document.getElementById('card-' + slotKey);
+        var previewBox = document.getElementById('preview-' + slotKey);
+        var errSpan = document.getElementById('err-doc-' + slotKey);
+        if (!card || !previewBox) return;
+
+        if (previewUrls[slotKey]) {
+          URL.revokeObjectURL(previewUrls[slotKey]);
+          delete previewUrls[slotKey];
+        }
+
+        if (!meta) {
+          card.classList.remove('has-file');
+          previewBox.innerHTML = '';
+          return;
+        }
+
+        card.classList.add('has-file');
+        card.classList.remove('has-error');
+        if (errSpan) errSpan.style.display = '';
+
+        var esc = window.DB ? window.DB.escapeHtml : function (s) { return String(s); };
+        var isImage = meta.type && meta.type.indexOf('image/') === 0;
+        var thumbId = 'thumb-' + slotKey;
+
+        previewBox.innerHTML =
+          '<div class="doc-preview-row">' +
+            (isImage
+              ? '<img id="' + thumbId + '" class="doc-thumb" alt="Uploaded document preview">'
+              : '<div class="doc-thumb" aria-hidden="true">📄</div>') +
+            '<div class="doc-meta">' +
+              '<div class="doc-meta-name" title="' + esc(meta.name) + '">' + esc(meta.name) + '</div>' +
+              '<div class="doc-meta-size">' + esc(formatBytes(meta.size)) + '</div>' +
+            '</div>' +
+            '<button type="button" class="doc-remove-btn" data-remove-slot="' + esc(slotKey) + '">Remove</button>' +
+          '</div>';
+
+        if (isImage) {
+          if (docBlobs[slotKey] && docBlobs[slotKey].blob) {
+            var localImgEl = document.getElementById(thumbId);
+            if (localImgEl) {
+              var localUrl = URL.createObjectURL(docBlobs[slotKey].blob);
+              previewUrls[slotKey] = localUrl;
+              localImgEl.src = localUrl;
+            }
+          } else if (window.API && window.API.isBackendMode() && meta.id && meta.id.indexOf('doc-') === 0) {
+            fetch(window.API.buildUrl('/documents/' + encodeURIComponent(meta.id)), { credentials: 'same-origin' })
+              .then(function (r) { return r.ok ? r.blob() : null; })
+              .then(function (blob) {
+                if (!blob) return;
+                var imgEl2 = document.getElementById(thumbId);
+                if (!imgEl2) return;
+                var bUrl = URL.createObjectURL(blob);
+                previewUrls[slotKey] = bUrl;
+                imgEl2.src = bUrl;
+              }).catch(function () {});
+          } else if (window.DB && window.DB.getDocument) {
+            window.DB.getDocument(meta.id).then(function (rec) {
+              if (!rec || !rec.data) return;
+              var imgEl = document.getElementById(thumbId);
+              if (!imgEl) return;
+              var blob = new Blob([rec.data], { type: meta.type || 'image/jpeg' });
+              var url = URL.createObjectURL(blob);
+              previewUrls[slotKey] = url;
+              imgEl.src = url;
+            });
+          }
+        }
+      }
+
+      function renderAllDocSlots() {
+        DOC_SLOTS.forEach(function (s) { renderDocSlot(s.key); });
+      }
+
+      async function handleFileSelect(slotKey, file) {
+        if (!file) return;
+        var card = document.getElementById('card-' + slotKey);
+        var errSpan = document.getElementById('err-doc-' + slotKey);
+        var lower = (file.name || '').toLowerCase();
+        var isPdf = file.type === 'application/pdf' || /\.pdf$/.test(lower);
+        var isImg = (file.type && file.type.indexOf('image/') === 0) || /\.(png|jpe?g|webp|gif)$/.test(lower);
+
+        if (!isPdf && !isImg) {
+          if (card) card.classList.add('has-error');
+          if (errSpan) {
+            errSpan.textContent = 'Error: Only image files (JPG, PNG, WebP) or PDF files are allowed.';
+            errSpan.style.display = 'block';
+          }
+          return;
+        }
+
+        try {
+          var finalBlob = file;
+          var finalType = file.type || (isPdf ? 'application/pdf' : 'image/jpeg');
+          var uploadName = file.name || (slotKey + (isPdf ? '.pdf' : '.jpg'));
+          if (isImg) {
+            finalBlob = await compressImageIfNeeded(file);
+            finalType = 'image/jpeg';
+            uploadName = uploadName.replace(/\.[^.]+$/, '') + '.jpg';
+          } else if (file.size > MAX_DOC_BYTES) {
+            throw new Error('PDF exceeds the 2 MB maximum file size.');
+          }
+
+          var prev = docMetas[slotKey];
+          var backendOn = Boolean(window.API && window.API.isBackendMode());
+          if (!backendOn && prev && prev.id && window.DB && window.DB.deleteDocument) {
+            await window.DB.deleteDocument(prev.id);
+          }
+
+          var docId = 'doc-' + slotKey + '-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 900 + 100);
+          var slotDef = DOC_SLOTS.find(function (s) { return s.key === slotKey; });
+          var meta = {
+            id: docId,
+            slot: slotKey,
+            slotLabel: slotDef ? slotDef.label : slotKey,
+            name: uploadName,
+            size: finalBlob.size,
+            type: finalType,
+            uploadedAt: new Date().toISOString()
+          };
+
+          if (backendOn) {
+            docBlobs[slotKey] = { blob: finalBlob, uploadName: uploadName };
+          } else {
+            var saved = await window.DB.saveDocument(docId, finalBlob, meta);
+            if (!saved) {
+              throw new Error('Could not store document in browser database.');
+            }
+          }
+
+          docMetas[slotKey] = meta;
+          renderDocSlot(slotKey);
+          scheduleDraftSave();
+          announce(meta.slotLabel + ' uploaded: ' + meta.name);
+        } catch (err) {
+          if (card) card.classList.add('has-error');
+          if (errSpan) {
+            errSpan.textContent = 'Error: ' + (err && err.message ? err.message : 'Failed to process file.');
+            errSpan.style.display = 'block';
+          }
+        }
+      }
+
+      document.getElementById('docSlotsGrid').addEventListener('change', function (e) {
+        var input = e.target;
+        if (!input || input.type !== 'file') return;
+        var card = input.closest('.doc-slot-card');
+        if (!card) return;
+        var file = input.files && input.files[0];
+        if (file) handleFileSelect(card.dataset.slot, file);
+      });
+
+      document.getElementById('docSlotsGrid').addEventListener('click', function (e) {
+        var btn = e.target.closest('.doc-remove-btn');
+        if (!btn) return;
+        var slotKey = btn.dataset.removeSlot;
+        var prev = docMetas[slotKey];
+        delete docMetas[slotKey];
+        delete docBlobs[slotKey];
+        var input = document.getElementById('file-' + slotKey);
+        if (input) input.value = '';
+        if ((!window.API || !window.API.isBackendMode()) && prev && prev.id && window.DB && window.DB.deleteDocument) {
+          window.DB.deleteDocument(prev.id);
+        }
+        renderDocSlot(slotKey);
+        scheduleDraftSave();
+      });
+
+      /* ---------------- Review summary ---------------- */
+      function renderReviewSummary() {
+        var container = document.getElementById('reviewSummaryContainer');
+        if (!container) return;
+        var esc = window.DB ? window.DB.escapeHtml : function (s) { return String(s); };
+        var p = getCurrentProfileObject();
+
+        function row(dt, dd) {
+          var safeVal = (dd === null || dd === undefined || String(dd).trim() === '') ? 'Not provided' : String(dd);
+          return '<div class="review-item"><dt>' + esc(dt) + '</dt><dd>' + esc(safeVal) + '</dd></div>';
+        }
+
+        function section(title, stepNum, rowsHtml) {
+          return (
+            '<div class="review-section-card">' +
+              '<div class="review-section-head">' +
+                '<h3>' + esc(title) + '</h3>' +
+                '<button type="button" class="review-edit-btn" data-jump-step="' + stepNum + '">Edit</button>' +
+              '</div>' +
+              '<dl class="review-dl">' + rowsHtml + '</dl>' +
+            '</div>'
+          );
+        }
+
+        var docSummary = DOC_SLOTS.map(function (s) {
+          var m = docMetas[s.key];
+          return row(s.label, m ? (m.name + ' (' + formatBytes(m.size) + ')') : (s.required ? 'Missing' : 'Not uploaded'));
+        }).join('');
+
+        var pinStr = (p.lat !== null && p.lng !== null) ? (p.lat.toFixed(5) + ', ' + p.lng.toFixed(5)) : 'Not placed';
+
+        container.innerHTML =
+          section('1. Organization', 1,
+            row('NGO Name', p.name) +
+            row('Category', p.category) +
+            row('Year Founded', p.yearFounded) +
+            row('Website', p.website) +
+            '<div class="review-item" style="grid-column:1 / -1;"><dt>Mission</dt><dd>' + esc(p.mission) + '</dd></div>'
+          ) +
+          section('2. Registration details', 2,
+            row('Registration Type', p.regType) +
+            row('Registration Number', p.regNumber) +
+            row('Registration Year', p.regYear) +
+            row('State', p.state) +
+            row('PAN', p.pan) +
+            row('12A / 80G / FCRA', [p.reg12A, p.reg80G, p.fcra].filter(Boolean).join(', ') || 'None provided')
+          ) +
+          section('3. Contact & location', 3,
+            '<div class="review-item" style="grid-column:1 / -1;"><dt>Address</dt><dd>' + esc(p.address) + '</dd></div>' +
+            row('City & State', [p.city, p.locState].filter(Boolean).join(', ')) +
+            row('PIN Code', p.pin) +
+            row('Contact Person', p.contactName) +
+            row('Phone', p.phone) +
+            row('Email', p.email) +
+            row('Map Pin', pinStr)
+          ) +
+          section('4. Payments', 4,
+            row('UPI ID', p.upiId) +
+            row('Payee Name', p.upiPayee)
+          ) +
+          section('5. Documents', 5, docSummary);
+
+        // Risk summary notice on review step
+        var riskBanner = document.getElementById('reviewRiskBanner');
+        if (riskBanner && window.DB && window.DB.computeRiskFlags) {
+          var flags = window.DB.computeRiskFlags(p, editNgoId || '__new__', getDocumentIdsList().length);
+          var significant = flags.filter(function (f) { return f.rule !== 'incomplete_optional'; });
+          if (significant.length > 0) {
+            riskBanner.hidden = false;
+            riskBanner.innerHTML = '<strong>Review notes:</strong> ' + significant.map(function (f) { return esc(f.text); }).join(' ');
+          } else {
+            riskBanner.hidden = true;
+          }
+        }
+      }
+
+      document.getElementById('reviewSummaryContainer').addEventListener('click', function (e) {
+        var btn = e.target.closest('.review-edit-btn');
+        if (!btn) return;
+        var s = Number(btn.dataset.jumpStep);
+        if (s >= 1 && s <= 5) goToStep(s);
+      });
+
+      /* ---------------- Show/Hide password toggles ---------------- */
+      function wirePwdToggle(btnId, inputId, labelWord) {
+        var btn = document.getElementById(btnId);
+        var inp = document.getElementById(inputId);
+        if (!btn || !inp) return;
+        btn.addEventListener('click', function () {
+          var shown = inp.type === 'text';
+          inp.type = shown ? 'password' : 'text';
+          btn.setAttribute('aria-pressed', String(!shown));
+          btn.setAttribute('aria-label', (shown ? 'Show ' : 'Hide ') + labelWord);
+          btn.textContent = shown ? 'Show' : 'Hide';
+        });
+      }
+      wirePwdToggle('togglePwdBtn', 'operatorPassword', 'password');
+      wirePwdToggle('toggleConfirmBtn', 'operatorConfirm', 'confirm password');
+
+      /* ---------------- Form event listeners ---------------- */
+      var form = document.getElementById('ngoRegForm');
+
+      form.addEventListener('input', function (e) {
+        var target = e.target;
+        if (target.id === 'mission') updateMissionCounter();
+        if (target.id === 'operatorPassword') updatePasswordStrength();
+        if (target.id === 'regState' && !val('locState')) setVal('locState', target.value);
+        if (target.getAttribute('aria-invalid') === 'true') validateField(target);
+        scheduleDraftSave();
+      });
+
+      form.addEventListener('blur', function (e) {
+        var target = e.target;
+        if (!target.matches || !target.matches('input, select, textarea')) return;
+        if (target.type === 'file' || target.type === 'hidden') return;
+        if (target.value.trim() !== '' || target.hasAttribute('required')) {
+          validateField(target);
+        }
+        refreshStepWarnings();
+      }, true);
+
+      document.getElementById('wizardBackBtn').addEventListener('click', function () {
+        if (currentStep > 1) goToStep(currentStep - 1);
+      });
+
+      document.getElementById('wizardNextBtn').addEventListener('click', function () {
+        if (!validateStep(currentStep)) return;
+        if (currentStep < TOTAL_STEPS) goToStep(currentStep + 1);
+      });
+
+      document.getElementById('wizardStepsNav').addEventListener('click', function (e) {
+        var btn = e.target.closest('.wizard-step-btn');
+        if (!btn) return;
+        var targetStep = Number(btn.dataset.step);
+        if (targetStep === currentStep) return;
+        if (targetStep < currentStep) {
+          goToStep(targetStep);
+          return;
+        }
+        // Validate sequential steps up to target
+        for (var s = currentStep; s < targetStep; s++) {
+          if (!validateStep(s)) {
+            goToStep(s);
+            return;
+          }
+        }
+        goToStep(targetStep);
+      });
+
+      document.getElementById('discardDraftBtn').addEventListener('click', function () {
+        if (window.DB && window.DB.clearNgoRegDraft) window.DB.clearNgoRegDraft();
+        Object.keys(docMetas).forEach(function (k) {
+          if (docMetas[k] && docMetas[k].id && window.DB && window.DB.deleteDocument) {
+            window.DB.deleteDocument(docMetas[k].id);
+          }
+        });
+        docMetas = {};
+        form.reset();
+        updateMapCoordsDisplay(null, null);
+        renderAllDocSlots();
+        updateMissionCounter();
+        updatePasswordStrength();
+        updateCompletenessUI();
+        refreshStepWarnings();
+        document.getElementById('draftBanner').hidden = true;
+        goToStep(1);
+        showToast('Saved draft discarded.');
+      });
+
+      /* ---------------- Form Submit ---------------- */
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        for (var s = 1; s <= TOTAL_STEPS; s++) {
+          if (!validateStep(s)) {
+            goToStep(s);
+            return;
+          }
+        }
+
+        if (!window.DB || !window.Auth) {
+          showToast('Application storage is not initialized.');
+          return;
+        }
+
+        var submitBtn = document.getElementById('wizardSubmitBtn');
+        submitBtn.disabled = true;
+        submitBtn.textContent = editNgoId ? 'Saving changes…' : 'Submitting…';
+
+        try {
+          var profile = getCurrentProfileObject();
+          var docIds = getDocumentIdsList();
+          var now = new Date().toISOString();
+          var backendOn = Boolean(window.API && window.API.isBackendMode());
+
+          if (backendOn) {
+            if (editNgoId && existingEditNgo) {
+              var patchRes = await window.API.patch('/ngos/' + encodeURIComponent(editNgoId) + '/profile', profile);
+              if (!patchRes.ok) {
+                var patchErrBox = document.getElementById('stepGlobalError');
+                if (patchErrBox) {
+                  patchErrBox.textContent = (patchRes.error && patchRes.error.message) || 'Could not save NGO changes.';
+                  patchErrBox.hidden = false;
+                }
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save NGO changes';
+                return;
+              }
+              if (window.Auth && window.Auth.updateCachedNgo) window.Auth.updateCachedNgo(patchRes.data.ngo);
+              window.DB.clearNgoRegDraft();
+              showToast('NGO profile saved! Returning to approval status…');
+              setTimeout(function () {
+                window.location.href = 'pending-approval.html?ngo=' + encodeURIComponent(editNgoId);
+              }, 900);
+              return;
+            }
+
+            if (!docBlobs.regCert || !docBlobs.idProof) {
+              var docErr = document.getElementById('stepGlobalError');
+              if (docErr) {
+                docErr.textContent = 'Please upload both your Registration Certificate and Authorized Person ID Proof.';
+                docErr.hidden = false;
+              }
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Submit NGO application';
+              goToStep(5);
+              return;
+            }
+
+            var fd = new FormData();
+            var operatorEmailBackend = val('operatorEmail').toLowerCase();
+            fd.append('payload', JSON.stringify({
+              operatorName: val('operatorName'),
+              operatorEmail: operatorEmailBackend,
+              password: document.getElementById('operatorPassword').value,
+              profile: profile
+            }));
+            Object.keys(docBlobs).forEach(function (slotKey) {
+              var entry = docBlobs[slotKey];
+              if (entry && entry.blob) {
+                var apiSlot = slotKey === 'idProof' ? 'authIdProof' : slotKey;
+                fd.append(apiSlot, entry.blob, entry.uploadName || (apiSlot + '.jpg'));
+              }
+            });
+
+            var regApiRes = await window.API.upload('/ngos/register', fd);
+            if (!regApiRes.ok) {
+              var msg = (regApiRes.error && regApiRes.error.message) || 'Could not register NGO.';
+              if (regApiRes.status === 409) {
+                setFieldError(document.getElementById('operatorEmail'), msg);
+              } else {
+                var globalErrB = document.getElementById('stepGlobalError');
+                if (globalErrB) {
+                  globalErrB.textContent = msg;
+                  globalErrB.hidden = false;
+                }
+              }
+              submitBtn.disabled = false;
+              submitBtn.textContent = 'Submit NGO application';
+              goToStep(6);
+              return;
+            }
+
+            if (window.Auth && window.Auth.setSessionFromServer) {
+              window.Auth.setSessionFromServer(regApiRes.data.user, regApiRes.data.ngo);
+            }
+            window.DB.clearNgoRegDraft();
+            showToast('NGO registration submitted! Redirecting to status page…');
+            setTimeout(function () {
+              window.location.href = 'pending-approval.html?ngo=' + encodeURIComponent(regApiRes.data.ngo.id);
+            }, 900);
+            return;
+          }
+
+          if (editNgoId && existingEditNgo) {
+            var sess = window.Auth.getSession();
+            var updatedFlags = window.DB.computeRiskFlags(profile, editNgoId, docIds.length);
+            var updatedNgo = Object.assign({}, existingEditNgo, {
+              name: profile.name,
+              profile: profile,
+              documents: docIds,
+              riskFlags: updatedFlags,
+              reviewHistory: (existingEditNgo.reviewHistory || []).concat([{
+                date: now,
+                by: sess ? sess.email : 'ngo',
+                action: 'profile_updated',
+                reason: 'NGO profile and supporting documents updated by representative.'
+              }])
+            });
+            window.DB.saveNgo(updatedNgo);
+            window.DB.clearNgoRegDraft();
+            window.DB.addAuditEvent({
+              color: 'blue',
+              actorEmail: sess ? sess.email : profile.email,
+              actorRole: (sess && sess.role) || 'ngo',
+              action: 'ngo_profile_updated',
+              text: 'NGO profile updated: ' + profile.name
+            });
+            showToast('NGO profile saved! Returning to approval status…');
+            setTimeout(function () {
+              window.location.href = 'pending-approval.html?ngo=' + encodeURIComponent(editNgoId);
+            }, 900);
+            return;
+          }
+
+          var operatorEmail = val('operatorEmail').toLowerCase();
+          if (accountEmailExists(operatorEmail)) {
+            setFieldError(document.getElementById('operatorEmail'), 'An account with this email already exists.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit NGO application';
+            goToStep(6);
+            return;
+          }
+
+          var newNgoId = 'ngo-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 900 + 100);
+          var riskFlags = window.DB.computeRiskFlags(profile, newNgoId, docIds.length);
+
+          var regResult = await window.Auth.registerNgoOperator({
+            name: val('operatorName'),
+            email: operatorEmail,
+            phone: profile.phone,
+            password: document.getElementById('operatorPassword').value,
+            ngoId: newNgoId
+          });
+
+          if (!regResult || !regResult.ok) {
+            var globalErr = document.getElementById('stepGlobalError');
+            if (globalErr) {
+              globalErr.textContent = (regResult && regResult.error) || 'Could not create NGO account.';
+              globalErr.hidden = false;
+            }
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit NGO application';
+            return;
+          }
+
+          var ngoRecord = {
+            id: newNgoId,
+            slug: slugify(profile.name),
+            name: profile.name,
+            status: 'pending',
+            submittedAt: now,
+            decidedAt: null,
+            ownerUserId: regResult.userId,
+            profile: profile,
+            documents: docIds,
+            checklist: {},
+            riskFlags: riskFlags,
+            reviewHistory: [
+              { date: now, by: operatorEmail, action: 'submitted', reason: 'NGO registration application submitted.' }
+            ],
+            messages: [],
+            verificationLevel: 'none'
+          };
+
+          window.DB.saveNgo(ngoRecord);
+          window.DB.clearNgoRegDraft();
+          window.DB.addAuditEvent({
+            color: 'green',
+            actorEmail: operatorEmail,
+            actorRole: 'ngo',
+            action: 'ngo_submitted',
+            text: 'New NGO registered: ' + profile.name + ' (status: pending review)'
+          });
+
+          showToast('NGO registration submitted! Redirecting to status page…');
+          setTimeout(function () {
+            window.location.href = 'pending-approval.html?ngo=' + encodeURIComponent(newNgoId);
+          }, 900);
+        } catch (err) {
+          var box = document.getElementById('stepGlobalError');
+          if (box) {
+            box.textContent = 'Submission failed: ' + (err && err.message ? err.message : 'Unexpected error.');
+            box.hidden = false;
+          }
+          submitBtn.disabled = false;
+          submitBtn.textContent = editNgoId ? 'Save NGO changes' : 'Submit NGO application';
+        }
+      });
+
+      /* ---------------- Initialization (Edit mode vs Draft restore) ---------------- */
+      (async function initPage() {
+        var draft = (window.DB && window.DB.getNgoRegDraft) ? window.DB.getNgoRegDraft() : null;
+
+        if (reqEditId && window.DB && window.Auth) {
+          var backendModeEdit = Boolean(window.API && window.API.isBackendMode());
+          if (backendModeEdit && typeof window.Auth.init === 'function') {
+            await window.Auth.init(false);
+          }
+          var sess = window.Auth.getSession();
+          var ownedNgo = (!backendModeEdit && sess) ? window.DB.getNgoForUser(sess.userId) : null;
+          var targetNgo = null;
+          if (backendModeEdit && sess) {
+            var ngoApiRes = await window.API.get('/ngos/' + encodeURIComponent(reqEditId), { redirectOn401: false });
+            if (ngoApiRes.ok && ngoApiRes.data) targetNgo = ngoApiRes.data.ngo;
+          } else {
+            targetNgo = window.DB.getNgoById(reqEditId);
+          }
+          var ownsTarget = Boolean(
+            sess && targetNgo &&
+            (targetNgo.ownerUserId === sess.userId || (ownedNgo && ownedNgo.id === targetNgo.id) || (sess.ngoId && sess.ngoId === targetNgo.id))
+          );
+          if (ownsTarget && (targetNgo.status === 'pending' || targetNgo.status === 'needs_info')) {
+            editNgoId = targetNgo.id;
+            existingEditNgo = targetNgo;
+            document.getElementById('pageMainHeading').textContent = 'Edit NGO Profile & Documents';
+            document.getElementById('wizardSubmitBtn').textContent = 'Save NGO changes';
+            document.getElementById('operatorAccountFields').hidden = true;
+            ['operatorName', 'operatorEmail', 'operatorPassword', 'operatorConfirm'].forEach(function (fid) {
+              var inp = document.getElementById(fid);
+              if (inp) inp.removeAttribute('required');
+            });
+            var accNote = document.getElementById('editAccountNotice');
+            accNote.hidden = false;
+            accNote.textContent = 'Signed in as ' + sess.email + '. Review your updated details below and save changes.';
+
+            // Reconstruct document metadata slots
+            var loadedMetas = {};
+            if (backendModeEdit && Array.isArray(targetNgo.documentMeta)) {
+              targetNgo.documentMeta.forEach(function (dm) {
+                var sk = dm.slot === 'authIdProof' ? 'idProof' : (dm.slot || 'otherProof');
+                loadedMetas[sk] = {
+                  id: dm.id,
+                  slot: sk,
+                  slotLabel: dm.slotLabel || sk,
+                  name: dm.originalName || 'Document',
+                  size: dm.sizeBytes || 0,
+                  type: dm.mimeType || 'application/octet-stream'
+                };
+              });
+            } else {
+              var docIds = Array.isArray(targetNgo.documents) ? targetNgo.documents : [];
+              for (var i = 0; i < docIds.length; i++) {
+                var rec = await window.DB.getDocument(docIds[i]);
+                if (rec) {
+                  var slotKey = rec.slot || (DOC_SLOTS[i] ? DOC_SLOTS[i].key : 'otherProof');
+                  loadedMetas[slotKey] = {
+                    id: rec.id,
+                    slot: slotKey,
+                    slotLabel: rec.slotLabel || slotKey,
+                    name: rec.name || 'Document',
+                    size: rec.size || 0,
+                    type: rec.type || 'application/octet-stream',
+                    uploadedAt: rec.uploadedAt || ''
+                  };
+                }
+              }
+            }
+
+            applyDataToForm({
+              profile: targetNgo.profile || {},
+              docMetas: loadedMetas
+            }, null);
+            goToStep(1, true);
+            return;
+          }
+        }
+
+        if (draft) {
+          var bannerMsg = isReapply
+            ? 'Previous application loaded into a fresh draft. Review and update your details.'
+            : 'Saved registration draft restored automatically.';
+          applyDataToForm(draft, bannerMsg);
+          var resumeStep = (draft.currentStep >= 1 && draft.currentStep <= TOTAL_STEPS) ? draft.currentStep : 1;
+          goToStep(resumeStep, true);
+        } else {
+          updateMissionCounter();
+          renderAllDocSlots();
+          updateCompletenessUI();
+          goToStep(1, true);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>

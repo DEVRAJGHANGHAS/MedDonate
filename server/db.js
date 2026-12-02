@@ -1,0 +1,89 @@
+/* =====================================================================
+   MONGODB CONNECTION MANAGER (server/db.js)
+   Connects Mongoose to local MongoDB (MONGODB_URI, default meddonate),
+   retries briefly on startup, and gives clear troubleshooting instructions
+   if the local MongoDB daemon is not running.
+   ===================================================================== */
+'use strict';
+
+var mongoose = require('mongoose');
+var config = require('./config');
+
+var READY_STATE_LABELS = {
+  0: 'disconnected',
+  1: 'connected',
+  2: 'connecting',
+  3: 'disconnecting'
+};
+
+function sleep(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+function getDbNameFromUri(uri) {
+  try {
+    var clean = String(uri || '').split('?')[0];
+    var parts = clean.split('/');
+    return parts[parts.length - 1] || 'meddonate';
+  } catch (e) {
+    return 'meddonate';
+  }
+}
+
+async function connectDb(customUri, retries) {
+  var uri = customUri || config.mongoUri;
+  var maxAttempts = typeof retries === 'number' ? retries : 3;
+
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await mongoose.connect(uri, {
+        serverSelectionTimeoutMS: 4000
+      });
+      return mongoose.connection;
+    } catch (err) {
+      if (attempt >= maxAttempts) {
+        var dbName = getDbNameFromUri(uri);
+        var helpMsg = [
+          'Unable to connect to MongoDB at ' + uri + '.',
+          'Please make sure your local MongoDB server is running, then verify with:',
+          '  mongosh "' + uri + '" --eval "db.runCommand({ ping: 1 })"',
+          'Underlying error (' + dbName + '): ' + (err && err.message ? err.message : String(err))
+        ].join('\n');
+        var wrapped = new Error(helpMsg);
+        wrapped.cause = err;
+        throw wrapped;
+      }
+      if (!config.isTest) {
+        console.warn('[DB] Connection attempt ' + attempt + ' failed; retrying in 1.5s...');
+      }
+      await sleep(1500);
+    }
+  }
+  return mongoose.connection;
+}
+
+async function disconnectDb() {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
+}
+
+function getDbHealth() {
+  var state = mongoose.connection.readyState;
+  return {
+    dbConnected: state === 1,
+    dbState: READY_STATE_LABELS[state] || 'unknown',
+    dbName: (mongoose.connection.db && mongoose.connection.db.databaseName) || getDbNameFromUri(config.mongoUri)
+  };
+}
+
+module.exports = {
+  connectDb: connectDb,
+  disconnectDb: disconnectDb,
+  getDbHealth: getDbHealth,
+  getDbNameFromUri: getDbNameFromUri
+};

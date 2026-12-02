@@ -59,13 +59,26 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(42, 118, 99, 0.085), transparent 46%),
+    radial-gradient(circle at 90% 10%, rgba(227, 162, 63, 0.08), transparent 42%);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 15.5px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
+}
+
+body.dark-mode {
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(78, 154, 130, 0.14), transparent 46%),
+    radial-gradient(circle at 88% 10%, rgba(227, 162, 63, 0.08), transparent 40%);
+}
+
+body:has(#siteFooter),
+body.auth-page {
   display: flex;
   flex-direction: column;
 }
@@ -153,6 +166,7 @@ body.dark-mode .site-navbar {
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(31, 92, 78, 0.28);
 }
 
 .site-nav-links {
@@ -180,6 +194,95 @@ body.dark-mode .site-navbar {
   background: var(--green-100);
   color: var(--green-700);
   font-weight: 600;
+}
+
+/* Navigation dropdown ("For NGOs") */
+.site-nav-dropdown {
+  position: relative;
+}
+
+.site-nav-dropdown-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.site-nav-dropdown-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.site-nav-dropdown-btn.active {
+  background: var(--green-100);
+  color: var(--green-700);
+  font-weight: 600;
+}
+
+.site-nav-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 0;
+  min-width: 196px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  z-index: 120;
+}
+
+.site-nav-dropdown-menu[hidden] {
+  display: none;
+}
+
+.site-nav-dropdown-menu a {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.site-nav-dropdown-menu a:hover,
+.site-nav-dropdown-menu a.is-active {
+  background: var(--green-100);
+  color: var(--green-800);
+}
+
+body.dark-mode .site-nav-dropdown-menu a:hover,
+body.dark-mode .site-nav-dropdown-menu a.is-active,
+:root[data-theme="dark"] .site-nav-dropdown-menu a:hover,
+:root[data-theme="dark"] .site-nav-dropdown-menu a.is-active {
+  background: rgba(16, 185, 129, 0.16);
+  color: #a7f3d0;
+}
+
+.site-mobile-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+}
+
+.site-mobile-group-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  padding: 4px 12px 2px;
+}
+
+.site-nav-sublink {
+  padding-inline-start: 22px;
 }
 
 body.dark-mode .site-nav-link.active {
@@ -239,12 +342,15 @@ body.dark-mode .site-nav-link.active {
 }
 
 .btn-primary {
-  background: var(--green-700);
+  background: linear-gradient(135deg, var(--green-700), #2b7b66);
   color: #ffffff;
+  box-shadow: 0 4px 12px rgba(31, 92, 78, 0.22);
 }
 
 .btn-primary:hover {
-  background: var(--green-600);
+  background: linear-gradient(135deg, var(--green-600), var(--green-700));
+  box-shadow: 0 6px 16px rgba(31, 92, 78, 0.3);
+  transform: translateY(-1px);
 }
 
 .btn-gold {
@@ -399,8 +505,8 @@ body.dark-mode .pub-eyebrow {
   max-width: 1120px;
   margin: 0 auto 26px;
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
-  gap: 26px;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr 1.2fr;
+  gap: 24px;
 }
 
 .site-footer h4 {
@@ -537,4 +643,89 @@ body.dark-mode .site-footer ul a:hover {
   * {
     scroll-behavior: auto !important;
   }
+}
+
+/* ========================== AUTH GUARD & USER MENU ========================== */
+html.auth-checking body {
+  visibility: hidden !important;
+}
+
+.site-user-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.site-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.site-user-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--green-700);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.site-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.site-role-badge.role-admin {
+  background: var(--gold-100);
+  color: var(--gold-600);
+}
+
+.site-role-badge.role-volunteer {
+  background: var(--blue-100);
+  color: var(--blue-600);
+}
+
+.site-role-badge.role-ngo {
+  background: var(--blue-100);
+  color: var(--blue-600);
+}
+
+.site-role-badge.role-donor {
+  background: var(--green-100);
+  color: var(--green-700);
+}
+
+.site-readonly-banner {
+  background: var(--gold-100);
+  border: 1px solid rgba(200, 134, 42, 0.35);
+  color: var(--ink);
+  border-radius: var(--radius-card);
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }

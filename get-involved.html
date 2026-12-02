@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MedDonate — Get Involved, Donate & Volunteer</title>
+  <title>MedDonate — Donate Medicines &amp; Active Campaigns</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -43,6 +43,9 @@
       grid-template-columns: 1.35fr 0.95fr;
       gap: 28px;
       align-items: center;
+      border-top: 4px solid var(--green-700);
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+      box-shadow: 0 10px 28px rgba(22, 56, 47, 0.07);
     }
     .gi-campaign-meta {
       display: flex;
@@ -101,8 +104,13 @@
     .gi-cstat {
       padding: 16px;
       border-radius: var(--radius-sm);
-      background: var(--surface-2);
+      background: var(--surface);
       border: 1px solid var(--border);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .gi-cstat:hover {
+      transform: translateY(-2px);
+      border-color: var(--green-700);
     }
     .gi-cstat strong {
       display: block;
@@ -378,13 +386,12 @@
     <!-- Hero -->
     <section class="gi-hero">
       <div class="pub-container">
-        <span class="pub-badge">🤝 Take Action Today</span>
-        <h1>Every Rupee, Verified Medicine, and Volunteer Hour Saves Lives</h1>
-        <p>Support our active rural relief drives directly. Fund emergency clinics, schedule a pharmacist-verified medicine drop-off, or join our field logistics volunteers.</p>
+        <span class="pub-badge">💊 Take Action Today</span>
+        <h1>Every Verified Medicine Pack Saves Lives</h1>
+        <p>Support our active rural relief drives directly by scheduling a pharmacist-verified medicine drop-off or doorstep pickup.</p>
         <div class="gi-quick-links">
-          <a class="pub-btn pub-btn-primary" href="#donate-forms" data-jump-tab="money">💙 Donate Funds</a>
-          <a class="pub-btn pub-btn-secondary" href="#donate-forms" data-jump-tab="medicine">💊 Donate Medicines</a>
-          <a class="pub-btn pub-btn-secondary" href="#donate-forms" data-jump-tab="volunteer">🙋 Become a Volunteer</a>
+          <a class="pub-btn pub-btn-primary" href="#donate-forms" data-jump-tab="medicine">💊 Donate Medicines</a>
+          <a class="pub-btn pub-btn-secondary" href="#urgent-needs">🚨 Urgent Shortages</a>
         </div>
       </div>
     </section>
@@ -397,7 +404,7 @@
             <span class="pub-badge">🔥 Featured Campaign</span>
             <h2>Rural Clinic Support &amp; Monsoon Medical Aid 2026</h2>
           </div>
-          <a href="ngo-dashboard.html" class="pub-btn pub-btn-secondary">View NGO Operations →</a>
+          <a href="about.html" class="pub-btn pub-btn-secondary">Impact &amp; Story →</a>
         </div>
         <article class="pub-card gi-campaign-card">
           <div>
@@ -407,25 +414,25 @@
               <span class="gi-pill">🕒 Ends Dec 31, 2026</span>
             </div>
             <h3 style="margin:0 0 10px;font-family:var(--font-display);font-size:1.45rem;">Delivering Essential Antibiotics, ORS &amp; Chronic Care Kits</h3>
-            <p style="margin:0;color:var(--text-muted);font-size:15px;">Funds cover cold-chain transport, licensed pharmacist batch verification, QR batch labeling, and mobile camp kits for flood-affected villages.</p>
+            <p style="margin:0;color:var(--text-muted);font-size:15px;">Every medicine pack undergoes licensed screening, cold-chain transport, QR batch labeling, and dispatch to mobile camps in underserved villages.</p>
             <div class="gi-progress-wrap">
               <div class="gi-progress-row">
-                <strong id="giCampRaisedText">₹60,000 raised</strong>
-                <span id="giCampPctText" style="color:var(--text-muted);">60% of ₹1,00,000 goal</span>
+                <strong id="giCampRaisedText">600 packs donated</strong>
+                <span id="giCampPctText" style="color:var(--text-muted);">60% of 1,000 pack goal</span>
               </div>
               <div class="gi-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" id="giCampProgressBar">
                 <div class="gi-progress-fill" id="giCampProgressFill"></div>
               </div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
-              <button type="button" class="pub-btn pub-btn-primary" data-jump-tab="money">Support This Campaign</button>
+              <button type="button" class="pub-btn pub-btn-primary" data-jump-tab="medicine">Donate Medicines</button>
               <a href="donor-dashboard.html" class="pub-btn pub-btn-secondary">Track Your Impact</a>
             </div>
           </div>
           <div class="gi-campaign-stats">
             <div class="gi-cstat">
               <strong id="giCampDonorCount">84</strong>
-              <span>Verified Contributors</span>
+              <span>Verified Donors</span>
             </div>
             <div class="gi-cstat">
               <strong>14 Clinics</strong>
@@ -436,7 +443,7 @@
               <span>Batch Traceability</span>
             </div>
             <div class="gi-cstat">
-              <strong>80G Tax</strong>
+              <strong>Verified</strong>
               <span>Instant PDF Receipts</span>
             </div>
           </div>
@@ -458,84 +465,19 @@
       </div>
     </section>
 
-    <!-- 3. Donate Money / Medicine / Volunteer Forms -->
+    <!-- 3. Donate Medicine Form -->
     <section class="pub-section" id="donate-forms">
       <div class="pub-container">
         <div class="pub-section-head">
           <div>
-            <span class="pub-badge">📋 Action Forms</span>
-            <h2>Choose How You Want to Contribute</h2>
+            <span class="pub-badge">💊 Medicine Pledge</span>
+            <h2>Donate Unused, Unexpired Medicines</h2>
           </div>
-          <p class="pub-sub">All pledges save securely to your browser workspace and sync directly with Donor &amp; NGO dashboards.</p>
-        </div>
-
-        <div class="gi-tabs" role="tablist" aria-label="Contribution options">
-          <button type="button" class="gi-tab-btn" role="tab" id="tabMoney" aria-selected="true" aria-controls="panelMoney" data-form-tab="money">💙 Donate Money</button>
-          <button type="button" class="gi-tab-btn" role="tab" id="tabMedicine" aria-selected="false" aria-controls="panelMedicine" data-form-tab="medicine">💊 Donate Medicine</button>
-          <button type="button" class="gi-tab-btn" role="tab" id="tabVolunteer" aria-selected="false" aria-controls="panelVolunteer" data-form-tab="volunteer">🙋 Volunteer</button>
-        </div>
-
-        <!-- Money Form -->
-        <div class="pub-card gi-form-panel is-active" id="panelMoney" role="tabpanel" aria-labelledby="tabMoney">
-          <h3 style="margin:0 0 6px;font-family:var(--font-display);">Make a Monetary Contribution</h3>
-          <p style="margin:0 0 18px;color:var(--text-muted);font-size:14.5px;">Generates an instant receipt number viewable in your Donor Dashboard Receipt Center.</p>
-          <form id="giMoneyForm" novalidate>
-            <div style="margin-bottom:8px;font-size:13.5px;font-weight:700;">Select Amount</div>
-            <div class="gi-preset-row" id="giPresetRow">
-              <button type="button" class="gi-preset-btn is-active" data-amount="500">₹500</button>
-              <button type="button" class="gi-preset-btn" data-amount="1500">₹1,500</button>
-              <button type="button" class="gi-preset-btn" data-amount="5000">₹5,000</button>
-              <button type="button" class="gi-preset-btn" data-amount="10000">₹10,000</button>
-            </div>
-            <div class="gi-form-grid">
-              <div class="form-group">
-                <label for="moneyAmount">Amount (₹ INR) *</label>
-                <input id="moneyAmount" type="number" min="100" step="50" value="500" required>
-                <div class="gi-field-err" id="moneyAmountErr">Please enter at least ₹100.</div>
-              </div>
-              <div class="form-group">
-                <label for="moneyCampaign">Campaign *</label>
-                <select id="moneyCampaign" required>
-                  <option value="Rural Clinic Support">Rural Clinic Support</option>
-                  <option value="Monsoon Medical Aid 2026">Monsoon Medical Aid 2026</option>
-                  <option value="Maternal Care Kits">Maternal Care Kits</option>
-                  <option value="Cold-Chain Transport Fund">Cold-Chain Transport Fund</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="moneyName">Full Name *</label>
-                <input id="moneyName" type="text" placeholder="e.g. Aarav Sharma" required>
-                <div class="gi-field-err" id="moneyNameErr">Please enter your full name.</div>
-              </div>
-              <div class="form-group">
-                <label for="moneyPhone">10-Digit Mobile Number *</label>
-                <input id="moneyPhone" type="tel" placeholder="9876543210" maxlength="14" required>
-                <div class="gi-field-err" id="moneyPhoneErr">Enter a valid 10-digit Indian mobile number.</div>
-              </div>
-              <div class="form-group">
-                <label for="moneyEmail">Email for Receipt *</label>
-                <input id="moneyEmail" type="email" placeholder="you@example.com" required>
-                <div class="gi-field-err" id="moneyEmailErr">Enter a valid email address.</div>
-              </div>
-              <div class="form-group">
-                <label for="moneyMethod">Payment Method</label>
-                <select id="moneyMethod">
-                  <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
-                  <option value="Card">Debit / Credit Card</option>
-                  <option value="NetBanking">Net Banking</option>
-                </select>
-              </div>
-            </div>
-            <div class="gi-form-actions">
-              <span style="font-size:13px;color:var(--text-muted);">100% transparent batch and receipt logging.</span>
-              <button type="submit" class="pub-btn pub-btn-primary">Confirm Monetary Pledge →</button>
-            </div>
-            <div class="gi-confirmation" id="moneyConfirmation" aria-live="polite"></div>
-          </form>
+          <p class="pub-sub">All medicine pledges save cleanly to your browser workspace and sync directly with Donor &amp; NGO dashboards.</p>
         </div>
 
         <!-- Medicine Form -->
-        <div class="pub-card gi-form-panel" id="panelMedicine" role="tabpanel" aria-labelledby="tabMedicine" hidden>
+        <div class="pub-card gi-form-panel is-active" id="panelMedicine" role="tabpanel" aria-labelledby="tabMedicine">
           <h3 style="margin:0 0 6px;font-family:var(--font-display);">Pledge Unopened, Unexpired Medicines</h3>
           <p style="margin:0 0 18px;color:var(--text-muted);font-size:14.5px;">Only sealed blister packs or factory-sealed bottles with valid future expiry dates are accepted.</p>
           <form id="giMedicineForm" novalidate>
@@ -588,58 +530,22 @@
             <div class="gi-confirmation" id="medConfirmation" aria-live="polite"></div>
           </form>
         </div>
+      </div>
+    </section>
 
-        <!-- Volunteer Form -->
-        <div class="pub-card gi-form-panel" id="panelVolunteer" role="tabpanel" aria-labelledby="tabVolunteer" hidden>
-          <h3 style="margin:0 0 6px;font-family:var(--font-display);">Join the MedDonate Volunteer Network</h3>
-          <p style="margin:0 0 18px;color:var(--text-muted);font-size:14.5px;">We welcome licensed pharmacists, last-mile pickup riders, and health-camp coordinators.</p>
-          <form id="giVolunteerForm" novalidate>
-            <div class="gi-form-grid">
-              <div class="form-group">
-                <label for="volName">Full Name *</label>
-                <input id="volName" type="text" placeholder="e.g. Priya Nair" required>
-                <div class="gi-field-err" id="volNameErr">Please enter your full name.</div>
-              </div>
-              <div class="form-group">
-                <label for="volPhone">10-Digit Mobile Number *</label>
-                <input id="volPhone" type="tel" placeholder="9876543210" maxlength="14" required>
-                <div class="gi-field-err" id="volPhoneErr">Enter a valid 10-digit mobile number.</div>
-              </div>
-              <div class="form-group">
-                <label for="volEmail">Email Address *</label>
-                <input id="volEmail" type="email" placeholder="priya@example.com" required>
-                <div class="gi-field-err" id="volEmailErr">Enter a valid email address.</div>
-              </div>
-              <div class="form-group">
-                <label for="volRole">Preferred Role *</label>
-                <select id="volRole">
-                  <option value="Pharmacist Reviewer">Licensed Pharmacist Reviewer</option>
-                  <option value="Pickup Rider">Medicine Pickup Rider</option>
-                  <option value="Camp Coordinator">Health Camp Coordinator</option>
-                  <option value="Community Outreach">Community Outreach &amp; Awareness</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="volAvailability">Availability *</label>
-                <select id="volAvailability">
-                  <option value="Weekends (4–8 hrs)">Weekends (4–8 hrs/week)</option>
-                  <option value="Weekdays Evenings">Weekday Evenings</option>
-                  <option value="Full Health Camp Days">Full Health Camp Days</option>
-                  <option value="On-Call Emergency Drives">On-Call Emergency Drives</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="volCity">City / Locality *</label>
-                <input id="volCity" type="text" placeholder="e.g. Pune — Kothrud" required>
-                <div class="gi-field-err" id="volCityErr">Please enter your city or locality.</div>
-              </div>
-            </div>
-            <div class="gi-form-actions">
-              <span style="font-size:13px;color:var(--text-muted);">Orientation invites go out every Friday.</span>
-              <button type="submit" class="pub-btn pub-btn-primary">Register as Volunteer →</button>
-            </div>
-            <div class="gi-confirmation" id="volConfirmation" aria-live="polite"></div>
-          </form>
+    <!-- NGO Partner Card -->
+    <section class="pub-section" id="for-ngos" style="padding-top:12px;">
+      <div class="pub-container">
+        <div class="pub-card" style="display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:24px;">
+          <div style="max-width:60ch;">
+            <span class="pub-badge" style="margin-bottom:8px;">🏥 Partner With Us</span>
+            <h2 style="margin:0 0 6px;font-family:var(--font-display);font-size:1.45rem;">Register your NGO</h2>
+            <p style="margin:0;color:var(--text-muted);font-size:0.95rem;line-height:1.55;">Distributing medicines or organizing community health camps? Submit your NGO registration and documents for review by the platform admin to reach donors and manage QR batches.</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;" id="giNgoActions">
+            <a href="register-ngo.html" class="pub-btn pub-btn-primary">Register your NGO →</a>
+            <a href="login.html?role=ngo" class="btn btn-ghost" id="giNgoLoginLink">NGO Login</a>
+          </div>
         </div>
       </div>
     </section>
@@ -650,9 +556,9 @@
         <div class="pub-section-head">
           <div>
             <span class="pub-badge">❓ Frequently Asked Questions</span>
-            <h2>Everything Donors &amp; Volunteers Ask</h2>
+            <h2>Everything Medicine Donors Ask</h2>
           </div>
-          <p class="pub-sub">Clear safety protocols before you donate medicines or funds.</p>
+          <p class="pub-sub">Clear safety protocols before you donate unopened medicines.</p>
         </div>
         <div class="gi-faq-list" id="giFaqList">
           <div class="pub-card gi-faq-item">
@@ -660,7 +566,7 @@
               <span>What medicines can I donate through MedDonate?</span>
               <span class="gi-faq-icon" aria-hidden="true">+</span>
             </button>
-            <div class="gi-faq-panel">We accept unopened blister strips and factory-sealed syrup/bottle packs with clearly legible batch numbers and at least 3 months remaining before expiry. Opened liquids, cold-chain insulin without verified storage logs, and Schedule X narcotics cannot be accepted.</div>
+            <div class="gi-faq-panel">We accept unopened blister strips and factory-sealed syrup/bottle packs with clearly legible batch numbers and valid future expiry dates. Opened liquids and expired medicines cannot be accepted.</div>
           </div>
           <div class="pub-card gi-faq-item">
             <button type="button" class="gi-faq-trigger" aria-expanded="false">
@@ -671,24 +577,17 @@
           </div>
           <div class="pub-card gi-faq-item">
             <button type="button" class="gi-faq-trigger" aria-expanded="false">
-              <span>Can I download an 80G tax receipt for monetary donations?</span>
+              <span>Can I download an official receipt for my medicine donation?</span>
               <span class="gi-faq-icon" aria-hidden="true">+</span>
             </button>
-            <div class="gi-faq-panel">Yes. Monetary donations saved in this portal appear immediately in your Donor Dashboard under the Receipt Center, where you can export printable PDF receipts at any time.</div>
+            <div class="gi-faq-panel">Yes. Verified medicine donations appear immediately in your Donor Dashboard under the Receipt Center, where you can export printable PDF receipts (<code>NGO-YYYY-0001</code>) at any time.</div>
           </div>
           <div class="pub-card gi-faq-item">
             <button type="button" class="gi-faq-trigger" aria-expanded="false">
               <span>How does medicine pickup work once I submit a pledge?</span>
               <span class="gi-faq-icon" aria-hidden="true">+</span>
             </button>
-            <div class="gi-faq-panel">Our volunteer rider network groups pickups by locality within 24–48 hours. You can watch your contribution move from Received → Verified → Dispatched inside your Donor Dashboard tracker.</div>
-          </div>
-          <div class="pub-card gi-faq-item">
-            <button type="button" class="gi-faq-trigger" aria-expanded="false">
-              <span>Do I need medical training to volunteer?</span>
-              <span class="gi-faq-icon" aria-hidden="true">+</span>
-            </button>
-            <div class="gi-faq-panel">No! While licensed pharmacists handle batch verification, we rely heavily on community volunteers for pickup logistics, camp registration desks, and inventory packaging.</div>
+            <div class="gi-faq-panel">Our partner clinic team reviews and accepts pickups by locality within 24–48 hours. You can watch your contribution move from Received → Verified → Dispatched → Delivered inside your Donor Dashboard tracker.</div>
           </div>
           <div class="pub-card gi-faq-item">
             <button type="button" class="gi-faq-trigger" aria-expanded="false">
@@ -773,14 +672,17 @@
 
   <footer id="siteFooter"></footer>
 
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
   <script src="data.js"></script>
+  <script src="js/auth.js"></script>
   <script src="site-shared.js"></script>
   <script>
     (function () {
       'use strict';
 
-      var BASE_CAMPAIGN_RAISED = 60000;
-      var CAMPAIGN_GOAL = 100000;
+      var BASE_CAMPAIGN_PACKS = 600;
+      var CAMPAIGN_GOAL = 1000;
       var BASE_CONTRIBUTOR_COUNT = 84;
 
       var urgentNeeds = [
@@ -841,17 +743,18 @@
 
       function updateCampaignProgress() {
         var donations = (window.MedDonateDB && window.MedDonateDB.getDonations()) || [];
-        var extraMoney = 0;
-        var newMoneyCount = 0;
+        var extraUnits = 0;
+        var newCount = 0;
         donations.forEach(function (d) {
-          if (d && d.type === 'Money' && d.source === 'get-involved') {
-            extraMoney += Number(d.amount || 0);
-            newMoneyCount += 1;
+          if (d && d.type !== 'Money' && d.source === 'get-involved') {
+            var m = String(d.quantity || '').match(/(\d+)/);
+            extraUnits += Number(d.units || (m ? parseInt(m[1], 10) : 0));
+            newCount += 1;
           }
         });
 
-        var totalRaised = BASE_CAMPAIGN_RAISED + extraMoney;
-        var pct = Math.min(100, Math.round((totalRaised / CAMPAIGN_GOAL) * 100));
+        var totalUnits = BASE_CAMPAIGN_PACKS + extraUnits;
+        var pct = Math.min(100, Math.round((totalUnits / CAMPAIGN_GOAL) * 100));
 
         var raisedEl = document.getElementById('giCampRaisedText');
         var pctEl = document.getElementById('giCampPctText');
@@ -859,27 +762,24 @@
         var fillEl = document.getElementById('giCampProgressFill');
         var countEl = document.getElementById('giCampDonorCount');
 
-        if (raisedEl) raisedEl.textContent = '₹' + formatINR(totalRaised) + ' raised';
-        if (pctEl) pctEl.textContent = pct + '% of ₹' + formatINR(CAMPAIGN_GOAL) + ' goal';
+        if (raisedEl) raisedEl.textContent = formatINR(totalUnits) + ' packs donated';
+        if (pctEl) pctEl.textContent = pct + '% of ' + formatINR(CAMPAIGN_GOAL) + ' pack goal';
         if (barEl) barEl.setAttribute('aria-valuenow', String(pct));
         if (fillEl) fillEl.style.width = pct + '%';
-        if (countEl) countEl.textContent = String(BASE_CONTRIBUTOR_COUNT + newMoneyCount);
+        if (countEl) countEl.textContent = String(BASE_CONTRIBUTOR_COUNT + newCount);
       }
 
       function renderUrgentNeeds() {
         var grid = document.getElementById('giNeedsGrid');
         if (!grid) return;
-        var pledgedMeds = [];
-        try {
-          pledgedMeds = JSON.parse(localStorage.getItem('meddonate_donations') || '[]');
-        } catch (e) { pledgedMeds = []; }
+        var pledgedMeds = window.DB ? window.DB.get(window.DB.KEYS.DONOR_LISTINGS, []) : [];
 
         grid.innerHTML = urgentNeeds.map(function (item, idx) {
           var extraQty = 0;
           if (Array.isArray(pledgedMeds)) {
             pledgedMeds.forEach(function (d) {
-              if (d && String(d.medicineName || d.medicine || '').toLowerCase() === item.name.toLowerCase()) {
-                extraQty += Number(d.quantity || 0);
+              if (d && String(d.medicineName || d.medicine || d.name || '').toLowerCase() === item.name.toLowerCase()) {
+                extraQty += (parseInt(String(d.quantity || '0'), 10) || 0);
               }
             });
           }
@@ -906,33 +806,21 @@
         }).join('');
       }
 
-      function activateFormTab(tabName) {
-        var map = {
-          money: { btn: 'tabMoney', panel: 'panelMoney' },
-          medicine: { btn: 'tabMedicine', panel: 'panelMedicine' },
-          volunteer: { btn: 'tabVolunteer', panel: 'panelVolunteer' }
-        };
-        Object.keys(map).forEach(function (key) {
-          var isTarget = key === tabName;
-          var btn = document.getElementById(map[key].btn);
-          var panel = document.getElementById(map[key].panel);
-          if (btn) btn.setAttribute('aria-selected', isTarget ? 'true' : 'false');
-          if (panel) {
-            panel.classList.toggle('is-active', isTarget);
-            panel.hidden = !isTarget;
-          }
-        });
+      function activateFormTab() {
+        var panel = document.getElementById('panelMedicine');
+        if (panel) {
+          panel.classList.add('is-active');
+          panel.hidden = false;
+        }
       }
 
       function prefillDonorDefaults() {
-        if (!window.MedDonateDB) return;
-        var donor = window.MedDonateDB.getCurrentDonor();
+        var sess = window.Auth ? window.Auth.getSession() : null;
+        if (!sess || !window.DB) return;
+        var donor = window.DB.getCurrentDonor(sess.userId);
         if (!donor) return;
         var pairs = [
-          ['moneyName', donor.name],
-          ['moneyEmail', donor.email],
-          ['moneyPhone', donor.phone],
-          ['medDonorName', donor.name],
+          ['medDonorName', donor.name || sess.name],
           ['medPhone', donor.phone],
           ['medLocality', donor.address]
         ];
@@ -942,10 +830,50 @@
         });
       }
 
-      document.addEventListener('DOMContentLoaded', function () {
+      function requireLoginWithDraft(tabName, fields, confirmBoxId) {
+        if (window.Auth && window.Auth.getSession()) return window.Auth.getSession();
+        if (window.DB) {
+          window.DB.savePendingForm({
+            page: 'get-involved.html',
+            tab: tabName,
+            fields: fields
+          });
+        }
+        var nextParam = encodeURIComponent('get-involved.html#donate-forms');
+        showConfirmation(confirmBoxId,
+          '<strong>Please sign in or register to submit.</strong> Your form entries are safely saved and will auto-restore when you return.<br>' +
+          '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">' +
+            '<a class="pub-btn pub-btn-primary" href="login.html?next=' + nextParam + '">Sign In to Continue</a>' +
+            '<a class="pub-btn pub-btn-secondary" href="register.html?next=' + nextParam + '">Register as Donor</a>' +
+          '</div>'
+        );
+        toast('Sign in to finish submitting — your form data has been saved.', 'error');
+        return null;
+      }
+
+      function restorePendingFormDraft() {
+        if (!window.DB) return;
+        var draft = window.DB.getPendingForm();
+        if (!draft || draft.page !== 'get-involved.html' || !draft.fields) return;
+        if (draft.tab) activateFormTab(draft.tab);
+        Object.keys(draft.fields).forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el && draft.fields[id] !== undefined) {
+            el.value = draft.fields[id];
+          }
+        });
+        window.DB.clearPendingForm();
+        toast('Welcome back! Your saved form details have been restored.', 'success');
+      }
+
+      document.addEventListener('DOMContentLoaded', async function () {
+        if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+          await window.DB.hydrateScope();
+        }
         updateCampaignProgress();
         renderUrgentNeeds();
         prefillDonorDefaults();
+        restorePendingFormDraft();
 
         // Set min date on medicine expiry input to tomorrow
         var expiryInput = document.getElementById('medExpiry');
@@ -990,90 +918,10 @@
           });
         }
 
-        // Money presets
-        var presetRow = document.getElementById('giPresetRow');
-        var moneyAmountInput = document.getElementById('moneyAmount');
-        if (presetRow && moneyAmountInput) {
-          presetRow.addEventListener('click', function (e) {
-            var btn = e.target.closest('[data-amount]');
-            if (!btn) return;
-            presetRow.querySelectorAll('.gi-preset-btn').forEach(function (b) {
-              b.classList.remove('is-active');
-            });
-            btn.classList.add('is-active');
-            moneyAmountInput.value = btn.getAttribute('data-amount');
-          });
-        }
-
-        // Money form submit
-        var moneyForm = document.getElementById('giMoneyForm');
-        if (moneyForm) {
-          moneyForm.addEventListener('submit', function (e) {
-            e.preventDefault();
-            var amount = Number(document.getElementById('moneyAmount').value || 0);
-            var campaign = document.getElementById('moneyCampaign').value;
-            var name = document.getElementById('moneyName').value.trim();
-            var phone = document.getElementById('moneyPhone').value.trim();
-            var email = document.getElementById('moneyEmail').value.trim();
-            var method = document.getElementById('moneyMethod').value;
-
-            var ok = true;
-            showErr('moneyAmountErr', !(amount >= 100)); if (!(amount >= 100)) ok = false;
-            showErr('moneyNameErr', !name); if (!name) ok = false;
-            showErr('moneyPhoneErr', !isValidPhone(phone)); if (!isValidPhone(phone)) ok = false;
-            showErr('moneyEmailErr', !isValidEmail(email)); if (!isValidEmail(email)) ok = false;
-            if (!ok) {
-              toast('Please check the highlighted monetary pledge fields.', 'error');
-              return;
-            }
-
-            var donor = (window.MedDonateDB && window.MedDonateDB.getCurrentDonor()) || { id: 'DON-101' };
-            var today = new Date().toISOString().split('T')[0];
-            var receiptNo = 'REC-' + new Date().getFullYear() + '-' + String(Math.floor(1000 + Math.random() * 9000));
-            var record = {
-              id: 'DON-M-' + Date.now().toString().slice(-6),
-              donorId: donor.id || 'DON-101',
-              donorName: name,
-              phone: cleanPhone(phone),
-              email: email,
-              type: 'Money',
-              amount: amount,
-              medicine: '',
-              quantity: 0,
-              expiry: '',
-              campaign: campaign,
-              paymentMethod: method,
-              date: today,
-              status: 'Verified',
-              batchId: null,
-              receiptNo: receiptNo,
-              reference: 'Public Web Portal',
-              source: 'get-involved'
-            };
-
-            if (window.MedDonateDB) {
-              var list = window.MedDonateDB.getDonations();
-              list.unshift(record);
-              window.MedDonateDB.saveDonations(list);
-            } else {
-              var raw = JSON.parse(localStorage.getItem('donations') || '[]');
-              raw.unshift(record);
-              localStorage.setItem('donations', JSON.stringify(raw));
-            }
-
-            updateCampaignProgress();
-            showConfirmation('moneyConfirmation',
-              '<strong>Thank you, ' + esc(name) + '!</strong> Pledge of <strong>₹' + formatINR(amount) +
-              '</strong> for <em>' + esc(campaign) + '</em> recorded. Receipt No: <code>' + esc(receiptNo) + '</code>.'
-            );
-            toast('Monetary pledge recorded (' + receiptNo + ')', 'success');
-          });
-        }
-
         // Medicine form submit
         var medForm = document.getElementById('giMedicineForm');
         if (medForm) {
-          medForm.addEventListener('submit', function (e) {
+          medForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             var medName = document.getElementById('medName').value.trim();
             var category = document.getElementById('medCategory').value;
@@ -1096,34 +944,77 @@
               return;
             }
 
+            var sess = requireLoginWithDraft('medicine', {
+              medName: medName,
+              medCategory: category,
+              medQty: String(qty),
+              medExpiry: expiry,
+              medDonorName: donorName,
+              medPhone: phone,
+              medLocality: locality
+            }, 'medConfirmation');
+            if (!sess) return;
+
             var pledgeId = 'MED-' + Date.now().toString().slice(-6);
-            var donor = (window.MedDonateDB && window.MedDonateDB.getCurrentDonor()) || { id: 'DON-101' };
+            var medSubBtn = medForm.querySelector('button[type="submit"]');
 
-            // Save to meddonate_donations (matches donor-dashboard legacy key)
-            var medList = [];
-            try { medList = JSON.parse(localStorage.getItem('meddonate_donations') || '[]'); } catch (err) { medList = []; }
-            if (!Array.isArray(medList)) medList = [];
-            medList.unshift({
-              id: pledgeId,
-              medicineName: medName,
-              category: category,
-              quantity: qty,
-              expiryDate: expiry,
-              donorName: donorName,
-              phone: cleanPhone(phone),
-              locality: locality,
-              status: 'Pending Pickup',
-              date: today
-            });
-            localStorage.setItem('meddonate_donations', JSON.stringify(medList));
-
-            // Save unified record to donations (MedDonateDB)
-            if (window.MedDonateDB) {
-              var allDonations = window.MedDonateDB.getDonations();
-              allDonations.unshift({
+            if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+              if (window.API) window.API.setBusy(medSubBtn, true, 'Submitting…');
+              try {
+                var listApiRes = await window.DB.apiCreateDonorListing({
+                  id: pledgeId,
+                  name: medName,
+                  medicineName: medName,
+                  category: category,
+                  quantity: qty + ' units',
+                  expiry: expiry,
+                  location: locality,
+                  phone: cleanPhone(phone)
+                });
+                var donApiRes = await window.DB.addDonation({
+                  id: pledgeId,
+                  donorName: donorName || sess.name,
+                  type: 'Medicine',
+                  medicine: medName,
+                  quantity: String(qty) + ' units',
+                  units: qty,
+                  expiry: expiry,
+                  campaign: 'Rural Clinic Support',
+                  date: today,
+                  reference: locality
+                });
+                if (!listApiRes.ok || !donApiRes || donApiRes.ok === false) {
+                  toast((listApiRes.error || (donApiRes && donApiRes.error) || 'Failed to save medicine pledge.'), 'error');
+                  return;
+                }
+              } finally {
+                if (window.API) window.API.setBusy(medSubBtn, false);
+              }
+            } else if (window.DB) {
+              var myListings = window.DB.getDonorListingsForUser(sess.userId, []);
+              myListings.unshift({
                 id: pledgeId,
-                donorId: donor.id || 'DON-101',
-                donorName: donorName,
+                donorId: sess.userId,
+                donorName: donorName || sess.name,
+                name: medName,
+                medicineName: medName,
+                category: category,
+                quantity: qty + ' units',
+                expiry: expiry,
+                expiryDate: expiry,
+                location: locality,
+                phone: cleanPhone(phone),
+                status: 'pending',
+                statusText: 'Pending NGO Review',
+                listedDate: today
+              });
+              window.DB.saveDonorListingsForUser(sess.userId, myListings);
+
+              window.DB.addDonation({
+                id: pledgeId,
+                donorId: sess.userId,
+                userId: sess.userId,
+                donorName: donorName || sess.name,
                 type: 'Medicine',
                 amount: 0,
                 medicine: medName,
@@ -1132,11 +1023,18 @@
                 campaign: 'Rural Clinic Support',
                 date: today,
                 status: 'Received',
-                batchId: null,
-                receiptNo: null,
+                batchId: '',
+                receiptNo: '',
                 reference: locality
               });
-              window.MedDonateDB.saveDonations(allDonations);
+
+              window.DB.addAuditEvent({
+                color: 'green',
+                actorEmail: sess.email,
+                actorRole: sess.role,
+                action: 'donation_medicine',
+                text: 'Medicine pledge ' + medName + ' (' + qty + ') logged by ' + (donorName || sess.name)
+              });
             }
 
             renderUrgentNeeds();
@@ -1150,52 +1048,7 @@
           });
         }
 
-        // Volunteer form submit
-        var volForm = document.getElementById('giVolunteerForm');
-        if (volForm) {
-          volForm.addEventListener('submit', function (e) {
-            e.preventDefault();
-            var name = document.getElementById('volName').value.trim();
-            var phone = document.getElementById('volPhone').value.trim();
-            var email = document.getElementById('volEmail').value.trim();
-            var role = document.getElementById('volRole').value;
-            var availability = document.getElementById('volAvailability').value;
-            var city = document.getElementById('volCity').value.trim();
-
-            var ok = true;
-            showErr('volNameErr', !name); if (!name) ok = false;
-            showErr('volPhoneErr', !isValidPhone(phone)); if (!isValidPhone(phone)) ok = false;
-            showErr('volEmailErr', !isValidEmail(email)); if (!isValidEmail(email)) ok = false;
-            showErr('volCityErr', !city); if (!city) ok = false;
-            if (!ok) {
-              toast('Please complete all required volunteer fields.', 'error');
-              return;
-            }
-
-            var volunteers = [];
-            try { volunteers = JSON.parse(localStorage.getItem('meddonate_volunteers') || '[]'); } catch (err) { volunteers = []; }
-            if (!Array.isArray(volunteers)) volunteers = [];
-            var volId = 'VOL-' + Date.now().toString().slice(-5);
-            volunteers.unshift({
-              id: volId,
-              name: name,
-              phone: cleanPhone(phone),
-              email: email,
-              role: role,
-              availability: availability,
-              city: city,
-              registeredAt: new Date().toISOString()
-            });
-            localStorage.setItem('meddonate_volunteers', JSON.stringify(volunteers));
-
-            showConfirmation('volConfirmation',
-              '<strong>Welcome aboard, ' + esc(name) + '!</strong> Registered as <strong>' + esc(role) +
-              '</strong> (' + esc(availability) + ') in ' + esc(city) + '. Volunteer ID: <code>' + esc(volId) + '</code>.'
-            );
-            volForm.reset();
-            toast('Volunteer registration complete!', 'success');
-          });
-        }
+        // Medicine form submit (sole action form)
 
         // FAQ Accordion
         var faqList = document.getElementById('giFaqList');
@@ -1218,7 +1071,7 @@
         // Contact Form
         var contactForm = document.getElementById('giContactForm');
         if (contactForm) {
-          contactForm.addEventListener('submit', function (e) {
+          contactForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             var name = document.getElementById('contactName').value.trim();
             var email = document.getElementById('contactEmail').value.trim();
@@ -1234,18 +1087,31 @@
               return;
             }
 
-            var msgs = [];
-            try { msgs = JSON.parse(localStorage.getItem('meddonate_contact_messages') || '[]'); } catch (err) { msgs = []; }
-            if (!Array.isArray(msgs)) msgs = [];
-            msgs.unshift({
-              id: 'MSG-' + Date.now().toString().slice(-5),
-              name: name,
-              email: email,
-              subject: subject,
-              message: message,
-              createdAt: new Date().toISOString()
-            });
-            localStorage.setItem('meddonate_contact_messages', JSON.stringify(msgs));
+            if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+              var cBtn = contactForm.querySelector('button[type="submit"]');
+              if (window.API) window.API.setBusy(cBtn, true, 'Sending…');
+              try {
+                var cRes = await window.DB.apiSendContact({ name: name, email: email, subject: subject, message: message });
+                if (!cRes.ok) {
+                  toast(cRes.error || 'Could not send message.', 'error');
+                  return;
+                }
+              } finally {
+                if (window.API) window.API.setBusy(cBtn, false);
+              }
+            } else if (window.DB) {
+              var msgs = window.DB.get(window.DB.KEYS.CONTACT_MSGS, []);
+              if (!Array.isArray(msgs)) msgs = [];
+              msgs.unshift({
+                id: 'MSG-' + Date.now().toString().slice(-5),
+                name: name,
+                email: email,
+                subject: subject,
+                message: message,
+                createdAt: new Date().toISOString()
+              });
+              window.DB.save(window.DB.KEYS.CONTACT_MSGS, msgs);
+            }
 
             showConfirmation('contactConfirmation',
               '<strong>Message sent!</strong> Our NGO coordinator will reply to <code>' + esc(email) + '</code> shortly.'
@@ -1258,7 +1124,7 @@
         // Newsletter Form
         var newsletterForm = document.getElementById('giNewsletterForm');
         if (newsletterForm) {
-          newsletterForm.addEventListener('submit', function (e) {
+          newsletterForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             var email = document.getElementById('newsletterEmail').value.trim();
             var valid = isValidEmail(email);
@@ -1268,12 +1134,25 @@
               return;
             }
 
-            var subs = [];
-            try { subs = JSON.parse(localStorage.getItem('meddonate_newsletter') || '[]'); } catch (err) { subs = []; }
-            if (!Array.isArray(subs)) subs = [];
-            if (subs.indexOf(email.toLowerCase()) === -1) {
-              subs.push(email.toLowerCase());
-              localStorage.setItem('meddonate_newsletter', JSON.stringify(subs));
+            if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+              var nBtn = newsletterForm.querySelector('button[type="submit"]');
+              if (window.API) window.API.setBusy(nBtn, true, 'Subscribing…');
+              try {
+                var nRes = await window.DB.apiSubscribeNewsletter(email);
+                if (!nRes.ok) {
+                  toast(nRes.error || 'Subscription failed.', 'error');
+                  return;
+                }
+              } finally {
+                if (window.API) window.API.setBusy(nBtn, false);
+              }
+            } else if (window.DB) {
+              var subs = window.DB.get(window.DB.KEYS.NEWSLETTER, []);
+              if (!Array.isArray(subs)) subs = [];
+              if (subs.indexOf(email.toLowerCase()) === -1) {
+                subs.push(email.toLowerCase());
+                window.DB.save(window.DB.KEYS.NEWSLETTER, subs);
+              }
             }
             showConfirmation('newsletterConfirmation',
               '<strong>Subscribed!</strong> Monthly impact dispatches will go to <code>' + esc(email) + '</code>.'
@@ -1282,6 +1161,24 @@
             toast('Subscribed to monthly impact reports!', 'success');
           });
         }
+
+        function syncNgoCtaLinks() {
+          var ngoEnabled = !window.Auth || window.Auth.NGO_LOGIN_ENABLED !== false;
+          var sess = window.Auth ? window.Auth.getSession() : null;
+          var giLogin = document.getElementById('giNgoLoginLink');
+          var giForNgos = document.getElementById('for-ngos');
+          if (giLogin && (!ngoEnabled || sess)) {
+            giLogin.style.display = 'none';
+          }
+          if (giForNgos && sess) {
+            giForNgos.style.display = 'none';
+          }
+        }
+        syncNgoCtaLinks();
+        window.addEventListener('meddonate:authchange', function () {
+          syncNgoCtaLinks();
+          prefillDonorDefaults();
+        });
       });
     })();
   </script>

@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MedDonate - NGO Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,680&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ngo-dashboard.css">
+  <link rel="stylesheet" href="animations.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+<style>html.auth-checking body{visibility:hidden!important;}</style>
+<script>document.documentElement.classList.add('auth-checking');</script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="data.js"></script>
+<script src="js/auth.js"></script>
+<script>
+  var NGO_SESSION_PROMISE = window.Auth.requireRole(['ngo', 'admin']);
+  var NGO_SESSION = null;
+  if (NGO_SESSION_PROMISE && typeof NGO_SESSION_PROMISE.then === 'function') {
+    NGO_SESSION_PROMISE.then(function (s) { NGO_SESSION = s; });
+  } else {
+    NGO_SESSION = NGO_SESSION_PROMISE;
+  }
+</script>
+</head>
+<body>
+<div id="shell">
+
+  <!-- ===== TOP NAV (Older Horizontal Layout) ===== -->
+  <header class="top">
+    <a href="index.html" class="brand" title="Back to Home">
+      <span class="mark">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+          <path d="M7 17L17 7M9.5 4.5L4.5 9.5C2.7 11.3 2.7 14.2 4.5 16C6.3 17.8 9.2 17.8 11 16L16 11C17.8 9.2 17.8 6.3 16 4.5C14.2 2.7 11.3 2.7 9.5 4.5Z" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </span>
+      MedDonate
+    </a>
+
+    <div class="op-global-search-wrap" role="search">
+      <span class="op-search-ico" aria-hidden="true">🔍</span>
+      <input type="search" id="opGlobalSearch" placeholder="Search batches, requests, medicines…" aria-label="Global search" autocomplete="off">
+      <span class="op-search-kbd" aria-hidden="true">/</span>
+    </div>
+
+    <div class="nav-right">
+      <div class="op-notif-wrap">
+        <button type="button" class="op-notif-btn" id="opNotifBtn" aria-label="Notifications" aria-expanded="false" title="Notifications">
+          🔔
+          <span class="op-notif-count" id="opNotifBadge">0</span>
+        </button>
+        <div class="op-notif-dropdown" id="opNotifDropdown" role="region" aria-label="Notifications">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:0.88rem;">Notifications</strong>
+            <span style="font-size:0.75rem;color:var(--ink-soft);">Live Alerts</span>
+          </div>
+          <p id="opNotifSummary" style="font-size:0.82rem;margin:0;color:var(--ink-soft);">Alerts for pending requests, expiring batches, and low stock appear here.</p>
+        </div>
+      </div>
+
+      <button class="btn btn-ghost btn-sm" id="darkModeToggle" title="Toggle Dark Mode">
+        🌙 Dark
+      </button>
+      <button class="btn btn-ghost btn-sm" id="openChatListBtn" title="Open donor messages">
+        💬 Messages <span id="unreadBadge" class="badge badge-new" style="display:none; margin-left:4px; padding:2px 6px;">0</span>
+      </button>
+      <div class="ngo-chip" id="ngoProfileChip" title="View NGO Profile">
+        <div class="ngo-avatar" id="ngoAvatar">N</div>
+        <span id="ngoNameDisplay">NGO</span>
+        <span class="verified-dot" title="Approved NGO"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== HORIZONTAL DASHBOARD TAB BAR (5 Focused Tabs) ===== -->
+  <nav class="dash-tab-bar" id="dashTabBar" role="tablist" aria-label="Dashboard sections">
+    <button type="button" class="dash-tab active" role="tab" id="tabBtnOverview" data-section="overview" data-tab="overview" aria-controls="tabPanelOverview" aria-selected="true">
+      <span class="tab-ico" aria-hidden="true">📊</span>
+      <span>Overview</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnMedicines" data-section="requests" data-tab="requests" aria-controls="tabPanelMedicines" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">🏥</span>
+      <span>Requests</span>
+      <span class="tab-badge" id="sbBadgeRequests" style="display:none;">0</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnBatches" data-section="batches" data-tab="batches" aria-controls="tabPanelBatches" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">📦</span>
+      <span>Stock &amp; Batches</span>
+      <span class="tab-badge tab-badge-warn" id="sbBadgeBatches" style="display:none;">0</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnDonations" data-section="donations" data-tab="donations" aria-controls="tabPanelDonations" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">💙</span>
+      <span>Donations</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnImpact" data-section="heatmap" data-tab="heatmap" aria-controls="tabPanelImpact" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">🗺️</span>
+      <span>Demand Map</span>
+    </button>
+    <button type="button" class="dash-tab" role="tab" id="tabBtnProfile" data-section="profile" data-tab="profile" aria-controls="tabPanelProfile" aria-selected="false">
+      <span class="tab-ico" aria-hidden="true">🏥</span>
+      <span>Profile</span>
+    </button>
+  </nav>
+
+  <div class="ngo-readonly-banner" id="ngoReadonlyBanner" hidden>
+    <div>
+      <strong>Viewing as Admin (Read-Only)</strong> — Inspecting <span id="roBannerNgoName">NGO Workspace</span>. Mutations are disabled in preview mode.
+    </div>
+    <a class="btn btn-outline btn-xs" href="ngo-dashboard.html">Back to Admin Dashboard</a>
+  </div>
+
+  <!-- ===== TAB PANELS CONTAINER ===== -->
+  <main class="tab-panels" id="dashTabPanels">
+    <section role="tabpanel" class="tab-panel active" id="tabPanelOverview" aria-labelledby="tabBtnOverview">
+  <!-- ===== HERO ===== -->
+  <section class="hero-banner hero-collapsed" id="heroBanner">
+    <div>
+      <h1 id="heroTitle">Welcome, Partner NGO</h1>
+      <p id="heroSubtitle">Accept nearby donor medicine listings, coordinate pickups, track batches, and respond to clinic supply needs.</p>
+      <div class="hero-meta">
+        <span class="hero-meta-badge" id="heroStatusBadge">
+          ✓ Approved
+        </span>
+        <span class="hero-meta-badge" id="heroOrgBadge">
+          📍 Loading location…
+        </span>
+        <span class="hero-meta-badge" id="heroCategory">
+          🛡️ Verification: Basic
+        </span>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <button type="button" class="btn btn-ghost btn-sm hero-toggle-btn" id="heroToggleBtn" aria-expanded="false">
+        Show banner
+      </button>
+      <button class="btn btn-gold btn-sm" id="simulateDemoBtn" title="Add simulated donor listings for demo testing">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Demo: simulate listings
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== OVERVIEW STATS (Medicine-Only, real DB records) ===== -->
+  <section class="op-overview-stats">
+    <div class="o-stat-card">
+      <div class="icon">💊</div>
+      <div class="o-val" id="oStat0">0</div>
+      <div class="o-lbl">Units Donated</div>
+      <div style="font-size:0.72rem;color:var(--ink-soft);margin-top:2px;" id="oStat0Sub">Loading…</div>
+    </div>
+    <div class="o-stat-card">
+      <div class="icon">🤝</div>
+      <div class="o-val" id="oStat4">0</div>
+      <div class="o-lbl">Medicine Donors</div>
+    </div>
+    <div class="o-stat-card">
+      <div class="icon">🧑‍🤝‍🧑</div>
+      <div class="o-val" id="oStat1">0</div>
+      <div class="o-lbl">Volunteers</div>
+    </div>
+    <div class="o-stat-card">
+      <div class="icon">💖</div>
+      <div class="o-val" id="oStat2">0</div>
+      <div class="o-lbl">Patients Helped</div>
+    </div>
+    <div class="o-stat-card">
+      <div class="icon">🚀</div>
+      <div class="o-val" id="oStat3">0</div>
+      <div class="o-lbl">Medicine Drives</div>
+    </div>
+    <div class="o-stat-card">
+      <div class="icon">🏥</div>
+      <div class="o-val" id="oStat5">0</div>
+      <div class="o-lbl">Pending Requests</div>
+    </div>
+  </section>
+
+  <!-- ===== MEDICINE DRIVES & TABULAR ATTENTION QUEUE ===== -->
+  <div class="op-overview-grid">
+    <section class="op-card">
+      <div class="op-card-head">
+        <h2>Active Medicine Drives</h2>
+        <span class="op-badge op-st-instock">Units Collected</span>
+      </div>
+      <div class="op-campaign-list" id="opCampaignList"></div>
+    </section>
+
+    <section class="op-card">
+      <div class="op-card-head">
+        <h2>Needs attention</h2>
+        <span style="font-size:0.76rem;color:var(--ink-soft);">Live counts by section</span>
+      </div>
+      <div class="op-table-scroll" style="max-height:290px;">
+        <table aria-label="Needs attention">
+          <thead>
+            <tr>
+              <th>Area Needing Attention</th>
+              <th>Count</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="opActionInboxBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== OVERVIEW CHARTS ===== -->
+  <div class="op-charts-row">
+    <section class="op-card">
+      <div class="op-card-head">
+        <h2>Medicine Units Donated by Month</h2>
+      </div>
+      <div class="op-chart-box">
+        <canvas id="donationsChart"></canvas>
+      </div>
+    </section>
+
+    <section class="op-card">
+      <div class="op-card-head">
+        <h2>Medicines by Category</h2>
+        <span style="font-size:0.76rem;color:var(--ink-soft);">Unit Distribution</span>
+      </div>
+      <div class="op-chart-box">
+        <canvas id="overviewWhereChart"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== OUR JOURNEY (MILESTONE TIMELINE inside Overview) ===== -->
+  <section class="timeline-section" id="journeySection">
+    <div class="section-header" style="margin: 28px 0 18px;">
+      <h2 style="font-size:1.1rem;">Our Journey</h2>
+    </div>
+    <div class="timeline" id="timelineContainer">
+      <!-- Milestones rendered dynamically via JavaScript -->
+    </div>
+  </section>
+
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelMedicines" aria-labelledby="tabBtnMedicines" hidden>
+      <div class="op-section-head">
+        <div>
+          <h2>Medicine Requests &amp; Incoming Pickups <span id="reqPipeTotalCount" style="font-size:0.84rem;font-weight:500;color:var(--ink-soft);margin-left:6px;"></span></h2>
+          <p>Approve clinic requests, reserve inventory stock, match earliest-expiry batches, and manage donor medicine pickups.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="op-subtab-pills" role="tablist" aria-label="Requests sub-views">
+            <button type="button" class="op-subtab-btn active" id="reqSubTabPipeline">📋 Requests Table</button>
+            <button type="button" class="op-subtab-btn" id="reqSubTabIncoming">📥 Incoming Pickups</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="openNewRequestPipelineBtn">+ New Request</button>
+        </div>
+      </div>
+
+      <!-- ===== SUBPANEL 1: REQUESTS TABLE ===== -->
+      <div id="reqPipelineSubpanel">
+        <div class="op-toolbar">
+          <input type="search" id="reqPipeSearch" class="op-toolbar-grow" placeholder="Search ID, medicine, requester, phone, area…" autocomplete="off">
+          <select id="reqPipeStatusFilter" aria-label="Filter by status">
+            <option value="all">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Packed">Packed</option>
+            <option value="Dispatched">Dispatched</option>
+            <option value="Delivered">Delivered</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+          <select id="reqPipeUrgencyFilter" aria-label="Filter by urgency">
+            <option value="all">All Urgency</option>
+            <option value="Critical">Critical</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <select id="reqPipeAreaFilter" aria-label="Filter by area">
+            <option value="all">All Areas</option>
+          </select>
+          <input type="date" id="reqPipeDateFrom" title="From date" aria-label="From date">
+          <input type="date" id="reqPipeDateTo" title="To date" aria-label="To date">
+          <button type="button" class="btn btn-ghost btn-sm" id="reqPipeResetBtn">Reset</button>
+        </div>
+
+        <div class="op-bulk-bar" id="reqBulkBar">
+          <strong id="reqBulkCount">0 requests selected</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="reqBulkApproveBtn">✓ Bulk Approve</button>
+            <button type="button" class="btn btn-danger btn-sm" id="reqBulkRejectBtn">✕ Bulk Reject</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="reqBulkClearBtn">Clear</button>
+          </div>
+        </div>
+
+        <div class="op-table-scroll" id="reqPipelineTableWrap">
+          <table aria-label="Medicine Requests Table">
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" id="reqSelectAll" aria-label="Select all requests"></th>
+                <th>ID &amp; Date</th>
+                <th>Medicine</th>
+                <th>Qty</th>
+                <th>Suggested Batch (FEFO)</th>
+                <th>Requester &amp; Area</th>
+                <th>Urgency</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reqPipelineBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ===== SUBPANEL 2: INCOMING DONOR PICKUPS (Preserved original widgets) ===== -->
+      <div id="incomingListingsSubpanel" style="display:none;">
+  <!-- ===== SERVICE RANGE BAR ===== -->
+  <div class="range-bar">
+    <div class="range-label">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+      Service Range:
+    </div>
+    <div class="range-pills">
+      <button class="range-pill" data-range="5">Within 5 km</button>
+      <button class="range-pill active" data-range="10">Within 10 km</button>
+      <button class="range-pill" data-range="25">Within 25 km</button>
+      <button class="range-pill" data-range="50">Entire City</button>
+    </div>
+    <div class="live-indicator">
+      <span class="live-dot"></span>
+      <span id="liveStatus">Live — checking for new listings…</span>
+    </div>
+  </div>
+
+  <!-- ===== STATS ===== -->
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="val" id="statNew" style="color:var(--blue-600);">0</div>
+      <div class="lbl">New Incoming</div>
+      <div class="change" id="statNewChange"></div>
+    </div>
+    <div class="stat-card">
+      <div class="val" id="statAccepted" style="color:var(--green-700);">0</div>
+      <div class="lbl">Accepted</div>
+      <div class="change" id="statAccChange"></div>
+    </div>
+    <div class="stat-card">
+      <div class="val" id="statRejected" style="color:var(--red-600);">0</div>
+      <div class="lbl">Rejected</div>
+      <div class="change"></div>
+    </div>
+    <div class="stat-card">
+      <div class="val" id="statPickedUp" style="color:var(--gold-600);">0</div>
+      <div class="lbl">Picked Up</div>
+      <div class="change" id="statPickChange"></div>
+    </div>
+  </section>
+
+  <!-- ===== SECTION HEADER ===== -->
+  <div class="section-header">
+    <h2>
+      Incoming Medicine Donations
+      <span id="listingCount" style="font-size:0.85rem; font-weight:500; color:var(--ink-soft); margin-left:8px;"></span>
+    </h2>
+    <div class="filter-pills">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="new">New Incoming</button>
+      <button class="filter-btn" data-filter="accepted">Accepted</button>
+      <button class="filter-btn" data-filter="rejected">Rejected</button>
+      <button class="filter-btn" data-filter="pickedup">Picked Up</button>
+    </div>
+  </div>
+
+  <!-- ===== LISTINGS SEARCH ===== -->
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Search by medicine name, category, or donor..." autocomplete="off">
+  </div>
+
+  <!-- ===== LISTINGS GRID ===== -->
+  <div class="listings-grid" id="listingsContainer">
+    <!-- Rendered dynamically -->
+  </div>
+
+  <!-- ===== MY REQUESTS ===== -->
+  <section class="my-requests-section" id="myRequestsSection" style="display:none;">
+    <div class="section-header" style="margin-top:32px;">
+      <h2>My Medicine Requests</h2>
+    </div>
+    <div class="my-requests-wrap">
+      <table class="my-requests-table" id="myRequestsTable">
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Qty</th>
+            <th>Date</th>
+            <th>Requester</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="myRequestsBody">
+          <!-- Rendered by JS -->
+        </tbody>
+      </table>
+    </div>
+  </section>
+      </div><!-- /#incomingListingsSubpanel -->
+
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelBatches" aria-labelledby="tabBtnBatches" hidden>
+      <div class="op-section-head">
+        <div>
+          <h2>Stock &amp; Batch Tracking</h2>
+          <p>Register QR medicine batches, sync custody with Donor Portal, and monitor available vs. reserved catalog stock.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="op-subtab-pills" role="tablist" aria-label="Stock and Batches views">
+            <button type="button" class="op-subtab-btn active" id="stockSubTabBatches">📦 Batches &amp; QR</button>
+            <button type="button" class="op-subtab-btn" id="stockSubTabInventory">💊 Medicine Inventory</button>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="openAddInvBtn" style="display:none;">+ Add Medicine</button>
+        </div>
+      </div>
+
+      <div id="batchesSubpanel">
+  <!-- ===== BATCH TRACKING ===== -->
+  <section class="batch-tracking-section" id="batchTrackingSection">
+    <div class="section-header" style="margin-top: 8px; margin-bottom: 16px;">
+      <div>
+        <h3 style="margin:0;font-size:1.05rem;">Tracked Batches &amp; QR Labels</h3>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost btn-sm" id="printSelectedQrBtn" title="Print selected batches (or first 6) on A4 QR sheet">
+          🖨️ Print Selected QR Labels (A4)
+        </button>
+        <button class="btn btn-primary btn-sm" id="openRegisterBatchBtn">
+          + Register Batch
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="batch-summary-grid">
+      <div class="batch-summary-card">
+        <div class="b-icon">📦</div>
+        <div>
+          <div class="b-val" id="bStatTotal">0</div>
+          <div class="b-lbl">Total Batches</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">⚠️</div>
+        <div>
+          <div class="b-val text-red" id="bStatExpiring">0</div>
+          <div class="b-lbl">Expiring Soon (&le;30d)</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">🚚</div>
+        <div>
+          <div class="b-val text-green" id="bStatDelivered">0</div>
+          <div class="b-lbl">Delivered</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter & Search Toolbar -->
+    <div class="batch-toolbar">
+      <div class="batch-search-wrap">
+        <input type="text" id="batchSearchInput" placeholder="Search by batch ID or medicine..." autocomplete="off">
+      </div>
+      <div class="batch-filter-wrap">
+        <label for="batchStatusFilter" style="font-size:0.82rem; font-weight:600; color:var(--ink-soft);">Status:</label>
+        <select id="batchStatusFilter" class="batch-select">
+          <option value="all">All Statuses</option>
+          <option value="Received">Received</option>
+          <option value="In Stock">In Stock</option>
+          <option value="Dispatched">Dispatched</option>
+          <option value="Delivered">Delivered</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Batches Table -->
+    <div class="batch-table-wrap op-table-scroll">
+      <table class="batch-table" id="batchTable">
+        <thead>
+          <tr>
+            <th style="width:36px;"><input type="checkbox" id="batchSelectAll" aria-label="Select all batches"></th>
+            <th style="width:50px;">QR</th>
+            <th>Batch ID</th>
+            <th>Medicine</th>
+            <th>Qty</th>
+            <th>Donor</th>
+            <th>Expiry</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="batchTableBody">
+          <!-- Rendered dynamically -->
+        </tbody>
+      </table>
+    </div>
+  </section>
+      </div><!-- /#batchesSubpanel -->
+
+      <div id="inventorySubpanel" style="display:none;">
+      <div class="stats-grid" style="margin-bottom:14px;">
+        <div class="stat-card"><div class="val" id="invStatTotal">0</div><div class="lbl">Active Medicines</div></div>
+        <div class="stat-card"><div class="val" id="invStatAvailable" style="color:var(--green-700);">0</div><div class="lbl">Available Units</div></div>
+        <div class="stat-card"><div class="val" id="invStatLow" style="color:var(--gold-600);">0</div><div class="lbl">Low / Out of Stock</div></div>
+        <div class="stat-card"><div class="val" id="invStatExpiring" style="color:var(--red-600);">0</div><div class="lbl">Expiring Soon / Expired</div></div>
+      </div>
+
+      <div class="op-toolbar">
+        <input type="search" id="invSearchInput" class="op-toolbar-grow" placeholder="Search medicine catalog by name or SKU…" autocomplete="off">
+        <select id="invCategoryFilter" aria-label="Filter by category"><option value="all">All Categories</option></select>
+        <select id="invStatusFilter" aria-label="Filter by stock status">
+          <option value="all">All Active</option>
+          <option value="instock">In Stock</option>
+          <option value="low">Low Stock</option>
+          <option value="out">Out of Stock</option>
+          <option value="expiring">Expiring Soon / Expired</option>
+          <option value="retired">Retired</option>
+        </select>
+        <select id="invSortSelect" aria-label="Sort inventory">
+          <option value="expiry_asc">Sort: Expiry Soonest</option>
+          <option value="expiry_desc">Sort: Expiry Latest</option>
+          <option value="stock_asc">Sort: Stock Lowest</option>
+          <option value="stock_desc">Sort: Stock Highest</option>
+          <option value="name_asc">Sort: Name A–Z</option>
+        </select>
+      </div>
+
+      <div class="op-table-scroll">
+        <table aria-label="Medicine Inventory Catalog">
+          <thead>
+            <tr>
+              <th>Medicine &amp; SKU</th>
+              <th>Category</th>
+              <th>Total</th>
+              <th>Reserved</th>
+              <th>Available</th>
+              <th>Threshold</th>
+              <th>Status</th>
+              <th>Expiry</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="invTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="op-alert-panel" id="invLowStockPanel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <h3 style="font-size:0.96rem;margin:0;">⚠️ Low-Stock Replenishment Table</h3>
+            <p style="font-size:0.78rem;color:var(--ink-soft);margin:2px 0 0;">Suggested restock targets for medicines below threshold.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="copyLowStockWaBtn">📲 Copy WhatsApp Request</button>
+        </div>
+        <div class="op-table-scroll" style="max-height:240px;">
+          <table aria-label="Low-Stock Medicines">
+            <thead>
+              <tr>
+                <th>Medicine</th>
+                <th>Category</th>
+                <th>Available</th>
+                <th>Threshold</th>
+                <th>Suggested Restock</th>
+              </tr>
+            </thead>
+            <tbody id="invLowStockBody"></tbody>
+          </table>
+        </div>
+      </div>
+      </div><!-- /#inventorySubpanel -->
+    </section>
+
+    <section role="tabpanel" class="tab-panel" id="tabPanelImpact" aria-labelledby="tabBtnImpact" hidden>
+  <!-- ===== DEMAND HEATMAP & CAMP LOCATION ADVISOR ===== -->
+  <section class="heatmap-section" id="demandHeatmapSection">
+    <div class="section-header" style="margin-top: 36px; margin-bottom: 16px;">
+      <div>
+        <h2>Demand Heatmap</h2>
+        <p style="font-size:0.84rem; color:var(--ink-soft); margin:3px 0 0;">Visualize regional medicine request density, identify coverage gaps, and find optimal locations for mobile medical camps.</p>
+      </div>
+      <div class="hm-export-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="hmDownloadCsvBtn">📄 Download data (CSV)</button>
+        <button type="button" class="btn btn-primary btn-sm" id="hmDownloadReportBtn">🖨️ Download report</button>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="heatmap-filter-bar">
+      <div class="hm-filter-controls">
+        <div class="hm-filter-group">
+          <label for="hmTimeFilter">Time Range</label>
+          <select id="hmTimeFilter" class="batch-select">
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90" selected>Last 90 days</option>
+            <option value="all">All</option>
+          </select>
+        </div>
+        <div class="hm-filter-group">
+          <label for="hmCategoryFilter">Category</label>
+          <select id="hmCategoryFilter" class="batch-select">
+            <option value="all">All Categories</option>
+            <option value="Pain Relief">Pain Relief</option>
+            <option value="Antibiotics">Antibiotics</option>
+            <option value="Vitamins">Vitamins</option>
+            <option value="Chronic Care">Chronic Care</option>
+            <option value="First Aid">First Aid</option>
+          </select>
+        </div>
+        <div class="hm-filter-group">
+          <label for="hmUrgencyFilter">Min Urgency</label>
+          <select id="hmUrgencyFilter" class="batch-select">
+            <option value="all">All</option>
+            <option value="Medium">Medium and above</option>
+            <option value="High">High and above</option>
+            <option value="Critical">Critical only</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="hmResetFiltersBtn">Reset filters</button>
+        <label class="hm-toggle-label" for="hmToggleCamps">
+          <input type="checkbox" id="hmToggleCamps" checked>
+          <span>Show camp coverage</span>
+        </label>
+      </div>
+      <div class="hm-filter-count" id="hmShowingCount">Showing 0 requests</div>
+    </div>
+
+    <!-- Summary & Coverage Cards -->
+    <div class="hm-summary-grid">
+      <div class="batch-summary-card">
+        <div class="b-icon">📋</div>
+        <div>
+          <div class="b-val" id="hmStatTotal">0</div>
+          <div class="b-lbl">Total Requests</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">🔥</div>
+        <div>
+          <div class="b-val" id="hmStatHottest" style="font-size:1.25rem;">—</div>
+          <div class="b-lbl">Hottest Area</div>
+        </div>
+      </div>
+      <div class="batch-summary-card">
+        <div class="b-icon">🚨</div>
+        <div>
+          <div class="b-val text-red" id="hmStatCritical">0</div>
+          <div class="b-lbl">Critical Requests</div>
+        </div>
+      </div>
+      <div class="batch-summary-card" id="hmCoverageCard">
+        <div class="b-icon">⛺</div>
+        <div>
+          <div class="b-val" id="hmCoverageDisplay" style="font-size:0.98rem; line-height:1.3;">Demand covered: 0% | Uncovered: 100%</div>
+          <div class="b-lbl" id="hmCoverageSub">0 of 0 requests inside 3 km camp radius</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plain-English Insight Banner -->
+    <div class="hm-insight-banner" id="hmInsightBanner">
+      <span class="hm-insight-icon">💡</span>
+      <span id="hmInsightText">Analyzing regional medicine demand…</span>
+    </div>
+
+    <!-- Map + Top 5 Ranking Grid -->
+    <div class="heatmap-main-grid">
+      <div class="heatmap-card">
+        <div class="heatmap-map-wrapper">
+          <div id="demandMap" class="heatmap-map-box" aria-label="Medicine demand interactive map"></div>
+          <div class="heatmap-empty-overlay" id="heatmapEmptyOverlay" style="display:none;">
+            No requests match these filters
+          </div>
+          <div class="heatmap-legend" id="heatmapLegend">
+            <span class="legend-title">Demand Intensity</span>
+            <div class="legend-bar"></div>
+            <div class="legend-labels">
+              <span>Low demand</span>
+              <span>High demand</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hm-ranking-card">
+        <div class="hm-panel-head">
+          <h3>Top 5 Demand Areas</h3>
+          <span style="font-size:0.75rem; color:var(--ink-soft);">Click a row to focus map</span>
+        </div>
+        <div class="hm-ranking-table-wrap">
+          <table class="batch-table hm-ranking-table" id="hmTopAreasTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Area</th>
+                <th>Reqs</th>
+                <th>Crit</th>
+                <th>Demand Score</th>
+              </tr>
+            </thead>
+            <tbody id="hmTopAreasBody">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Next Camp Location Advisor -->
+    <div class="hm-advisor-panel" id="hmAdvisorPanel">
+      <div class="hm-advisor-head">
+        <div>
+          <h3>Next Camp Advisor</h3>
+          <p style="font-size:0.82rem; color:var(--ink-soft); margin:2px 0 0;">Find the highest-impact site for a new 3 km mobile camp, or test your own coordinates on the map.</p>
+        </div>
+        <div class="hm-advisor-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="hmSuggestCampBtn">🎯 Suggest next camp location</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="hmTestSpotBtn">📍 Test your own spot</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="hmClearAdvisorBtn" style="display:none;">Clear</button>
+        </div>
+      </div>
+
+      <div id="hmTestSpotHint" class="hm-test-hint" style="display:none;">
+        Click anywhere on the map above to drop a draggable test camp marker and see live coverage gains.
+      </div>
+
+      <div id="hmAdvisorResult" class="hm-advisor-result" style="display:none;">
+        <!-- Populated dynamically by recommendCamp() or evaluateCustomSpot() -->
+      </div>
+
+      <details class="hm-algo-note">
+        <summary>How the score works</summary>
+        <div class="hm-algo-body">
+          Each candidate locality is evaluated in a <strong>3 km radius</strong> against filtered demand that is <em>not already covered</em> by any existing camp (measured using the Haversine great-circle distance formula):
+          <ul>
+            <li><strong>Uncovered Demand Value:</strong> Each uncovered request within 3 km contributes its urgency weight (<em>Low = 0.25, Medium = 0.5, High = 0.8, Critical = 1.0</em>).</li>
+            <li><strong>Overlap Penalty:</strong> If the candidate sits closer than 6 km (twice the camp radius) to an existing camp, a proportional overlap penalty is subtracted so new camps avoid duplicating existing coverage.</li>
+            <li><strong>Final Score:</strong> <code>Uncovered Urgency Score &minus; Overlap Penalty</code>. The locality with the highest score is ranked #1 (best site), and #2 is marked as the runner-up.</li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+
+    </section>
+
+    <!-- ===== DONATIONS PANEL (Medicine-Only Donations & Receipts) ===== -->
+    <section role="tabpanel" class="tab-panel" id="tabPanelDonations" aria-labelledby="tabBtnDonations" hidden>
+      <div class="op-section-head">
+        <div>
+          <h2>Medicine Donations &amp; Official Receipts</h2>
+          <p>Verify incoming medicine contributions, issue sequential <code>NGO-YYYY-0001</code> PDF receipts, and audit category distribution.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="openRecordDonationBtn">+ Record Medicine Donation</button>
+      </div>
+
+      <div class="stats-grid" style="margin-bottom:14px;">
+        <div class="stat-card"><div class="val" id="donStatUnits" style="color:var(--green-700);">0</div><div class="lbl">Total Medicine Units</div></div>
+        <div class="stat-card"><div class="val" id="donStatMedicine" style="color:var(--blue-600);">0</div><div class="lbl">Medicine Pledges</div></div>
+        <div class="stat-card"><div class="val" id="donStatPending" style="color:var(--gold-600);">0</div><div class="lbl">Awaiting Verify</div></div>
+        <div class="stat-card"><div class="val" id="donStatReceipts">0</div><div class="lbl">Receipts Issued</div></div>
+      </div>
+
+      <div class="op-toolbar">
+        <input type="search" id="donSearchInput" class="op-toolbar-grow" placeholder="Search donor, ID, medicine, receipt, reference…" autocomplete="off">
+        <select id="donStatusFilter" aria-label="Filter by donation status">
+          <option value="all">All Statuses</option>
+          <option value="Received">Received</option>
+          <option value="Verified">Verified</option>
+          <option value="In Stock">In Stock</option>
+          <option value="Dispatched">Dispatched</option>
+          <option value="Delivered">Delivered</option>
+        </select>
+        <select id="donCampaignFilter" aria-label="Filter by drive">
+          <option value="all">All Drives</option>
+        </select>
+      </div>
+
+      <div class="op-table-scroll">
+        <table aria-label="Medicine Donations Ledger">
+          <thead>
+            <tr>
+              <th>ID &amp; Date</th>
+              <th>Donor</th>
+              <th>Medicine</th>
+              <th>Quantity / Batch</th>
+              <th>Expiry</th>
+              <th>Medicine Drive</th>
+              <th>Receipt No.</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="donationsTableBody"></tbody>
+        </table>
+      </div>
+
+      <section class="op-card" style="margin-top:16px;">
+        <div class="op-card-head">
+          <h3>Medicine Distribution by Category</h3>
+          <span style="font-size:0.78rem;color:var(--ink-soft);">Click any category card for unit breakdown</span>
+        </div>
+        <div class="op-fund-grid">
+          <div class="op-chart-box" style="height:210px;">
+            <canvas id="fundUtilizationChart"></canvas>
+          </div>
+          <div>
+            <div class="op-fund-buckets" id="fundBucketsWrap"></div>
+            <div class="op-fund-drill" id="fundDrillWrap"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===== TAB 6: NGO PROFILE & VERIFICATION ===== -->
+    <section role="tabpanel" class="tab-panel" id="tabPanelProfile" aria-labelledby="tabBtnProfile" hidden>
+      <div class="ngo-profile-grid">
+        <div class="op-card">
+          <div class="op-card-head">
+            <h2>Verification &amp; Reviewer Status</h2>
+            <span class="adm-status-pill st-approved" id="ngoProfStatusPill">Approved</span>
+          </div>
+          <div id="ngoProfSummaryRows" style="margin-bottom:14px;"></div>
+          <h3 style="font-size:0.95rem;margin-bottom:8px;">Uploaded Verification Documents</h3>
+          <div id="ngoProfDocsList" class="adm-doc-btns" style="margin-bottom:16px;"></div>
+          <h3 style="font-size:0.95rem;margin-bottom:8px;">Reviewer Messages &amp; History</h3>
+          <div id="ngoProfMessagesList"></div>
+        </div>
+
+        <div class="op-card">
+          <div class="op-card-head">
+            <h2>Organisation Details</h2>
+            <span style="font-size:0.78rem;color:var(--ink-soft);">Keep contact &amp; UPI info up to date (bank account numbers are never collected)</span>
+          </div>
+          <form id="ngoProfileEditForm" class="adm-settings-grid">
+            <div class="adm-settings-field adm-settings-field--full">
+              <label for="npName">Organisation Name</label>
+              <input type="text" id="npName" required>
+            </div>
+            <div class="adm-settings-field">
+              <label for="npCategory">Category</label>
+              <select id="npCategory">
+                <option value="Medicine donation">Medicine donation</option>
+                <option value="Health camps">Health camps</option>
+                <option value="Disaster relief">Disaster relief</option>
+                <option value="Education">Education</option>
+                <option value="Food">Food</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="adm-settings-field">
+              <label for="npYearFounded">Year Founded</label>
+              <input type="number" id="npYearFounded" min="1850" max="2026">
+            </div>
+            <div class="adm-settings-field">
+              <label for="npWebsite">Website (optional)</label>
+              <input type="url" id="npWebsite" placeholder="https://">
+            </div>
+            <div class="adm-settings-field">
+              <label for="npContactName">Contact Person Name</label>
+              <input type="text" id="npContactName" required>
+            </div>
+            <div class="adm-settings-field">
+              <label for="npPhone">10-Digit Helpline / Phone</label>
+              <input type="tel" id="npPhone" required pattern="\d{10}" title="Enter 10 digits">
+            </div>
+            <div class="adm-settings-field">
+              <label for="npContactEmail">Official Email</label>
+              <input type="email" id="npContactEmail" required>
+            </div>
+            <div class="adm-settings-field adm-settings-field--full">
+              <label for="npAddress">Street Address</label>
+              <input type="text" id="npAddress" required>
+            </div>
+            <div class="adm-settings-field">
+              <label for="npCity">City</label>
+              <input type="text" id="npCity" required>
+            </div>
+            <div class="adm-settings-field">
+              <label for="npState">State</label>
+              <input type="text" id="npState" required>
+            </div>
+            <div class="adm-settings-field">
+              <label for="npPin">6-Digit PIN Code</label>
+              <input type="text" id="npPin" required pattern="\d{6}" title="Enter 6 digits">
+            </div>
+            <div class="adm-settings-field">
+              <label for="npUpiId">UPI ID (format name@bank)</label>
+              <input type="text" id="npUpiId" placeholder="org@upi">
+            </div>
+            <div class="adm-settings-field">
+              <label for="npUpiPayee">UPI Payee Name</label>
+              <input type="text" id="npUpiPayee">
+            </div>
+            <div class="adm-settings-field adm-settings-field--full">
+              <label for="npMission">Mission Statement (min 50 characters)</label>
+              <textarea id="npMission" rows="3" minlength="50" required></textarea>
+            </div>
+            <div class="adm-settings-field adm-settings-field--full">
+              <button type="submit" class="btn btn-primary" id="npSaveBtn">Save Organisation Profile</button>
+              <span id="npReadonlyNote" style="display:none;font-size:0.84rem;color:var(--ink-soft);">Read-only mode: profile edits are disabled while viewing as Admin.</span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="ngoDocModal" class="adm-dialog adm-dialog--wide" aria-labelledby="ngoDocModalTitle">
+    <div class="adm-dialog-head">
+      <h3 id="ngoDocModalTitle">Document Preview</h3>
+      <button type="button" class="btn btn-ghost btn-sm" id="ngoDocCloseBtn" aria-label="Close document preview">Close ✕</button>
+    </div>
+    <div id="ngoDocModalBody"></div>
+  </dialog>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="dash-footer">
+    <p>&copy; 2026 MedDonate &middot; Connecting Generosity with Healthcare</p>
+  </footer>
+
+</div><!-- /shell -->
+
+
+<!-- ===== REJECTION MODAL ===== -->
+<div class="modal-overlay" id="rejectModal">
+  <div class="modal-content">
+    <div class="modal-head">
+      <div>
+        <h3>Decline Donation</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;">Please select a reason — it will be shared with the donor so they can seek another NGO.</p>
+      </div>
+      <button class="close-btn" id="closeRejectModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Reason for Rejection *</label>
+        <div class="radio-group" id="rejectReasonGroup">
+          <div class="radio-option" data-val="We currently have sufficient stock of this medicine.">
+            <input type="radio" name="rejectReason" id="rr1">
+            <label for="rr1">We already have sufficient stock of this medicine.</label>
+          </div>
+          <div class="radio-option" data-val="The medicine is close to expiry and cannot be used in time.">
+            <input type="radio" name="rejectReason" id="rr2">
+            <label for="rr2">Medicine too close to expiry date.</label>
+          </div>
+          <div class="radio-option" data-val="The donor location is outside our pickup service range.">
+            <input type="radio" name="rejectReason" id="rr3">
+            <label for="rr3">Donor location outside our operational range.</label>
+          </div>
+          <div class="radio-option" data-val="The medicine type or category does not match our facility's requirements.">
+            <input type="radio" name="rejectReason" id="rr4">
+            <label for="rr4">Medicine type/category not suitable for our facility.</label>
+          </div>
+          <div class="radio-option" data-val="The medicine packaging appears damaged or integrity is questionable.">
+            <input type="radio" name="rejectReason" id="rr5">
+            <label for="rr5">Packaging damage or quality concerns from the photos.</label>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px;">
+        <label for="rejectNoteField">Additional note for donor <span style="font-weight:400;">(optional)</span></label>
+        <textarea id="rejectNoteField" placeholder="e.g. Thank you for your generosity. We encourage you to try MediCare Charitable Clinic, Plot 14, Sector 7…" rows="3"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="cancelRejectBtn">Cancel</button>
+      <button class="btn btn-danger" id="confirmRejectBtn">Decline & Notify Donor</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CHAT DRAWER ===== -->
+<div class="chat-overlay" id="chatOverlay"></div>
+<div class="chat-drawer" id="chatDrawer">
+  <div class="chat-head">
+    <div class="info">
+      <h4 id="chatDonorName">Donor Name</h4>
+      <p id="chatMedName">Medicine · 3.2 km away</p>
+    </div>
+    <div class="chat-head-actions">
+      <button class="call-btn-head" id="callDonorBtn" title="Call donor">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.73 9.5a19.79 19.79 0 01-3-8.59A2 2 0 012.68 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 9.91a16 16 0 006.13 6.13l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" stroke="currentColor" stroke-width="2"/></svg>
+        Call
+      </button>
+      <button class="close-drawer-btn" id="closeChatDrawer">&times;</button>
+    </div>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-quick-replies" id="quickReplies"></div>
+  <div class="chat-input-bar">
+    <textarea id="chatInput" placeholder="Type a message…" rows="1"></textarea>
+    <button class="send-btn" id="sendChatBtn" title="Send">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13M22 2L15 22 11 13 2 9l20-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ===== NGO PROFILE PANEL ===== -->
+<div class="panel-overlay" id="panelOverlay"></div>
+<div class="side-panel" id="ngoProfilePanel">
+  <div class="panel-head">
+    <h3>Organisation Profile</h3>
+    <button class="close-btn" id="closePanelBtn">&times;</button>
+  </div>
+  <div class="panel-body" id="profilePanelBody"></div>
+</div>
+
+<!-- ===== CALL SIMULATION POPUP ===== -->
+<div class="call-popup" id="callPopup">
+  <div class="call-avatar-lg" id="callAvatarLg">D</div>
+  <div class="call-name" id="callNameLg">Donor Name</div>
+  <div class="call-status" id="callStatusTxt">Calling…</div>
+  <div class="call-actions">
+    <button class="call-action-btn call-mute" id="callMuteBtn" title="Mute">🎤</button>
+    <button class="call-action-btn call-end" id="callEndBtn" title="End call">📵</button>
+  </div>
+</div>
+
+<!-- ===== REQUEST MEDICINE MODAL ===== -->
+<div class="modal-overlay" id="requestModal">
+  <div class="modal-content">
+    <div class="modal-head">
+      <div>
+        <h3>Request Medicine</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;" id="requestModalSubtitle">Fill in your details to request this medicine.</p>
+      </div>
+      <button class="close-btn" id="closeRequestModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="reqName">Requester Name *</label>
+        <input type="text" id="reqName" placeholder="e.g. Dr. Sunita Sharma" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="reqPhone">Phone Number * <span style="font-weight:400;">(10 digits)</span></label>
+        <input type="tel" id="reqPhone" placeholder="e.g. 9811234567" maxlength="10" autocomplete="tel">
+      </div>
+      <div class="form-group">
+        <label for="reqQty">Quantity Requested *</label>
+        <input type="number" id="reqQty" placeholder="e.g. 5" min="1">
+        <p class="hint" id="reqQtyHint"></p>
+      </div>
+      <div class="form-group">
+        <label for="reqArea">Area / Locality *</label>
+        <select id="reqArea"></select>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="cancelRequestBtn">Cancel</button>
+      <button class="btn btn-primary" id="confirmRequestBtn">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== REGISTER BATCH MODAL ===== -->
+<div class="modal-overlay" id="registerBatchModal">
+  <div class="modal-content">
+    <div class="modal-head">
+      <div>
+        <h3>Register Medicine Batch</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;">Create a new tracked inventory batch with auto-generated ID and QR code.</p>
+      </div>
+      <button class="close-btn" id="closeRegisterBatchModal">&times;</button>
+    </div>
+    <form id="registerBatchForm">
+      <div class="modal-body">
+        <div id="batchFormAlert" style="display:none; padding:8px 12px; border-radius:var(--radius-input); background:var(--red-100); color:var(--red-600); font-size:0.82rem; margin-bottom:12px;"></div>
+        <div class="form-group">
+          <label for="rbMedicine">Medicine Name *</label>
+          <input type="text" id="rbMedicine" placeholder="e.g. Amoxicillin 500mg" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="rbQuantity">Quantity (strips/boxes) *</label>
+          <input type="number" id="rbQuantity" placeholder="e.g. 50" min="1" required>
+        </div>
+        <div class="form-group">
+          <label for="rbDonor">Donor Name *</label>
+          <input type="text" id="rbDonor" list="rbDonorList" placeholder="e.g. Apollo Pharmacy CSR / Dr. Sharma" required autocomplete="off">
+          <datalist id="rbDonorList"></datalist>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label for="rbDateReceived">Date Received *</label>
+            <input type="date" id="rbDateReceived" required>
+          </div>
+          <div class="form-group">
+            <label for="rbExpiry">Expiry Date *</label>
+            <input type="date" id="rbExpiry" required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelRegisterBatchBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="submitRegisterBatchBtn">Create Batch &amp; QR</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== VIEW QR & PRINT LABEL MODAL ===== -->
+<div class="modal-overlay" id="qrViewModal">
+  <div class="modal-content" style="max-width:440px;">
+    <div class="modal-head">
+      <div>
+        <h3 id="qrModalTitle">Batch QR Code</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;" id="qrModalSubtitle">B-1001 • Medicine Name</p>
+      </div>
+      <button class="close-btn" id="closeQrModalBtn">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div id="qrLargeDisplay" class="qr-large-wrap" style="margin:10px auto 16px; width:200px; height:200px; display:flex; align-items:center; justify-content:center; background:#fff; padding:12px; border-radius:12px; border:1px solid var(--line); box-shadow:0 4px 14px rgba(0,0,0,0.06);">
+        <!-- QR Code rendered dynamically -->
+      </div>
+      <div id="qrModalDetails" style="font-size:0.85rem; margin-bottom:14px; text-align:left; background:var(--surface-2); padding:10px 14px; border-radius:var(--radius-input); border:1px solid var(--line);">
+        <!-- Filled by JS -->
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label style="font-size:0.75rem; color:var(--ink-soft); text-align:left;">Direct Scan URL</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="qrModalUrlInput" readonly style="font-size:0.75rem; padding:6px 8px; background:var(--surface); cursor:text;">
+          <button type="button" class="btn btn-ghost btn-sm" id="qrModalCopyBtn" title="Copy tracking link">📋 Copy</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+      <button type="button" class="btn btn-ghost" id="qrModalPrintBtn">🖨️ Print</button>
+      <button type="button" class="btn btn-primary" id="qrModalDownloadBtn">💾 Download Label</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PHASE 2 CORE MODALS ===== -->
+<!-- New Medicine Request Modal -->
+<div class="modal-overlay" id="newPipelineReqModal">
+  <div class="modal-content">
+    <div class="modal-head">
+      <div>
+        <h3>Create Medicine Request</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;">Log a clinic or field request with urgency, area, and quantity.</p>
+      </div>
+      <button type="button" class="close-btn" id="closeNewPipelineReqModal">&times;</button>
+    </div>
+    <form id="newPipelineReqForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="npReqMedicine">Medicine Name *</label>
+          <input type="text" id="npReqMedicine" placeholder="e.g. Metformin 500mg" required>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label for="npReqCategory">Category</label>
+            <select id="npReqCategory">
+              <option value="Pain Relief">Pain Relief</option>
+              <option value="Antibiotics">Antibiotics</option>
+              <option value="Vitamins">Vitamins</option>
+              <option value="Chronic Care">Chronic Care</option>
+              <option value="First Aid &amp; ORS">First Aid &amp; ORS</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="npReqQty">Quantity Needed *</label>
+            <input type="number" id="npReqQty" min="1" placeholder="25" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label for="npReqUrgency">Urgency *</label>
+            <select id="npReqUrgency">
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="npReqArea">Area *</label>
+            <select id="npReqArea"></select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label for="npReqRequester">Clinic / Requester *</label>
+            <input type="text" id="npReqRequester" placeholder="e.g. Rohini Health Post" required>
+          </div>
+          <div class="form-group">
+            <label for="npReqPhone">10-Digit Phone *</label>
+            <input type="tel" id="npReqPhone" maxlength="10" placeholder="9811100221" required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelNewPipelineReqBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Reject Request Reason Modal -->
+<div class="modal-overlay" id="rejectPipelineReqModal">
+  <div class="modal-content" style="max-width:440px;">
+    <div class="modal-head">
+      <div>
+        <h3>Reject Medicine Request</h3>
+        <p id="rejectPipeTargetLabel" style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;">Reason will be logged in audit history.</p>
+      </div>
+      <button type="button" class="close-btn" id="closeRejectPipeModal">&times;</button>
+    </div>
+    <form id="rejectPipelineReqForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="rejectPipeReasonInput">Reason for Rejection *</label>
+          <textarea id="rejectPipeReasonInput" rows="3" placeholder="e.g. Out of required strength, alternate batch assigned to nearby clinic" required></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelRejectPipeBtn">Cancel</button>
+        <button type="submit" class="btn btn-danger">Confirm Reject &amp; Release Stock</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Request History Timeline Modal -->
+<div class="modal-overlay" id="reqHistoryModal">
+  <div class="modal-content" style="max-width:480px;">
+    <div class="modal-head">
+      <div>
+        <h3>Request Status Timeline</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;">Custody, stock reservations &amp; approval audit log.</p>
+      </div>
+      <button type="button" class="close-btn" id="closeReqHistoryModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="reqHistoryMeta" style="background:var(--surface-2);padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:0.86rem;"></div>
+      <ul class="op-timeline-list" id="reqHistoryTimeline"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Medicine Inventory Modal -->
+<div class="modal-overlay" id="invEditModal">
+  <div class="modal-content" style="max-width:480px;">
+    <div class="modal-head">
+      <div>
+        <h3 id="invModalTitle">Add Medicine to Inventory</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;">Manage catalog stock levels, reserved units &amp; expiry dates.</p>
+      </div>
+      <button type="button" class="close-btn" id="closeInvModal">&times;</button>
+    </div>
+    <form id="invEditForm">
+      <input type="hidden" id="invFormId">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="invFormName">Medicine Name *</label>
+          <input type="text" id="invFormName" placeholder="e.g. Paracetamol 650mg" required>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label for="invFormCategory">Category *</label>
+            <select id="invFormCategory">
+              <option value="Pain Relief">Pain Relief</option>
+              <option value="Antibiotics">Antibiotics</option>
+              <option value="Vitamins">Vitamins</option>
+              <option value="Chronic Care">Chronic Care</option>
+              <option value="First Aid &amp; ORS">First Aid &amp; ORS</option>
+              <option value="Gastro / Relief">Gastro / Relief</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="invFormUnit">Unit *</label>
+            <input type="text" id="invFormUnit" value="strips" required>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label for="invFormTotal">Total Stock *</label>
+            <input type="number" id="invFormTotal" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="invFormReserved">Reserved</label>
+            <input type="number" id="invFormReserved" min="0" value="0">
+          </div>
+          <div class="form-group">
+            <label for="invFormThreshold">Reorder Min *</label>
+            <input type="number" id="invFormThreshold" min="1" value="20" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="invFormExpiry">Nearest Expiry Date</label>
+          <input type="date" id="invFormExpiry">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelInvModalBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Inventory Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Record Medicine Donation Modal (Medicine Only) -->
+<div class="modal-overlay" id="recordDonationModal">
+  <div class="modal-content" style="max-width:480px;">
+    <div class="modal-head">
+      <div>
+        <h3>Record Medicine Donation</h3>
+        <p style="font-size:0.8rem; color:var(--ink-soft); margin:3px 0 0;">Log a walk-in or verified donor medicine contribution.</p>
+      </div>
+      <button type="button" class="close-btn" id="closeRecordDonModal">&times;</button>
+    </div>
+    <form id="recordDonationForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="recDonDonor">Donor Name *</label>
+          <input type="text" id="recDonDonor" list="rbDonorList" placeholder="e.g. Devraj Sharma" required>
+        </div>
+        <div class="form-group">
+          <label for="recDonMedicine">Medicine Name *</label>
+          <input type="text" id="recDonMedicine" placeholder="e.g. Amoxicillin 500mg" required>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label for="recDonUnits">Quantity (Units) *</label>
+            <input type="number" id="recDonUnits" min="1" placeholder="50" required>
+          </div>
+          <div class="form-group">
+            <label for="recDonUnitType">Pack Type *</label>
+            <select id="recDonUnitType">
+              <option value="strips">strips</option>
+              <option value="tablets">tablets</option>
+              <option value="bottles">bottles</option>
+              <option value="sachets">sachets</option>
+              <option value="kits">kits</option>
+              <option value="vials">vials</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-group">
+            <label for="recDonExpiry">Expiry Date</label>
+            <input type="date" id="recDonExpiry">
+          </div>
+          <div class="form-group">
+            <label for="recDonCampaign">Medicine Drive</label>
+            <select id="recDonCampaign">
+              <option value="Rural Clinic Support">Rural Clinic Support</option>
+              <option value="Monsoon Medical Aid">Monsoon Medical Aid</option>
+              <option value="Senior Care Fund">Senior Care Fund</option>
+              <option value="Emergency Relief Drive">Emergency Relief Drive</option>
+              <option value="Mobile Health Camp — Rohini">Mobile Health Camp — Rohini</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="recDonRef">Drop-off / Pickup Reference</label>
+          <input type="text" id="recDonRef" placeholder="e.g. WALKIN-DEL-410">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" id="cancelRecordDonBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Medicine Donation</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== PRINT CONTAINERS ===== -->
+<div id="batchPrintArea" class="batch-print-area" style="display:none;"></div>
+<div id="batchSheetPrintArea" class="op-qr-print-sheet"></div>
+<div id="heatmapPrintReport" class="heatmap-print-report" style="display:none;"></div>
+
+<!-- ===== BATCH SCAN RESULT VIEW (Activated by #batch= URL hash) ===== -->
+<div id="batchScanView" class="batch-scan-view" style="display:none;">
+  <div class="scan-container">
+    <div class="scan-nav">
+      <div class="brand">
+        <span class="mark">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M7 17L17 7M9.5 4.5L4.5 9.5C2.7 11.3 2.7 14.2 4.5 16C6.3 17.8 9.2 17.8 11 16L16 11C17.8 9.2 17.8 6.3 16 4.5C14.2 2.7 11.3 2.7 9.5 4.5Z" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        MedDonate
+      </div>
+      <button class="btn btn-ghost btn-sm" id="scanBackBtn">
+        &larr; Back to Dashboard
+      </button>
+    </div>
+
+    <div class="scan-card" id="scanCardContent">
+      <!-- Populated dynamically: Batch details + vertical timeline or Error -->
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<!-- Supports types: success (green) and error (red). Slides in from bottom-right. -->
+<div id="toastContainer" aria-live="polite"></div>
+
+<script src="site-shared.js"></script>
+<script>
+  window._ngoPortalReady = (async function () {
+    var sess = window.NGO_SESSION;
+    if (!sess && window.NGO_SESSION_PROMISE && typeof window.NGO_SESSION_PROMISE.then === 'function') {
+      sess = await window.NGO_SESSION_PROMISE;
+      window.NGO_SESSION = sess;
+    }
+    if (!sess) return;
+    var DB = window.DB;
+    var Auth = window.Auth;
+
+    if (DB && DB.isBackendMode && DB.isBackendMode()) {
+      await DB.hydrateScope({ role: sess.role });
+    }
+
+    // Resolve the NGO workspace to display.
+    // NGO accounts strictly resolve their own ngoId (ignoring query strings).
+    // Admins can preview an NGO read-only via ?ngo=<id>.
+    var isAdminPreview = !!(sess && sess.role === 'admin');
+    var targetNgo = null;
+
+    if (sess && sess.role === 'ngo') {
+      targetNgo = DB.getNgoForUser(sess.userId);
+      if (!targetNgo || targetNgo.status !== 'approved') {
+        window.location.replace('pending-approval.html');
+        return;
+      }
+    } else if (isAdminPreview) {
+      var params = new URLSearchParams(window.location.search || '');
+      var reqNgoId = params.get('ngo');
+      targetNgo = reqNgoId ? DB.getNgoById(reqNgoId) : null;
+      if (!targetNgo || targetNgo.status !== 'approved') {
+        targetNgo = DB.getNgos().find(function (n) { return n && n.status === 'approved'; }) || DB.getNgoById(DB.SAMPLE_NGO_ID);
+      }
+    }
+
+    var targetNgoId = targetNgo ? targetNgo.id : DB.SAMPLE_NGO_ID;
+
+    if (isAdminPreview) {
+      var roBanner = document.getElementById('ngoReadonlyBanner');
+      var roNameEl = document.getElementById('roBannerNgoName');
+      if (roBanner) roBanner.removeAttribute('hidden');
+      if (roNameEl) roNameEl.textContent = targetNgo ? targetNgo.name : targetNgoId;
+    }
+
+    function esc(v) {
+      return DB && DB.escapeHtml ? DB.escapeHtml(v) : String(v == null ? '' : v);
+    }
+
+    function renderNgoProfileTab() {
+      var ngo = DB.getNgoById(targetNgoId);
+      if (!ngo) return;
+      var p = ngo.profile || {};
+
+      var pill = document.getElementById('ngoProfStatusPill');
+      if (pill) pill.textContent = (ngo.status || 'approved').toUpperCase();
+
+      var comp = DB.calcNgoCompleteness ? DB.calcNgoCompleteness(ngo) : { pct: 100, missing: [] };
+      var sumHost = document.getElementById('ngoProfSummaryRows');
+      if (sumHost) {
+        sumHost.innerHTML =
+          '<div class="profile-row"><span>NGO ID</span><span>' + esc(ngo.id) + '</span></div>' +
+          '<div class="profile-row"><span>Verification Level</span><span>' + esc(ngo.verificationLevel || 'basic') + '</span></div>' +
+          '<div class="profile-row"><span>Profile Completeness</span><span>' + esc(comp.pct) + '%</span></div>' +
+          '<div class="profile-row"><span>Registration</span><span>' + esc((p.regType || '—') + (p.regNumber ? ' • ' + p.regNumber : '')) + '</span></div>' +
+          '<div class="profile-row"><span>PAN</span><span>' + esc(p.pan || '—') + '</span></div>';
+      }
+
+      var docsHost = document.getElementById('ngoProfDocsList');
+      if (docsHost) {
+        var docs = Array.isArray(ngo.documents) ? ngo.documents : [];
+        docsHost.innerHTML = docs.length
+          ? docs.map(function (docId, idx) {
+              return '<button type="button" class="btn btn-outline btn-xs" data-ngo-doc="' + esc(docId) + '">📄 Document ' + (idx + 1) + '</button>';
+            }).join('')
+          : '<span class="adm-muted-note">No uploaded documents on file.</span>';
+      }
+
+      var msgHost = document.getElementById('ngoProfMessagesList');
+      if (msgHost) {
+        var msgs = Array.isArray(ngo.messages) ? ngo.messages : [];
+        var hist = Array.isArray(ngo.reviewHistory) ? ngo.reviewHistory : [];
+        var items = msgs.length
+          ? msgs.map(function (m) {
+              return '<div class="adm-latest-decision"><strong>' + esc(m.from || 'Reviewer') + '</strong> (' + esc(String(m.date || '').slice(0, 10)) + ')<br>' + esc(m.text || '') + '</div>';
+            })
+          : hist.map(function (h) {
+              return '<div class="adm-latest-decision"><strong>' + esc(h.action || 'Update') + '</strong> by ' + esc(h.by || 'Admin') + '<br>' + esc(h.reason || '') + '</div>';
+            });
+        msgHost.innerHTML = items.length ? items.join('') : '<span class="adm-muted-note">No reviewer notes yet.</span>';
+      }
+
+      var fields = {
+        npName: ngo.name || '',
+        npCategory: p.category || 'Medicine donation',
+        npYearFounded: p.yearFounded || '',
+        npWebsite: p.website || '',
+        npContactName: p.contactName || '',
+        npPhone: p.phone || '',
+        npContactEmail: p.email || p.contactEmail || '',
+        npAddress: p.address || '',
+        npCity: p.city || '',
+        npState: p.locState || p.state || '',
+        npPin: p.pin || '',
+        npUpiId: p.upiId || '',
+        npUpiPayee: p.upiPayee || '',
+        npMission: p.mission || ''
+      };
+      Object.keys(fields).forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.value = fields[id];
+          el.disabled = isAdminPreview;
+        }
+      });
+      var saveBtn = document.getElementById('npSaveBtn');
+      var roNote = document.getElementById('npReadonlyNote');
+      if (saveBtn) saveBtn.style.display = isAdminPreview ? 'none' : 'inline-flex';
+      if (roNote) roNote.style.display = isAdminPreview ? 'inline' : 'none';
+    }
+
+    var activeNgoDocUrl = null;
+    function revokeNgoDocUrl() {
+      if (activeNgoDocUrl && window.URL && typeof window.URL.revokeObjectURL === 'function') {
+        try { window.URL.revokeObjectURL(activeNgoDocUrl); } catch (e) {}
+      }
+      activeNgoDocUrl = null;
+    }
+
+    function openNgoDocPreview(docId) {
+      var dlg = document.getElementById('ngoDocModal');
+      var body = document.getElementById('ngoDocModalBody');
+      if (!dlg || !body || !DB) return;
+      revokeNgoDocUrl();
+      body.innerHTML = '<p style="color:var(--ink-soft);">Loading document…</p>';
+      if (typeof dlg.showModal === 'function') dlg.showModal();
+      else dlg.setAttribute('open', 'open');
+
+      if (DB.isBackendMode && DB.isBackendMode()) {
+        fetch(window.API.buildUrl('/documents/' + encodeURIComponent(docId)), { credentials: 'same-origin' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            var ct = r.headers.get('content-type') || 'application/octet-stream';
+            return r.blob().then(function (blob) { return { blob: blob, type: ct }; });
+          })
+          .then(function (resObj) {
+            activeNgoDocUrl = window.URL.createObjectURL(resObj.blob);
+            if (resObj.type.indexOf('image/') === 0) {
+              body.innerHTML = '<div class="adm-doc-preview-frame"><img src="' + esc(activeNgoDocUrl) + '" alt="Document preview"></div>';
+            } else {
+              body.innerHTML = '<iframe class="adm-doc-pdf-frame" src="' + esc(activeNgoDocUrl) + '" title="Document preview"></iframe>';
+            }
+          })
+          .catch(function () {
+            body.innerHTML = '<p class="adm-empty-note">Document not available from server.</p>';
+          });
+        return;
+      }
+
+      DB.getDocument(docId).then(function (doc) {
+        var srcUrl = '';
+        if (doc && doc.dataUrl) {
+          srcUrl = doc.dataUrl;
+        } else if (doc && doc.data && typeof Blob !== 'undefined' && window.URL && typeof window.URL.createObjectURL === 'function') {
+          activeNgoDocUrl = window.URL.createObjectURL(new Blob([doc.data], { type: doc.type || 'application/octet-stream' }));
+          srcUrl = activeNgoDocUrl;
+        }
+        if (!doc || !srcUrl) {
+          body.innerHTML = '<p class="adm-empty-note">Document not found in local IndexedDB.</p>';
+          return;
+        }
+        var isImg = String(doc.type || '').indexOf('image/') === 0 || String(srcUrl).indexOf('data:image/') === 0;
+        if (isImg) {
+          body.innerHTML = '<div class="adm-doc-preview-frame"><img src="' + esc(srcUrl) + '" alt="' + esc(doc.name || 'Document') + '"></div>';
+        } else {
+          body.innerHTML = '<iframe class="adm-doc-pdf-frame" src="' + esc(srcUrl) + '" title="' + esc(doc.name || 'Document') + '"></iframe>';
+        }
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      var docBtn = e.target.closest('[data-ngo-doc]');
+      if (docBtn) {
+        openNgoDocPreview(docBtn.getAttribute('data-ngo-doc'));
+      }
+    });
+
+    var docClose = document.getElementById('ngoDocCloseBtn');
+    if (docClose) {
+      docClose.addEventListener('click', function () {
+        var dlg = document.getElementById('ngoDocModal');
+        var body = document.getElementById('ngoDocModalBody');
+        revokeNgoDocUrl();
+        if (body) body.innerHTML = '';
+        if (dlg && typeof dlg.close === 'function' && dlg.open) dlg.close();
+      });
+    }
+
+    var profForm = document.getElementById('ngoProfileEditForm');
+    if (profForm) {
+      profForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (isAdminPreview) return;
+
+        var ngo = DB.getNgoById(targetNgoId);
+        if (!ngo) return;
+        var name = document.getElementById('npName').value.trim();
+        var mission = document.getElementById('npMission').value.trim();
+        var phone = document.getElementById('npPhone').value.replace(/\D/g, '');
+        var pin = document.getElementById('npPin').value.replace(/\D/g, '');
+        var upiId = document.getElementById('npUpiId').value.trim();
+
+        if (name.length < 3) {
+          if (window.MedDonateWorkspace) window.MedDonateWorkspace.toast('Organisation name must be at least 3 characters.', 'warning');
+          return;
+        }
+        if (mission.length < 50) {
+          if (window.MedDonateWorkspace) window.MedDonateWorkspace.toast('Mission statement must be at least 50 characters.', 'warning');
+          return;
+        }
+        if (phone.length !== 10) {
+          if (window.MedDonateWorkspace) window.MedDonateWorkspace.toast('Phone must be 10 digits.', 'warning');
+          return;
+        }
+        if (pin.length !== 6) {
+          if (window.MedDonateWorkspace) window.MedDonateWorkspace.toast('PIN code must be 6 digits.', 'warning');
+          return;
+        }
+        if (upiId && !/^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z]{2,}$/.test(upiId)) {
+          if (window.MedDonateWorkspace) window.MedDonateWorkspace.toast('Enter a valid UPI ID (example: name@bank).', 'warning');
+          return;
+        }
+
+        if (DB.isBackendMode && DB.isBackendMode()) {
+          var ep = ngo.profile || {};
+          var cleanPayload = {
+            name: name,
+            category: document.getElementById('npCategory').value,
+            yearFounded: document.getElementById('npYearFounded').value.trim() || ep.yearFounded || '2020',
+            mission: mission,
+            website: document.getElementById('npWebsite').value.trim(),
+            regType: ep.regType || '',
+            regNumber: ep.regNumber || '',
+            regYear: ep.regYear || '',
+            state: ep.state || '',
+            pan: ep.pan || '',
+            reg12A: ep.reg12A || '',
+            reg80G: ep.reg80G || '',
+            fcra: ep.fcra || '',
+            city: document.getElementById('npCity').value.trim(),
+            locState: document.getElementById('npState').value.trim(),
+            address: document.getElementById('npAddress').value.trim(),
+            pin: pin,
+            contactName: document.getElementById('npContactName').value.trim(),
+            phone: phone,
+            email: document.getElementById('npContactEmail').value.trim().toLowerCase(),
+            upiId: upiId,
+            upiPayee: document.getElementById('npUpiPayee').value.trim(),
+            lat: ep.lat !== undefined ? ep.lat : null,
+            lng: ep.lng !== undefined ? ep.lng : null
+          };
+          var svBtn = document.getElementById('npSaveBtn');
+          if (window.API) window.API.setBusy(svBtn, true, 'Saving…');
+          try {
+            var pRes = await DB.apiUpdateNgoProfile(targetNgoId, cleanPayload);
+            if (!pRes.ok) {
+              if (window.MedDonateWorkspace) window.MedDonateWorkspace.toast(pRes.error || 'Could not update NGO profile.', 'error');
+              return;
+            }
+          } finally {
+            if (window.API) window.API.setBusy(svBtn, false);
+          }
+          renderNgoProfileTab();
+          if (window.MedDonateWorkspace) {
+            window.MedDonateWorkspace.reloadHeader();
+            window.MedDonateWorkspace.toast('Organisation profile saved.', 'success');
+          }
+          return;
+        }
+
+        ngo.name = name;
+        ngo.profile = Object.assign({}, ngo.profile || {}, {
+          name: name,
+          category: document.getElementById('npCategory').value,
+          yearFounded: document.getElementById('npYearFounded').value.trim(),
+          website: document.getElementById('npWebsite').value.trim(),
+          contactName: document.getElementById('npContactName').value.trim(),
+          phone: phone,
+          email: document.getElementById('npContactEmail').value.trim().toLowerCase(),
+          address: document.getElementById('npAddress').value.trim(),
+          city: document.getElementById('npCity').value.trim(),
+          locState: document.getElementById('npState').value.trim(),
+          pin: pin,
+          upiId: upiId,
+          upiPayee: document.getElementById('npUpiPayee').value.trim(),
+          mission: mission
+        });
+        if (DB.computeRiskFlags) {
+          ngo.riskFlags = DB.computeRiskFlags(ngo.profile, ngo.id, (ngo.documents || []).length);
+        }
+        if (!Array.isArray(ngo.reviewHistory)) ngo.reviewHistory = [];
+        ngo.reviewHistory.unshift({
+          date: new Date().toISOString(),
+          by: (sess && sess.name) || 'NGO User',
+          action: 'Profile Updated',
+          reason: 'Updated organisation details in NGO Workspace.'
+        });
+        DB.saveNgo(ngo);
+        DB.addAuditEvent({
+          color: 'green',
+          actorEmail: (sess && sess.email) || '',
+          actorRole: (sess && sess.role) || 'ngo',
+          action: 'ngo_profile_updated',
+          text: 'Updated profile for NGO "' + ngo.name + '".'
+        });
+
+        renderNgoProfileTab();
+        if (window.MedDonateWorkspace) {
+          window.MedDonateWorkspace.reloadHeader();
+          window.MedDonateWorkspace.toast('Organisation profile saved.', 'success');
+        }
+      });
+    }
+
+    window.WORKSPACE_CONFIG = {
+      mode: 'ngo',
+      ngoId: targetNgoId,
+      readonly: isAdminPreview,
+      extraTabs: {
+        profile: 'tabPanelProfile'
+      },
+      onTabActivated: function (tabId) {
+        if (tabId === 'profile') renderNgoProfileTab();
+      }
+    };
+    window._renderNgoProfileTab = renderNgoProfileTab;
+  })();
+</script>
+<script src="js/workspace-core.js"></script>
+<script src="js/operator-core.js"></script>
+<script>
+  (async function () {
+    if (window.MedDonateWorkspace && typeof window.MedDonateWorkspace.init === 'function') {
+      await window.MedDonateWorkspace.init();
+    }
+    if (typeof window._renderNgoProfileTab === 'function') {
+      window._renderNgoProfileTab();
+    }
+  })();
+</script>
+<script src="animations.js"></script>
+</body>
+</html>

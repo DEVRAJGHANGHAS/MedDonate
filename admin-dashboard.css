@@ -971,15 +971,105 @@ body {
   .tab-bar { overflow-x: auto; width: 100%; }
 }
 
-/* ======================== DARK MODE ======================== */
+/* ======================== DARK MODE & ADMIN EXTENSION PANELS ======================== */
+:root[data-theme="dark"],
+body.dark-mode {
+  --bg:        #101B16;
+  --surface:   #16241D;
+  --surface-2: #1D2F26;
+  --ink:       #E8EFEA;
+  --ink-soft:  #9BAA9F;
+  --line:      #2A3B31;
+}
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg:        #111C18;
     --surface:   #192420;
     --surface-2: #1F2D28;
     --ink:       #E8EFEA;
     --ink-soft:  #8BA597;
     --line:      #2D3E37;
+  }
+}
+
+.adm-panel {
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 20px;
+}
+
+.adm-table-wrap {
+  overflow-x: auto;
+}
+
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.87rem;
+}
+
+.adm-table th,
+.adm-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.adm-table th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  background: var(--surface-2);
+}
+
+.adm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.adm-field label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+
+.adm-field input,
+.adm-field select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+
+.adm-ops-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.adm-backup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 900px) {
+  .adm-form-grid,
+  .adm-ops-grid,
+  .adm-backup-grid {
+    grid-template-columns: 1fr;
   }
 }

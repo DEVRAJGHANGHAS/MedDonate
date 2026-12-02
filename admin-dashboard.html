@@ -3,19 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Panel — MedDonate</title>
+  <title>MedDonate - Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site-shared.css">
   <link rel="stylesheet" href="admin-dashboard.css">
   <link rel="stylesheet" href="animations.css">
+  <script>document.documentElement.classList.add('auth-checking');</script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="data.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    var ADMIN_SESSION_PROMISE = window.Auth.requireRole(['admin']);
+    var ADMIN_SESSION = null;
+    if (ADMIN_SESSION_PROMISE && typeof ADMIN_SESSION_PROMISE.then === 'function') {
+      ADMIN_SESSION_PROMISE.then(function (s) { ADMIN_SESSION = s; });
+    } else {
+      ADMIN_SESSION = ADMIN_SESSION_PROMISE;
+    }
+  </script>
 </head>
 <body>
 
 <!-- ============================================================
-     LOGIN SCREEN
+     LOGIN SCREEN (Replaced by central login.html + Auth.requireRole)
 ============================================================ -->
-<div id="admin-login">
+<div id="admin-login" style="display:none;" aria-hidden="true">
   <div class="login-card">
     <div class="login-logo">
       <div class="mark">
@@ -45,7 +60,7 @@
       <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
     </div>
 
-    <button class="btn btn-primary btn-full" id="login-btn" onclick="doLogin()">
+    <button class="btn btn-primary btn-full" id="login-btn" type="button">
       Sign In →
     </button>
   </div>
@@ -64,25 +79,18 @@
       </div>
       <div class="brand-text">
         MedDonate
-        <span>Admin Panel</span>
+        <span>Admin Dashboard</span>
       </div>
     </a>
-    <span class="admin-badge">Admin</span>
+    <span class="admin-badge" id="operatorRoleBadge">Admin</span>
     <div class="header-spacer"></div>
     <div class="header-actions">
+      <button class="btn btn-ghost btn-sm" id="adminDarkToggle" type="button" title="Toggle Dark Mode" style="padding:6px 10px;font-size:0.8rem;">🌙 Dark</button>
       <button class="notif-btn" id="notif-btn" title="Notifications" onclick="showToast('No new notifications','gold')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
         </svg>
         <span class="notif-dot" id="notif-dot"></span>
-      </button>
-      <div class="admin-avatar" id="admin-avatar">A</div>
-      <span class="header-username">Administrator</span>
-      <button class="logout-btn" onclick="doLogout()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
-        </svg>
-        Logout
       </button>
     </div>
   </header>
@@ -128,11 +136,20 @@
         <button class="tab-btn active" data-tab="applications" onclick="switchTab('applications')">
           🏥 Applications <span class="tab-count" id="tab-count-apps">0</span>
         </button>
+        <button class="tab-btn" data-tab="operations" onclick="switchTab('operations')">
+          📦 Requests &amp; Batches <span class="tab-count" id="tab-count-ops">0</span>
+        </button>
         <button class="tab-btn" data-tab="donors" onclick="switchTab('donors')">
-          👤 Donors <span class="tab-count" id="tab-count-donors">0</span>
+          👤 Donors &amp; Volunteers <span class="tab-count" id="tab-count-donors">0</span>
+        </button>
+        <button class="tab-btn" data-tab="users" onclick="switchTab('users')">
+          🔐 User Management <span class="tab-count" id="tab-count-users">0</span>
         </button>
         <button class="tab-btn" data-tab="activity" onclick="switchTab('activity')">
-          📜 Activity Log
+          📜 Audit Log <span class="tab-count" id="tab-count-audit">0</span>
+        </button>
+        <button class="tab-btn" data-tab="backup" onclick="switchTab('backup')">
+          💾 Backup Tools
         </button>
       </div>
 
@@ -140,7 +157,7 @@
       <div id="tab-applications">
         <div class="section-hd">
           <div>
-            <h2>NGO / Clinic Applications</h2>
+            <h2>NGO Applications</h2>
             <p>Review submitted applications and approve or reject them.</p>
           </div>
         </div>
@@ -162,27 +179,182 @@
         <div class="app-grid" id="app-grid"></div>
       </div>
 
-      <!-- === DONORS TAB === -->
+      <!-- === OPERATIONS (REQUESTS, BATCHES & DONATIONS) TAB === -->
+      <div id="tab-operations" style="display:none">
+        <div class="section-hd">
+          <div>
+            <h2>Requests, Batches &amp; All Donations</h2>
+            <p>Approve clinic requests or advance batch custody statuses — donor trackers update live across open tabs.</p>
+          </div>
+        </div>
+        <div class="adm-ops-grid">
+          <div class="adm-panel">
+            <h3 style="margin:0 0 12px;font-size:1.05rem;">🏥 Medicine Demand Requests</h3>
+            <div class="adm-table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Medicine</th><th>Qty / Area</th><th>Requester</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="admRequestsBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="adm-panel">
+            <h3 style="margin:0 0 12px;font-size:1.05rem;">📦 QR Tracked Medicine Batches</h3>
+            <div class="adm-table-wrap">
+              <table class="adm-table">
+                <thead><tr><th>Batch</th><th>Medicine</th><th>Donor</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="admBatchesBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="adm-panel">
+          <h3 style="margin:0 0 12px;font-size:1.05rem;">💙 All Recorded Platform Donations</h3>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>ID</th><th>Donor</th><th>Type</th><th>Details</th><th>Date</th><th>Status</th></tr></thead>
+              <tbody id="admAllDonationsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- === DONORS & VOLUNTEERS TAB === -->
       <div id="tab-donors" style="display:none">
         <div class="section-hd">
           <div>
-            <h2>Registered Donors</h2>
-            <p>All users who signed up as medicine donors.</p>
+            <h2>Registered Donors &amp; Volunteers</h2>
+            <p>All registered contributors and active field volunteers with logged hours.</p>
           </div>
         </div>
         <div class="donors-grid" id="donors-grid"></div>
+        <div class="adm-panel" style="margin-top:20px;">
+          <h3 style="margin:0 0 12px;font-size:1.05rem;">🙋 Volunteer Applications &amp; Logged Hours</h3>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Name</th><th>Role / City</th><th>Availability</th><th>Phone / Email</th></tr></thead>
+              <tbody id="admVolunteersBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
-      <!-- === ACTIVITY LOG TAB === -->
+      <!-- === USER MANAGEMENT TAB === -->
+      <div id="tab-users" style="display:none">
+        <div class="section-hd">
+          <div>
+            <h2>User Accounts &amp; Role Management</h2>
+            <p>Create accounts, toggle active access, assign roles, or issue password resets. Password hashes are never displayed.</p>
+          </div>
+        </div>
+        <div class="adm-panel">
+          <h3 style="margin:0 0 12px;font-size:1.02rem;">➕ Create New User</h3>
+          <form id="admCreateUserForm" class="adm-form-grid">
+            <div class="adm-field">
+              <label for="cuName">Full Name *</label>
+              <input type="text" id="cuName" placeholder="e.g. Meera Nair" required>
+            </div>
+            <div class="adm-field">
+              <label for="cuEmail">Email *</label>
+              <input type="email" id="cuEmail" placeholder="meera@ngo.demo" required>
+            </div>
+            <div class="adm-field">
+              <label for="cuRole">Role *</label>
+              <select id="cuRole">
+                <option value="volunteer">Volunteer</option>
+                <option value="donor">Donor</option>
+                <option value="ngo">NGO</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="adm-field">
+              <label for="cuPass">Temp Password *</label>
+              <input type="password" id="cuPass" placeholder="8+ chars, letter &amp; num" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="height:38px;">Create User</button>
+          </form>
+        </div>
+
+        <div class="adm-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+            <h3 style="margin:0;font-size:1.05rem;">👥 Directory</h3>
+            <input type="text" id="admUserSearch" placeholder="Search users by name, email, role..." style="padding:7px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-width:240px;">
+          </div>
+          <div class="adm-table-wrap">
+            <table class="adm-table">
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="admUsersBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- === AUDIT LOG TAB === -->
       <div id="tab-activity" style="display:none">
         <div class="section-hd">
-          <div><h2>Activity Log</h2><p>Recent admin actions and platform events.</p></div>
+          <div><h2>Security &amp; Activity Audit Log</h2><p>Persistent history of authentication, user management, and approval events.</p></div>
         </div>
-        <div style="background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius-card);padding:8px 20px;box-shadow:var(--shadow-sm);">
+        <div class="adm-panel">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <input type="text" id="auditSearch" placeholder="Filter audit entries..." style="padding:7px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);flex:1;min-width:200px;">
+            <select id="auditActionFilter" style="padding:7px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);">
+              <option value="all">All Event Types</option>
+              <option value="login">Sign Ins</option>
+              <option value="failed_login">Failed Logins / Lockouts</option>
+              <option value="wrong_role_login">Wrong Role Attempts</option>
+              <option value="user_">User Management Events</option>
+              <option value="ngo_">NGO Approvals</option>
+              <option value="batch_">Batch Updates</option>
+              <option value="request_">Request Reviews</option>
+              <option value="backup_">Backups</option>
+            </select>
+          </div>
           <div class="activity-list" id="activity-list"></div>
         </div>
       </div>
 
+      <!-- === BACKUP & RESTORE TAB === -->
+      <div id="tab-backup" style="display:none">
+        <div class="section-hd">
+          <div><h2>Backup &amp; Restore Tools</h2><p>Export platform records as JSON (password hashes and salts automatically stripped) or restore from a saved snapshot.</p></div>
+        </div>
+        <div class="adm-backup-grid">
+          <div class="adm-panel">
+            <h3 style="margin:0 0 8px;font-size:1.05rem;">⬇️ Export Platform Snapshot</h3>
+            <p style="font-size:0.86rem;color:var(--ink-soft);margin-bottom:14px;">Downloads NGO applications, donations, batches, requests, volunteer logs, audit history, and safe user metadata (no credentials).</p>
+            <button type="button" class="btn btn-primary btn-sm" id="admExportBackupBtn">Download JSON Backup</button>
+          </div>
+          <div class="adm-panel">
+            <h3 style="margin:0 0 8px;font-size:1.05rem;">⬆️ Restore from Snapshot</h3>
+            <p style="font-size:0.86rem;color:var(--ink-soft);margin-bottom:14px;">Select a previously exported <code>.json</code> backup file to restore operational records.</p>
+            <input type="file" id="admRestoreFileInput" accept=".json,application/json" style="display:block;margin-bottom:12px;font-size:0.85rem;">
+            <button type="button" class="btn btn-secondary btn-sm" id="admRestoreBackupBtn">Restore Selected File</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     RESET PASSWORD MODAL (ADMIN)
+============================================================ -->
+<div class="modal-overlay" id="reset-pwd-modal">
+  <div class="modal-box" style="max-width:420px">
+    <div class="modal-head">
+      <h3 id="rp-title">Reset User Password</h3>
+      <button class="modal-close" onclick="closeModal('reset-pwd-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="rp-subtitle" style="font-size:.86rem;color:var(--ink-soft);margin-bottom:12px;"></p>
+      <div class="adm-field">
+        <label for="rp-new-pass">Temporary Password (8+ chars, letter &amp; number)</label>
+        <input type="password" id="rp-new-pass" placeholder="Enter temporary password">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('reset-pwd-modal')">Cancel</button>
+      <button class="btn btn-primary" id="rp-confirm-btn">Save New Password</button>
     </div>
   </div>
 </div>
@@ -243,6 +415,7 @@
 <!-- TOAST -->
 <div id="admin-toast"></div>
 
+<script src="site-shared.js"></script>
 <!-- ============================================================
      SCRIPT
 ============================================================ -->
@@ -250,51 +423,60 @@
 (function () {
   'use strict';
 
-  /* ── AUTH ── */
-  var ADMIN_USER = 'admin';
-  var ADMIN_PASS = 'admin@2024';
-
-  function doLogin() {
-    var u = document.getElementById('login-user').value.trim();
-    var p = document.getElementById('login-pass').value;
-    var err = document.getElementById('login-err');
-    if (u === ADMIN_USER && p === ADMIN_PASS) {
-      sessionStorage.setItem('meddonate_admin', '1');
-      err.classList.remove('show');
-      launchApp();
-    } else {
-      err.classList.add('show');
-      document.getElementById('login-pass').value = '';
-    }
-  }
-  window.doLogin = doLogin;
-
-  // Allow Enter key on login form
-  document.getElementById('login-pass').addEventListener('keydown', function(e){
-    if (e.key === 'Enter') doLogin();
-  });
-  document.getElementById('login-user').addEventListener('keydown', function(e){
-    if (e.key === 'Enter') document.getElementById('login-pass').focus();
-  });
-
+  /* ── AUTH (Managed by js/auth.js) ── */
   function doLogout() {
-    sessionStorage.removeItem('meddonate_admin');
-    document.getElementById('admin-app').classList.remove('visible');
-    document.getElementById('admin-login').style.display = 'flex';
-    showToast('Logged out successfully', 'gold');
+    if (window.Auth) window.Auth.logout();
   }
   window.doLogout = doLogout;
 
+  var _admUsersCache = [];
+  async function refreshAdmUsersCache() {
+    if (!window.Auth || typeof window.Auth.listUsers !== 'function') return [];
+    try {
+      var res = await window.Auth.listUsers();
+      _admUsersCache = Array.isArray(res) ? res : [];
+    } catch (e) {
+      _admUsersCache = [];
+    }
+    return _admUsersCache;
+  }
+
   function launchApp() {
-    document.getElementById('admin-login').style.display = 'none';
+    var loginEl = document.getElementById('admin-login');
+    if (loginEl) loginEl.style.display = 'none';
     document.getElementById('admin-app').classList.add('visible');
+    if (ADMIN_SESSION) {
+      var rbadge = document.getElementById('operatorRoleBadge');
+      if (rbadge && window.Auth) rbadge.textContent = window.Auth.getRoleLabel(ADMIN_SESSION.role);
+    }
+    if (window.MedDonateSite && window.MedDonateSite.mountPortalUserMenu) {
+      window.MedDonateSite.mountPortalUserMenu('.header-actions');
+    }
     init();
   }
 
-  // Auto-login if session exists
-  if (sessionStorage.getItem('meddonate_admin') === '1') {
+  (async function bootAdminDashboard() {
+    var sess = ADMIN_SESSION || (ADMIN_SESSION_PROMISE && typeof ADMIN_SESSION_PROMISE.then === 'function' ? await ADMIN_SESSION_PROMISE : null);
+    if (!sess) return;
+    ADMIN_SESSION = sess;
+    if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+      await window.DB.hydrateScope({ role: sess.role });
+      await refreshAdmUsersCache();
+      if (window.API && window.API.subscribeEvents) {
+        var liveAdmRefresh = function () {
+          Promise.all([window.DB.hydrateScope({ role: sess.role }), refreshAdmUsersCache()]).then(function () {
+            renderStats(); renderApps(); renderOperations(); renderDonors(); renderUsers(); renderActivity(); updateTabCounts();
+          });
+        };
+        ['ngo_status', 'donation_verified', 'batch_updated', 'request_updated'].forEach(function (ev) {
+          window.API.subscribeEvents(ev, liveAdmRefresh);
+        });
+      }
+    } else {
+      await refreshAdmUsersCache();
+    }
     launchApp();
-  }
+  })();
 
   /* ── DEMO DATA ── */
   var DEMO_APPS = [
@@ -410,11 +592,34 @@
   var currentTab    = 'applications';
   var rejectTargetId = null;
 
-  /* ── DATA HELPERS ── */
+  /* ── DATA HELPERS (All persistence routed via window.DB) ── */
   function getApps() {
-    var stored = [];
-    try { stored = JSON.parse(localStorage.getItem('meddonate_ngo_applications') || '[]'); } catch(e) {}
-    // Merge demo apps (if no real apps with same id exist)
+    if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+      return window.DB.getNgos().map(function (n) {
+        var p = n.profile || {};
+        return {
+          id: n.id,
+          orgName: n.name || p.name || 'NGO',
+          regNumber: p.regNumber || '—',
+          category: p.category || 'ngo',
+          address: p.address || '',
+          city: p.city || '',
+          state: p.state || p.locState || '',
+          pin: p.pin || '',
+          contactName: p.contactName || '',
+          contactPhone: p.phone || '',
+          email: p.email || '',
+          phone: p.phone || '',
+          otpVerified: true,
+          submittedAt: n.submittedAt || new Date().toISOString(),
+          status: n.status || 'pending',
+          reviewedAt: n.decidedAt || null,
+          rejectReason: (n.reviewHistory && n.reviewHistory[0] && n.reviewHistory[0].reason) || null
+        };
+      });
+    }
+    var stored = window.DB ? window.DB.get(window.DB.KEYS.NGO_APPS, []) : [];
+    if (!Array.isArray(stored)) stored = [];
     var ids = stored.map(function(a){ return a.id; });
     DEMO_APPS.forEach(function(d){
       if (ids.indexOf(d.id) === -1) stored.push(d);
@@ -423,36 +628,82 @@
   }
 
   function saveApps(apps) {
-    // Only save the non-demo entries + any modified demo entries
-    localStorage.setItem('meddonate_ngo_applications', JSON.stringify(apps));
+    if (window.DB && (!window.DB.isBackendMode || !window.DB.isBackendMode())) {
+      window.DB.save(window.DB.KEYS.NGO_APPS, apps);
+    }
   }
 
   function getDonors() {
-    var stored = [];
-    try { stored = JSON.parse(localStorage.getItem('meddonate_users') || '[]'); } catch(e) {}
-    if (!stored.length) return DEMO_DONORS;
-    return stored.map(function(u){
+    var authDonors = [];
+    try {
+      var uList = (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) ? _admUsersCache : window.Auth.listUsers();
+      authDonors = (Array.isArray(uList) ? uList : []).filter(function (u) { return u.role === 'donor'; });
+    } catch (e) {}
+
+    var allDonations = window.DB ? window.DB.getDonations() : [];
+    var legacyStored = (window.DB && (!window.DB.isBackendMode || !window.DB.isBackendMode())) ? window.DB.get(window.DB.KEYS.LEGACY_USERS, []) : [];
+
+    var list = authDonors.map(function (u) {
+      var prof = (window.DB && (!window.DB.isBackendMode || !window.DB.isBackendMode())) ? window.DB.getCurrentDonor(u.id) : (u.profile || {});
+      var count = allDonations.filter(function (d) { return d && d.donorId === u.id; }).length;
       return {
-        name: (u.fullName || u.name || 'Donor'),
-        email: u.email || '—',
-        city: u.city || u.location || '—',
-        joined: u.joinedAt ? u.joinedAt.slice(0,10) : '2024-10-01',
-        donations: u.donationsCount || 0,
-        active: true
+        name: u.name,
+        email: u.email,
+        city: (prof && prof.city) ? prof.city : 'India',
+        joined: u.createdAt ? String(u.createdAt).slice(0, 10) : '—',
+        donations: count,
+        active: u.active !== false
       };
     });
+
+    if (Array.isArray(legacyStored) && legacyStored.length) {
+      legacyStored.forEach(function (u) {
+        if (u && u.email && !list.some(function (x) { return x.email === u.email; })) {
+          list.push({
+            name: (u.fullName || u.name || 'Donor'),
+            email: u.email || '—',
+            city: u.city || u.location || '—',
+            joined: u.joinedAt ? u.joinedAt.slice(0, 10) : '2024-10-01',
+            donations: u.donationsCount || 0,
+            active: true
+          });
+        }
+      });
+    }
+    return list.length ? list : DEMO_DONORS;
+  }
+
+  function syncAdminDarkMode() {
+    var darkBtn = document.getElementById('adminDarkToggle');
+    var apply = function (isDark) {
+      document.body.classList.toggle('dark-mode', isDark);
+      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+      if (darkBtn) darkBtn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+    };
+    apply(window.DB && window.DB.getTheme() === 'dark');
+    if (darkBtn && !darkBtn.dataset.bound) {
+      darkBtn.dataset.bound = '1';
+      darkBtn.addEventListener('click', function () {
+        var next = !document.body.classList.contains('dark-mode');
+        if (window.DB) window.DB.setTheme(next ? 'dark' : 'light');
+        apply(next);
+        showToast(next ? '🌙 Dark mode enabled' : '☀️ Light mode enabled', 'green');
+      });
+    }
   }
 
   /* ── INIT ── */
   function init() {
+    syncAdminDarkMode();
+    bindAdminControls();
     renderStats();
     renderApps();
+    renderOperations();
     renderDonors();
+    renderUsers();
     renderActivity();
     updateTabCounts();
-    // Stats counter animation
     animateStats();
-    // Notification dot: show if pending apps > 0
     var apps = getApps();
     var pending = apps.filter(function(a){ return a.status === 'pending'; });
     document.getElementById('notif-dot').style.display = pending.length ? 'block' : 'none';
@@ -492,13 +743,28 @@
     var apps = getApps();
     document.getElementById('tab-count-apps').textContent = apps.length;
     document.getElementById('tab-count-donors').textContent = getDonors().length;
+    var reqs = window.DB ? window.DB.getRequests() : [];
+    var batches = window.DB ? window.DB.getBatches() : [];
+    var opsEl = document.getElementById('tab-count-ops');
+    if (opsEl) opsEl.textContent = reqs.length + batches.length;
+    var usrEl = document.getElementById('tab-count-users');
+    if (usrEl && window.Auth) {
+      try {
+        usrEl.textContent = (window.DB && window.DB.isBackendMode && window.DB.isBackendMode())
+          ? _admUsersCache.length
+          : window.Auth.listUsers().length;
+      } catch (e) {}
+    }
+    var audEl = document.getElementById('tab-count-audit');
+    if (audEl && window.DB) audEl.textContent = window.DB.getAuditLog().length;
   }
 
   /* ── TABS ── */
   function switchTab(tab) {
     currentTab = tab;
-    ['applications','donors','activity'].forEach(function(t){
-      document.getElementById('tab-' + t).style.display = (t === tab) ? '' : 'none';
+    ['applications','operations','donors','users','activity','backup'].forEach(function(t){
+      var panel = document.getElementById('tab-' + t);
+      if (panel) panel.style.display = (t === tab) ? '' : 'none';
     });
     document.querySelectorAll('.tab-btn').forEach(function(btn){
       btn.classList.toggle('active', btn.getAttribute('data-tab') === tab);
@@ -626,23 +892,38 @@
   }
 
   /* ── APPROVE ── */
-  function approveApp(id) {
+  async function approveApp(id) {
     var apps = getApps();
     var idx  = apps.findIndex(function(a){ return a.id === id; });
     if (idx === -1) return;
+    if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+      var dRes = await window.DB.apiDecideNgo(id, 'approved', 'Approved by platform Admin');
+      if (!dRes.ok) { showToast(dRes.error || 'Could not approve NGO.', 'red'); return; }
+      await window.DB.hydrateScope({ role: 'admin' });
+      showToast('✅ ' + apps[idx].orgName + ' approved!', 'green');
+      renderStats(); renderApps(); renderActivity(); updateTabCounts();
+      return;
+    }
     apps[idx].status     = 'approved';
     apps[idx].reviewedAt = new Date().toISOString();
     apps[idx].rejectReason = null;
     saveApps(apps);
 
-    // Update meddonate_ngo if it matches
-    try {
-      var ngo = JSON.parse(localStorage.getItem('meddonate_ngo') || 'null');
+    // Update meddonate_ngo if it matches via DB
+    if (window.DB) {
+      var ngo = window.DB.get(window.DB.KEYS.NGO_PROFILE, null);
       if (ngo && (ngo.orgName === apps[idx].orgName || ngo.regNumber === apps[idx].regNumber)) {
         ngo.status = 'approved';
-        localStorage.setItem('meddonate_ngo', JSON.stringify(ngo));
+        window.DB.save(window.DB.KEYS.NGO_PROFILE, ngo);
       }
-    } catch(e) {}
+      window.DB.addAuditEvent({
+        color: 'green',
+        actorEmail: ADMIN_SESSION ? ADMIN_SESSION.email : 'admin',
+        actorRole: 'admin',
+        action: 'ngo_approved',
+        text: 'Approved NGO application: ' + apps[idx].orgName
+      });
+    }
 
     addActivity('Approved application from ' + apps[idx].orgName, 'green');
     showToast('✅ ' + apps[idx].orgName + ' approved!', 'green');
@@ -667,7 +948,7 @@
   }
   window.openReject = openReject;
 
-  function confirmReject() {
+  async function confirmReject() {
     var checked = document.querySelector('.reject-reasons input:checked');
     var custom  = document.getElementById('reject-custom').value.trim();
     var reason  = '';
@@ -682,11 +963,30 @@
     var apps = getApps();
     var idx  = apps.findIndex(function(a){ return a.id === rejectTargetId; });
     if (idx === -1) return;
+    if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+      var dResR = await window.DB.apiDecideNgo(rejectTargetId, 'rejected', reason);
+      if (!dResR.ok) { showToast(dResR.error || 'Could not reject NGO.', 'red'); return; }
+      await window.DB.hydrateScope({ role: 'admin' });
+      closeModal('reject-modal');
+      showToast('❌ ' + apps[idx].orgName + ' rejected.', 'red');
+      renderStats(); renderApps(); renderActivity(); updateTabCounts();
+      rejectTargetId = null;
+      return;
+    }
     apps[idx].status      = 'rejected';
     apps[idx].rejectReason = reason;
     apps[idx].reviewedAt  = new Date().toISOString();
     saveApps(apps);
 
+    if (window.DB) {
+      window.DB.addAuditEvent({
+        color: 'red',
+        actorEmail: ADMIN_SESSION ? ADMIN_SESSION.email : 'admin',
+        actorRole: 'admin',
+        action: 'ngo_rejected',
+        text: 'Rejected NGO application: ' + apps[idx].orgName + ' — ' + reason.slice(0, 60)
+      });
+    }
     addActivity('Rejected application from ' + apps[idx].orgName + ' — ' + reason.slice(0,50), 'red');
     closeModal('reject-modal');
     showToast('❌ ' + apps[idx].orgName + ' rejected.', 'red');
@@ -806,32 +1106,370 @@
         '<span class="badge ' + badgeCls + '">' + badgeLbl + '</span>' +
       '</div>';
     }).join('');
+
+    // Render volunteers & hours directory
+    var volBody = document.getElementById('admVolunteersBody');
+    if (volBody && window.DB) {
+      var vols = window.DB.getVolunteers();
+      var hrs = window.DB.getVolunteerHours();
+      if (!vols.length && !hrs.length) {
+        volBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);padding:16px;">No volunteer applications yet.</td></tr>';
+      } else {
+        var volRows = vols.map(function (v) {
+          return '<tr><td><strong>' + escHtml(v.name) + '</strong></td><td>' + escHtml(v.role) + ' · ' + escHtml(v.city) + '</td><td>' + escHtml(v.availability) + '</td><td>' + escHtml(v.phone) + '<br><small>' + escHtml(v.email) + '</small></td></tr>';
+        }).join('');
+        var hrRows = hrs.map(function (h) {
+          return '<tr><td><strong>' + escHtml(h.userName || 'Volunteer') + '</strong></td><td>Logged ' + escHtml(String(h.hours)) + ' hrs · ' + escHtml(h.activity) + '</td><td>' + escHtml(h.date) + '</td><td>' + escHtml(h.notes || '—') + '</td></tr>';
+        }).join('');
+        volBody.innerHTML = volRows + hrRows;
+      }
+    }
   }
 
-  /* ── ACTIVITY LOG ── */
-  var activityLog = [];
+  /* ── OPERATIONS TAB (REQUESTS, BATCHES, ALL DONATIONS) ── */
+  var BATCH_FLOW = ['Received', 'In Stock', 'Dispatched', 'Delivered'];
+  function renderOperations() {
+    if (!window.DB) return;
+    var requests = window.DB.getRequests();
+    var reqBody = document.getElementById('admRequestsBody');
+    if (reqBody) {
+      if (!requests.length) {
+        reqBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--ink-soft);padding:16px;">No requests found.</td></tr>';
+      } else {
+        reqBody.innerHTML = requests.slice().reverse().map(function (r) {
+          var st = r.status || 'Pending';
+          var isPending = st.toLowerCase() === 'pending';
+          var bCls = st === 'Approved' ? 'badge-approved' : (st === 'Rejected' ? 'badge-rejected' : 'badge-pending');
+          return '<tr>' +
+            '<td><strong>' + escHtml(r.medicine) + '</strong></td>' +
+            '<td>' + escHtml(String(r.qty)) + ' · ' + escHtml(r.area || 'Delhi NCR') + '</td>' +
+            '<td>' + escHtml(r.requester || 'Clinic') + '</td>' +
+            '<td><span class="badge ' + bCls + '">' + escHtml(st) + '</span></td>' +
+            '<td>' +
+              (isPending
+                ? '<button class="btn btn-primary btn-sm" data-adm-req-approve="' + escHtml(String(r.id)) + '">Approve</button> ' +
+                  '<button class="btn btn-danger btn-sm" data-adm-req-reject="' + escHtml(String(r.id)) + '">Reject</button>'
+                : '<span style="font-size:0.78rem;color:var(--ink-soft);">Reviewed</span>') +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      }
+    }
 
+    var batches = window.DB.getBatches();
+    var bBody = document.getElementById('admBatchesBody');
+    if (bBody) {
+      bBody.innerHTML = batches.map(function (b) {
+        var idx = BATCH_FLOW.indexOf(b.status);
+        var nextSt = (idx >= 0 && idx < BATCH_FLOW.length - 1) ? BATCH_FLOW[idx + 1] : null;
+        return '<tr>' +
+          '<td><code>' + escHtml(b.id) + '</code></td>' +
+          '<td><strong>' + escHtml(b.medicine) + '</strong> (' + escHtml(String(b.quantity)) + ')</td>' +
+          '<td>' + escHtml(b.donor || 'Donor') + '</td>' +
+          '<td><span class="badge badge-approved">' + escHtml(b.status) + '</span></td>' +
+          '<td>' +
+            (nextSt
+              ? '<button class="btn btn-secondary btn-sm" data-adm-batch="' + escHtml(b.id) + '" data-next="' + escHtml(nextSt) + '">Advance &rarr; ' + escHtml(nextSt) + '</button>'
+              : '<span style="font-size:0.78rem;color:var(--green-700);font-weight:600;">Delivered ✓</span>') +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    var allDon = window.DB.getDonations();
+    var dBody = document.getElementById('admAllDonationsBody');
+    if (dBody) {
+      dBody.innerHTML = allDon.slice(0, 30).map(function (d) {
+        var details = (d.medicine || '') + ' (' + (d.quantity || ((d.units || 0) + ' units')) + ')';
+        return '<tr>' +
+          '<td><code>' + escHtml(d.id) + '</code></td>' +
+          '<td>' + escHtml(d.donorName || d.donorId || 'Donor') + '</td>' +
+          '<td>' + escHtml(d.type) + '</td>' +
+          '<td>' + escHtml(details) + '</td>' +
+          '<td>' + escHtml(d.date || '—') + '</td>' +
+          '<td><span class="badge badge-approved">' + escHtml(d.status || 'Received') + '</span></td>' +
+        '</tr>';
+      }).join('');
+    }
+  }
+
+  /* ── USER MANAGEMENT TAB ── */
+  var resetPwdTargetId = null;
+  async function renderUsers() {
+    var tbody = document.getElementById('admUsersBody');
+    if (!tbody || !window.Auth) return;
+    var users = [];
+    try {
+      users = (window.DB && window.DB.isBackendMode && window.DB.isBackendMode())
+        ? _admUsersCache
+        : window.Auth.listUsers();
+    } catch (e) { users = []; }
+
+    var q = (document.getElementById('admUserSearch') ? document.getElementById('admUserSearch').value : '').trim().toLowerCase();
+    var filtered = users.filter(function (u) {
+      if (!q) return true;
+      return (u.name || '').toLowerCase().indexOf(q) !== -1 ||
+        (u.email || '').toLowerCase().indexOf(q) !== -1 ||
+        (u.role || '').toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--ink-soft);padding:18px;">No matching user accounts.</td></tr>';
+      return;
+    }
+
+    var selfId = ADMIN_SESSION ? ADMIN_SESSION.userId : '';
+    tbody.innerHTML = filtered.map(function (u) {
+      var isSelf = u.id === selfId;
+      return '<tr>' +
+        '<td><strong>' + escHtml(u.name) + '</strong>' + (isSelf ? ' <small>(you)</small>' : '') + '</td>' +
+        '<td><code>' + escHtml(u.email) + '</code></td>' +
+        '<td>' +
+          '<select class="adm-role-select" data-user-role="' + escHtml(u.id) + '" ' + (isSelf ? 'disabled title="Cannot change own active Admin role"' : '') + ' style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);">' +
+            '<option value="donor"' + (u.role === 'donor' ? ' selected' : '') + '>' + escHtml(window.Auth.getRoleLabel('donor')) + '</option>' +
+            '<option value="ngo"' + (u.role === 'ngo' ? ' selected' : '') + '>' + escHtml(window.Auth.getRoleLabel('ngo')) + '</option>' +
+            '<option value="volunteer"' + (u.role === 'volunteer' ? ' selected' : '') + '>' + escHtml(window.Auth.getRoleLabel('volunteer')) + '</option>' +
+            '<option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>' + escHtml(window.Auth.getRoleLabel('admin')) + '</option>' +
+          '</select>' +
+        '</td>' +
+        '<td><span class="badge ' + (u.active ? 'badge-active' : 'badge-inactive') + '">' + (u.active ? 'Active' : 'Disabled') + '</span></td>' +
+        '<td style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-sm ' + (u.active ? 'btn-danger' : 'btn-primary') + '" data-toggle-active="' + escHtml(u.id) + '" data-next-active="' + (!u.active ? '1' : '0') + '" ' + (isSelf ? 'disabled' : '') + '>' +
+            (u.active ? 'Disable' : 'Activate') +
+          '</button>' +
+          '<button type="button" class="btn btn-secondary btn-sm" data-open-reset="' + escHtml(u.id) + '" data-user-email="' + escHtml(u.email) + '">Reset Password</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function bindAdminControls() {
+    if (window._admControlsBound) return;
+    window._admControlsBound = true;
+
+    // Operations click handlers
+    var opsTab = document.getElementById('tab-operations');
+    if (opsTab) {
+      opsTab.addEventListener('click', async function (e) {
+        var appBtn = e.target.closest('[data-adm-req-approve]');
+        var rejBtn = e.target.closest('[data-adm-req-reject]');
+        var batBtn = e.target.closest('[data-adm-batch]');
+        if (appBtn) {
+          var reqId = appBtn.getAttribute('data-adm-req-approve');
+          var updated = await window.DB.updateRequestStatus(reqId, 'Approved', ADMIN_SESSION ? ADMIN_SESSION.name : 'Admin');
+          if (updated && updated.ok !== false) {
+            var uReq = updated.request || updated;
+            window.DB.addAuditEvent({ color: 'green', actorEmail: ADMIN_SESSION.email, actorRole: 'admin', action: 'request_approved', text: 'Approved request #' + reqId + ' (' + uReq.medicine + ')' });
+            showToast('✅ Request approved!', 'green');
+            renderOperations(); renderActivity(); updateTabCounts();
+          } else {
+            showToast((updated && updated.error) || 'Could not approve request', 'red');
+          }
+        } else if (rejBtn) {
+          var rId = rejBtn.getAttribute('data-adm-req-reject');
+          var rejUpdated = await window.DB.updateRequestStatus(rId, 'Rejected', ADMIN_SESSION ? ADMIN_SESSION.name : 'Admin', { reason: 'Rejected by Admin' });
+          if (rejUpdated && rejUpdated.ok !== false) {
+            var rReq = rejUpdated.request || rejUpdated;
+            window.DB.addAuditEvent({ color: 'red', actorEmail: ADMIN_SESSION.email, actorRole: 'admin', action: 'request_rejected', text: 'Rejected request #' + rId + ' (' + rReq.medicine + ')' });
+            showToast('❌ Request rejected.', 'red');
+            renderOperations(); renderActivity(); updateTabCounts();
+          } else {
+            showToast((rejUpdated && rejUpdated.error) || 'Could not reject request', 'red');
+          }
+        } else if (batBtn) {
+          var batchId = batBtn.getAttribute('data-adm-batch');
+          var nextSt = batBtn.getAttribute('data-next');
+          var b = await window.DB.updateBatchStatus(batchId, nextSt);
+          if (b && b.ok !== false) {
+            window.DB.addAuditEvent({ color: 'green', actorEmail: ADMIN_SESSION.email, actorRole: 'admin', action: 'batch_updated', text: 'Updated batch ' + batchId + ' to ' + nextSt });
+            showToast('📦 Batch ' + batchId + ' updated to ' + nextSt, 'green');
+            renderOperations(); renderActivity();
+          } else {
+            showToast((b && b.error) || 'Could not update batch', 'red');
+          }
+        }
+      });
+    }
+
+    // Create user form
+    var cuForm = document.getElementById('admCreateUserForm');
+    if (cuForm) {
+      cuForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var res = await window.Auth.createUser({
+          name: document.getElementById('cuName').value,
+          email: document.getElementById('cuEmail').value,
+          role: document.getElementById('cuRole').value,
+          tempPassword: document.getElementById('cuPass').value
+        });
+        if (!res.ok) {
+          showToast(res.error || 'Failed to create user', 'red');
+          return;
+        }
+        cuForm.reset();
+        await refreshAdmUsersCache();
+        showToast('✅ User created: ' + res.user.email, 'green');
+        renderUsers(); renderDonors(); renderActivity(); updateTabCounts();
+      });
+    }
+
+    // Search users
+    var uSearch = document.getElementById('admUserSearch');
+    if (uSearch) uSearch.addEventListener('input', renderUsers);
+
+    // Users table actions
+    var uBody = document.getElementById('admUsersBody');
+    if (uBody) {
+      uBody.addEventListener('change', async function (e) {
+        var sel = e.target.closest('[data-user-role]');
+        if (!sel) return;
+        var uid = sel.getAttribute('data-user-role');
+        var res = await window.Auth.setUserRole(uid, sel.value);
+        if (!res.ok) {
+          showToast(res.error || 'Could not change role', 'red');
+          renderUsers();
+          return;
+        }
+        await refreshAdmUsersCache();
+        showToast('Role updated to ' + sel.value, 'green');
+        renderUsers(); renderDonors(); renderActivity(); updateTabCounts();
+      });
+
+      uBody.addEventListener('click', async function (e) {
+        var actBtn = e.target.closest('[data-toggle-active]');
+        var rstBtn = e.target.closest('[data-open-reset]');
+        if (actBtn) {
+          var uid = actBtn.getAttribute('data-toggle-active');
+          var nextBool = actBtn.getAttribute('data-next-active') === '1';
+          var res = await window.Auth.setUserActive(uid, nextBool);
+          if (!res.ok) { showToast(res.error || 'Action failed', 'red'); return; }
+          await refreshAdmUsersCache();
+          showToast(nextBool ? 'Account activated' : 'Account disabled', nextBool ? 'green' : 'gold');
+          renderUsers(); renderDonors(); renderActivity();
+        } else if (rstBtn) {
+          resetPwdTargetId = rstBtn.getAttribute('data-open-reset');
+          document.getElementById('rp-subtitle').textContent = 'Reset password for ' + rstBtn.getAttribute('data-user-email');
+          document.getElementById('rp-new-pass').value = '';
+          openModal('reset-pwd-modal');
+        }
+      });
+    }
+
+    // Confirm reset password
+    var rpBtn = document.getElementById('rp-confirm-btn');
+    if (rpBtn) {
+      rpBtn.addEventListener('click', async function () {
+        if (!resetPwdTargetId) return;
+        var tempPwd = document.getElementById('rp-new-pass').value;
+        var res = await window.Auth.resetPassword(resetPwdTargetId, tempPwd);
+        if (!res.ok) {
+          showToast(res.error || 'Reset failed', 'red');
+          return;
+        }
+        closeModal('reset-pwd-modal');
+        showToast('🔑 Temporary password updated!', 'green');
+        renderActivity();
+        resetPwdTargetId = null;
+      });
+    }
+
+    // Audit filters
+    var aSearch = document.getElementById('auditSearch');
+    var aFilter = document.getElementById('auditActionFilter');
+    if (aSearch) aSearch.addEventListener('input', renderActivity);
+    if (aFilter) aFilter.addEventListener('change', renderActivity);
+
+    // Backup export
+    var expBtn = document.getElementById('admExportBackupBtn');
+    if (expBtn) {
+      expBtn.addEventListener('click', async function () {
+        var payload = await window.DB.exportBackup();
+        if (payload && payload.error) { showToast(payload.error, 'red'); return; }
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'meddonate-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        window.DB.addAuditEvent({ color: 'blue', actorEmail: ADMIN_SESSION.email, actorRole: 'admin', action: 'backup_exported', text: 'Admin exported sanitized JSON backup' });
+        showToast('💾 Sanitized JSON backup downloaded!', 'green');
+        renderActivity(); updateTabCounts();
+      });
+    }
+
+    // Backup restore (localStorage mode only; server DB uses CLI npm run import-backup)
+    var rstBackupBtn = document.getElementById('admRestoreBackupBtn');
+    var rstFileInp = document.getElementById('admRestoreFileInput');
+    if (rstBackupBtn && rstFileInp) {
+      rstBackupBtn.addEventListener('click', function () {
+        if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+          showToast('Server DB restore runs via CLI: npm run import-backup <file.json>', 'gold');
+          return;
+        }
+        var file = rstFileInp.files && rstFileInp.files[0];
+        if (!file) { showToast('Please choose a JSON backup file first.', 'gold'); return; }
+        if (!confirm('Restoring this backup will overwrite current operational records (applications, donations, batches, requests, shifts). Continue?')) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var parsed = JSON.parse(ev.target.result);
+            var res = window.DB.restoreBackup(parsed);
+            if (!res.ok) { showToast(res.error || 'Invalid backup file.', 'red'); return; }
+            window.DB.addAuditEvent({ color: 'gold', actorEmail: ADMIN_SESSION.email, actorRole: 'admin', action: 'backup_restored', text: 'Admin restored backup from ' + file.name });
+            showToast('✅ Backup restored successfully!', 'green');
+            init();
+          } catch (err) {
+            showToast('Invalid JSON file.', 'red');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // Cross-tab live sync
+    window.addEventListener('storage', function () {
+      renderOperations();
+      renderDonors();
+      renderUsers();
+      renderActivity();
+      updateTabCounts();
+    });
+  }
+
+  /* ── AUDIT LOG ── */
   function addActivity(text, color) {
-    activityLog.unshift({ text: text, color: color, time: new Date().toISOString() });
-    if (activityLog.length > 50) activityLog.pop();
     renderActivity();
   }
 
   function renderActivity() {
-    var defaultLog = [
-      { color: 'green', text: 'Admin portal accessed', time: new Date().toISOString() },
-      { color: 'gold',  text: 'System: 4 pending applications awaiting review', time: new Date(Date.now()-600000).toISOString() },
-      { color: 'blue',  text: 'RuralAid Medical Society was approved', time: new Date(Date.now()-4*24*60*60*1000).toISOString() },
-      { color: 'red',   text: 'MedRelief Trust was rejected — incomplete documents', time: new Date(Date.now()-6*24*60*60*1000).toISOString() }
-    ];
-    var log = activityLog.length ? activityLog : defaultLog;
+    var log = window.DB ? window.DB.getAuditLog() : [];
+    var q = (document.getElementById('auditSearch') ? document.getElementById('auditSearch').value : '').trim().toLowerCase();
+    var actFilter = document.getElementById('auditActionFilter') ? document.getElementById('auditActionFilter').value : 'all';
+
+    var filtered = log.filter(function (item) {
+      var matchType = actFilter === 'all' || String(item.action || '').indexOf(actFilter) !== -1;
+      var matchQ = !q ||
+        String(item.text || '').toLowerCase().indexOf(q) !== -1 ||
+        String(item.actorEmail || '').toLowerCase().indexOf(q) !== -1 ||
+        String(item.action || '').toLowerCase().indexOf(q) !== -1;
+      return matchType && matchQ;
+    });
+
     var list = document.getElementById('activity-list');
-    list.innerHTML = log.map(function(item){
+    if (!filtered.length) {
+      list.innerHTML = '<div style="padding:18px;text-align:center;color:var(--ink-soft);">No audit events recorded yet.</div>';
+      return;
+    }
+    list.innerHTML = filtered.map(function(item){
+      var actor = item.actorEmail ? (' · ' + item.actorEmail) : '';
       return '<div class="activity-item">' +
-        '<div class="activity-dot ' + item.color + '"></div>' +
+        '<div class="activity-dot ' + (item.color || 'blue') + '"></div>' +
         '<div class="activity-content">' +
           '<div class="activity-title">' + escHtml(item.text) + '</div>' +
-          '<div class="activity-time">' + timeAgo(item.time) + ' · ' + fmtDate(item.time) + '</div>' +
+          '<div class="activity-time">' + escHtml(item.action || 'event') + escHtml(actor) + ' · ' + timeAgo(item.time) + ' · ' + fmtDate(item.time) + '</div>' +
         '</div>' +
       '</div>';
     }).join('');

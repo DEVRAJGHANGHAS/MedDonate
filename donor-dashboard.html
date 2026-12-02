@@ -7,10 +7,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,680&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site-shared.css">
   <link rel="stylesheet" href="donor-dashboard.css">
   <link rel="stylesheet" href="animations.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>document.documentElement.classList.add('auth-checking');</script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
   <script src="data.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    var DONOR_SESSION_PROMISE = window.Auth.requireRole(['donor', 'admin']);
+    var DONOR_SESSION = null;
+    if (DONOR_SESSION_PROMISE && typeof DONOR_SESSION_PROMISE.then === 'function') {
+      DONOR_SESSION_PROMISE.then(function (s) { DONOR_SESSION = s; });
+    } else {
+      DONOR_SESSION = DONOR_SESSION_PROMISE;
+    }
+  </script>
 </head>
 <body>
 
@@ -142,10 +156,10 @@
         </div>
       </div>
       <div class="hd-summary-card">
-        <div class="hd-sum-icon">₹</div>
+        <div class="hd-sum-icon">📦</div>
         <div>
-          <div class="hd-sum-val" id="hdStatMoney" style="color:var(--green-700);">₹0</div>
-          <div class="hd-sum-lbl">Total Money Given</div>
+          <div class="hd-sum-val" id="hdStatMoney" style="color:var(--green-700);">0</div>
+          <div class="hd-sum-lbl">Total Units Donated</div>
         </div>
       </div>
       <div class="hd-summary-card">
@@ -188,8 +202,7 @@
         <div class="hd-filter-group">
           <label for="hdTypeFilter">Type</label>
           <select id="hdTypeFilter" class="hd-control">
-            <option value="all">All Types</option>
-            <option value="Money">Money</option>
+            <option value="all">Medicine Only</option>
             <option value="Medicine">Medicine</option>
           </select>
         </div>
@@ -633,6 +646,7 @@
 <!-- Toast element -->
 <div id="toast"></div>
 
+<script src="site-shared.js"></script>
 <script>
 (function(){
   /* ============================================================
@@ -655,21 +669,13 @@
   var STORAGE_KEY_USER = 'meddonate_user';
   var STORAGE_KEY_CHAT = 'meddonate_chat_messages';
 
-  // Load user profile
-  var user = null;
-  try {
-    user = JSON.parse(localStorage.getItem(STORAGE_KEY_USER));
-  } catch(e){}
+  // Active authenticated user ID from Auth session
+  var activeDonorId = (DONOR_SESSION && DONOR_SESSION.userId)
+    || (window.Auth && window.Auth.getSession() && window.Auth.getSession().userId)
+    || window.DB.DEMO_DONOR_USER_ID;
 
-  if (!user) {
-    user = {
-      firstName: 'Devraj',
-      lastName: '',
-      city: 'Delhi',
-      region: 'NCR',
-      phone: '9876543210'
-    };
-  }
+  // Load scoped user profile via DB (no direct localStorage)
+  var user = window.DB.getCurrentDonor(activeDonorId);
 
   // Calculate age from DOB
   function calculateAgeFromDob(dobString){
@@ -754,22 +760,13 @@
     }
   ];
 
-  // Retrieve or initialize donations
+  // Retrieve or initialize scoped medicine listings via DB
   function getDonations(){
-    var raw = localStorage.getItem(STORAGE_KEY_DONATIONS);
-    if (!raw) {
-      localStorage.setItem(STORAGE_KEY_DONATIONS, JSON.stringify(defaultDonations));
-      return defaultDonations;
-    }
-    try {
-      return JSON.parse(raw);
-    } catch(e) {
-      return defaultDonations;
-    }
+    return window.DB.getDonorListingsForUser(activeDonorId, defaultDonations);
   }
 
   function saveDonations(list){
-    localStorage.setItem(STORAGE_KEY_DONATIONS, JSON.stringify(list));
+    window.DB.saveDonorListingsForUser(activeDonorId, list);
     renderDonations();
   }
 
@@ -893,9 +890,10 @@
             '<button class="btn btn-ghost btn-sm mark-completed-btn" data-id="' + d.id + '" title="Mark handover as finished">Done</button>'
           : '') +
           (isPending ?
-            '<button class="btn btn-gold btn-sm simulate-accept-btn" data-id="' + d.id + '" title="Simulate NGO accepting this medicine for demo">' +
-              '⚡ Simulate NGO Acceptance' +
-            '</button>' +
+            ((!window.API || !window.API.isBackendMode()) ?
+              '<button class="btn btn-gold btn-sm simulate-accept-btn" data-id="' + d.id + '" title="Simulate NGO accepting this medicine for demo">' +
+                '⚡ Simulate NGO Acceptance' +
+              '</button>' : '') +
             '<button class="btn btn-ghost btn-sm delete-btn" data-id="' + d.id + '">Remove</button>'
           : '') +
           (isCompleted ?
@@ -984,6 +982,7 @@
 
     user.firstName = fName;
     user.lastName = lName;
+    user.name = [fName, lName].filter(Boolean).join(' ');
     user.dob = dob;
     user.age = age;
     user.city = city;
@@ -992,20 +991,16 @@
     user.gender = gender;
     user.phone = phone;
 
-    localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
+    user = window.DB.saveCurrentDonor(user);
     syncUserUI();
     toast('✅ Profile updated successfully!');
     closeProfileModal();
   });
 
-  // Logout Handler
+  // Logout Handler (central Auth.logout clears session & broadcasts cross-tab logout)
   logoutBtn.addEventListener('click', function(){
-    if (confirm('Are you sure you want to log out from your donor account?')) {
-      localStorage.removeItem(STORAGE_KEY_USER);
-      toast('Logged out successfully.');
-      setTimeout(function(){
-        window.location.href = 'index.html';
-      }, 500);
+    if (confirm('Are you sure you want to log out from your account?')) {
+      if (window.Auth) window.Auth.logout();
     }
   });
 
@@ -1150,7 +1145,7 @@
   });
 
   // Add new medicine listing
-  document.getElementById('listMedicineForm').addEventListener('submit', function(e){
+  document.getElementById('listMedicineForm').addEventListener('submit', async function(e){
     e.preventDefault();
     var name = document.getElementById('medName').value.trim();
     var category = document.getElementById('medCategory').value;
@@ -1174,8 +1169,61 @@
       return;
     }
 
+    if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+      var btnS = document.getElementById('submitMedBtn');
+      if (window.API) window.API.setBusy(btnS, true, 'Listing…');
+      try {
+        var pledgeIdB = 'med-' + Date.now().toString(36);
+        var listRes = await window.DB.apiCreateDonorListing({
+          id: pledgeIdB,
+          name: name,
+          medicineName: name,
+          category: category,
+          quantity: quantity,
+          batch: batch || 'Not provided',
+          expiry: expiry,
+          condition: condition,
+          location: location,
+          notes: notes,
+          frontPhoto: currentFrontPhoto || '',
+          backPhoto: currentBackPhoto || ''
+        });
+        if (!listRes.ok) {
+          toast('❌ ' + (listRes.error || 'Could not list medicine.'));
+          return;
+        }
+        var donRes = await window.DB.addDonation({
+          id: 'DON-L-' + Date.now().toString().slice(-6),
+          donorName: user.name || 'Donor',
+          type: 'Medicine',
+          medicine: name,
+          quantity: quantity,
+          expiry: expiry,
+          campaign: 'Rural Clinic Support',
+          date: new Date().toISOString().split('T')[0],
+          reference: location
+        });
+        if (!donRes || donRes.ok === false) {
+          toast('❌ ' + ((donRes && donRes.error) || 'Listing saved, but donation receipt log failed.'));
+        } else {
+          toast('🎉 Medicine listed cleanly! Nearby NGOs can now review it.');
+        }
+        renderDonations();
+        if (typeof renderDonationTable === 'function') renderDonationTable();
+        if (typeof renderTracker === 'function') renderTracker();
+        if (typeof updateDonorTabBadges === 'function') updateDonorTabBadges();
+        this.reset();
+        closeModal();
+      } finally {
+        if (window.API) window.API.setBusy(btnS, false);
+      }
+      return;
+    }
+
     var newMed = {
       id: 'med-' + Date.now(),
+      donorId: activeDonorId,
+      donorName: user.name || 'Donor',
       name: name,
       category: category,
       quantity: quantity,
@@ -1195,13 +1243,34 @@
     list.unshift(newMed);
     saveDonations(list);
 
+    // Also add unified donation record linked to this userId so history & tracker update
+    window.DB.addDonation({
+      id: 'DON-L-' + Date.now().toString().slice(-6),
+      donorId: activeDonorId,
+      donorName: user.name || 'Donor',
+      type: 'Medicine',
+      amount: 0,
+      medicine: name,
+      quantity: quantity,
+      expiry: expiry,
+      campaign: 'Rural Clinic Support',
+      date: new Date().toISOString().split('T')[0],
+      status: 'Received',
+      batchId: '',
+      receiptNo: '',
+      reference: location
+    });
+    if (typeof renderDonationTable === 'function') renderDonationTable();
+    if (typeof renderTracker === 'function') renderTracker();
+    if (typeof updateDonorTabBadges === 'function') updateDonorTabBadges();
+
     toast('🎉 Medicine listed with front & back photos! Nearby NGOs are being notified.');
     this.reset();
     closeModal();
   });
 
   // Card actions (Chat, Simulate acceptance, Done, Delete)
-  document.getElementById('donationsContainer').addEventListener('click', function(e){
+  document.getElementById('donationsContainer').addEventListener('click', async function(e){
     var chatBtn = e.target.closest('.chat-trigger-btn');
     var simBtn = e.target.closest('.simulate-accept-btn');
     var compBtn = e.target.closest('.mark-completed-btn');
@@ -1251,6 +1320,18 @@
 
     if (delBtn) {
       var id = delBtn.getAttribute('data-id');
+      if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+        delBtn.disabled = true;
+        var delRes = await window.DB.apiDeleteDonorListing(id);
+        if (!delRes.ok) {
+          delBtn.disabled = false;
+          toast('❌ ' + (delRes.error || 'Could not remove listing.'));
+          return;
+        }
+        renderDonations();
+        toast('Listing removed.');
+        return;
+      }
       var list = getDonations().filter(function(d){ return d.id !== id; });
       saveDonations(list);
       toast('Listing removed.');
@@ -1267,12 +1348,12 @@
   var openChatNavBtn = document.getElementById('openChatBtn');
 
   var currentActiveMed = null;
+  var _memChatMap = {};
 
   function loadChatMessages(medId){
-    var allChats = {};
-    try {
-      allChats = JSON.parse(localStorage.getItem(STORAGE_KEY_CHAT)) || {};
-    } catch(e){}
+    var allChats = (window.DB && window.DB.isBackendMode && window.DB.isBackendMode())
+      ? _memChatMap
+      : window.DB.get(STORAGE_KEY_CHAT, {});
 
     if (!allChats[medId]) {
       // Initial default welcome from the NGO
@@ -1283,19 +1364,23 @@
           time: 'Just now'
         }
       ];
-      localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify(allChats));
+      if (!window.DB || !window.DB.isBackendMode || !window.DB.isBackendMode()) {
+        window.DB.save(STORAGE_KEY_CHAT, allChats);
+      }
     }
     return allChats[medId];
   }
 
   function saveChatMessage(medId, msgObj){
-    var allChats = {};
-    try {
-      allChats = JSON.parse(localStorage.getItem(STORAGE_KEY_CHAT)) || {};
-    } catch(e){}
+    if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+      if (!_memChatMap[medId]) _memChatMap[medId] = [];
+      _memChatMap[medId].push(msgObj);
+      return;
+    }
+    var allChats = window.DB.get(STORAGE_KEY_CHAT, {});
     if (!allChats[medId]) allChats[medId] = [];
     allChats[medId].push(msgObj);
-    localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify(allChats));
+    window.DB.save(STORAGE_KEY_CHAT, allChats);
   }
 
   function renderChat(medItem){
@@ -1402,18 +1487,16 @@
      ============================================================ */
   var darkToggleBtn = document.getElementById('darkModeToggle');
   if (darkToggleBtn) {
-    try {
-      if (localStorage.getItem('meddonate_theme') === 'dark') {
-        document.body.classList.add('dark-mode');
-        document.documentElement.setAttribute('data-theme', 'dark');
-        darkToggleBtn.textContent = '☀️ Light';
-      }
-    } catch (e) {}
+    if (window.DB && window.DB.getTheme() === 'dark') {
+      document.body.classList.add('dark-mode');
+      document.documentElement.setAttribute('data-theme', 'dark');
+      darkToggleBtn.textContent = '☀️ Light';
+    }
     darkToggleBtn.addEventListener('click', function () {
       document.body.classList.toggle('dark-mode');
       var isDark = document.body.classList.contains('dark-mode');
       document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-      try { localStorage.setItem('meddonate_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      if (window.DB) window.DB.setTheme(isDark ? 'dark' : 'light');
       this.textContent = isDark ? '☀️ Light' : '🌙 Dark';
       toast(isDark ? '🌙 Dark mode enabled' : '☀️ Light mode enabled');
     });
@@ -1422,10 +1505,7 @@
   /* ============================================================
      MY DONATIONS HISTORY & FILTERS (Feature 1)
      ============================================================ */
-  // NOTE: Donor login is a demo; real authentication would replace CURRENT_DONOR.
-  var CURRENT_DONOR = window.MedDonateDB
-    ? window.MedDonateDB.getCurrentDonor()
-    : { id: 'donor-demo-1', name: 'Devraj Sharma', phone: '9876543210', email: 'devraj.sharma@example.com', address: 'New Delhi' };
+  var CURRENT_DONOR = window.DB.getCurrentDonor(activeDonorId);
 
   var hdState = {
     sortField: 'date',
@@ -1464,9 +1544,9 @@
     return '<span class="badge ' + cls + '">' + escapeHtml(s) + '</span>';
   }
 
-  // Filters donation records by date range, type, status, and search query, then sorts them
+  // Filters donation records scoped strictly to activeDonorId via DB
   function applyFilters() {
-    var all = window.MedDonateDB ? window.MedDonateDB.getDonations() : [];
+    var all = window.DB ? window.DB.getDonationsForUser(activeDonorId) : [];
     var preset = document.getElementById('hdDatePreset') ? document.getElementById('hdDatePreset').value : 'all';
     var fromVal = document.getElementById('hdDateFrom') ? document.getElementById('hdDateFrom').value : '';
     var toVal = document.getElementById('hdDateTo') ? document.getElementById('hdDateTo').value : '';
@@ -1527,16 +1607,15 @@
   }
 
   function updateHistorySummary(filtered) {
-    var totalMoney = 0;
+    var totalUnits = 0;
     var medCount = 0;
     var campSet = {};
 
     filtered.forEach(function (d) {
-      if (d.type === 'Money') {
-        totalMoney += (Number(d.amount) || 0);
-      } else if (d.type === 'Medicine') {
-        medCount += 1;
-      }
+      if (!d || d.type === 'Money') return;
+      medCount += 1;
+      var m = String(d.quantity || '').match(/(\d+)/);
+      totalUnits += Number(d.units || (m ? parseInt(m[1], 10) : 0));
       if (d.campaign) campSet[d.campaign] = true;
     });
 
@@ -1546,7 +1625,7 @@
     var elCamp  = document.getElementById('hdStatCampaigns');
 
     if (elCount) elCount.textContent = filtered.length;
-    if (elMoney) elMoney.textContent = formatRupees(totalMoney);
+    if (elMoney) elMoney.textContent = (window.MedDonateDB ? window.MedDonateDB.formatIndian(totalUnits) : totalUnits) + ' units';
     if (elMeds)  elMeds.textContent  = medCount;
     if (elCamp)  elCamp.textContent  = Object.keys(campSet).length;
   }
@@ -1609,14 +1688,10 @@
 
     tbody.innerHTML = pageItems.map(function (d) {
       var effStatus = getEffectiveDonationStatus(d);
-      var typeBadge = d.type === 'Money'
-        ? '<span class="badge hd-type-money">₹ Money</span>'
-        : '<span class="badge hd-type-med">💊 Medicine</span>';
+      var typeBadge = '<span class="badge hd-type-med">💊 Medicine</span>';
 
-      var detailHtml = d.type === 'Money'
-        ? '<strong class="hd-amount-val">' + escapeHtml(formatRupees(d.amount)) + '</strong>'
-        : '<strong>' + escapeHtml(d.medicine || 'Medicine') + '</strong>' +
-          '<div class="hd-sub-qty">' + escapeHtml(d.quantity || '') + (d.batchId ? ' · Batch ' + escapeHtml(d.batchId) : '') + '</div>';
+      var detailHtml = '<strong>' + escapeHtml(d.medicine || 'Medicine') + '</strong>' +
+        '<div class="hd-sub-qty">' + escapeHtml(d.quantity || '') + (d.batchId ? ' · Batch ' + escapeHtml(d.batchId) : '') + '</div>';
 
       var actionHtml = typeof buildReceiptActionBtn === 'function'
         ? buildReceiptActionBtn(d, effStatus)
@@ -1626,7 +1701,7 @@
         '<td style="white-space:nowrap;">' + escapeHtml(formatDisplayDate(d.date)) + '</td>' +
         '<td>' + typeBadge + '</td>' +
         '<td>' + detailHtml + '</td>' +
-        '<td>' + escapeHtml(d.campaign || 'General Fund') + '</td>' +
+        '<td>' + escapeHtml(d.campaign || 'General Relief') + '</td>' +
         '<td>' + getHistoryStatusBadge(effStatus) + '</td>' +
         '<td>' + actionHtml + '</td>' +
       '</tr>';
@@ -1720,6 +1795,9 @@
     if (!donation) return '';
     if (donation.receiptNo && String(donation.receiptNo).trim() !== '') {
       return donation.receiptNo;
+    }
+    if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+      return '';
     }
 
     var all = window.MedDonateDB ? window.MedDonateDB.getDonations() : [];
@@ -1868,19 +1946,11 @@
       y += Math.max(8, wrapped.length * 5.5 + 2);
     }
 
-    addRow('Donation Type:', donation.type === 'Money' ? 'Monetary Contribution' : 'Medicine Donation');
-
-    if (donation.type === 'Money') {
-      var fmtAmt = 'INR ' + (window.MedDonateDB ? window.MedDonateDB.formatIndian(donation.amount) : donation.amount);
-      addRow('Amount:', fmtAmt);
-      addRow('Amount in Words:', amountInWordsINR(donation.amount));
-      addRow('Payment Ref.:', donation.reference || donation.id);
-    } else {
-      addRow('Medicine Name:', donation.medicine || 'Medicine');
-      addRow('Quantity:', donation.quantity || '1 unit');
-      addRow('Expiry Date:', donation.expiry ? formatDisplayDate(donation.expiry) : 'Verified Unexpired');
-      addRow('Collection Ref.:', (donation.batchId ? 'Batch ' + donation.batchId + ' / ' : '') + (donation.reference || donation.id));
-    }
+    addRow('Donation Type:', 'Medicine Donation');
+    addRow('Medicine Name:', donation.medicine || 'Medicine');
+    addRow('Quantity:', donation.quantity || '1 unit');
+    addRow('Expiry Date:', donation.expiry ? formatDisplayDate(donation.expiry) : 'Verified Unexpired');
+    addRow('Collection Ref.:', (donation.batchId ? 'Batch ' + donation.batchId + ' / ' : '') + (donation.reference || donation.id));
 
     addRow('Campaign / Project:', donation.campaign || 'General Medical Relief');
     addRow('Current Status:', effStatus);
@@ -1922,7 +1992,7 @@
       return;
     }
 
-    var donor = window.MedDonateDB ? window.MedDonateDB.getCurrentDonor() : CURRENT_DONOR;
+    var donor = window.DB ? window.DB.getCurrentDonor(activeDonorId) : CURRENT_DONOR;
     var receiptNo = ensureReceiptNo(donation);
     var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     drawReceiptPage(doc, donation, donor);
@@ -1947,7 +2017,7 @@
       return;
     }
 
-    var donor = window.MedDonateDB ? window.MedDonateDB.getCurrentDonor() : CURRENT_DONOR;
+    var donor = window.DB ? window.DB.getCurrentDonor(activeDonorId) : CURRENT_DONOR;
     var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     eligible.forEach(function (d, idx) {
       if (idx > 0) doc.addPage();
@@ -1967,7 +2037,7 @@
         var recBtn = e.target.closest('.hd-receipt-btn');
         if (!recBtn) return;
         var id = recBtn.getAttribute('data-id');
-        var all = window.MedDonateDB ? window.MedDonateDB.getDonations() : [];
+        var all = window.DB ? window.DB.getDonationsForUser(activeDonorId) : [];
         var found = all.find(function (d) { return d.id === id; });
         if (found) generateReceiptPDF(found);
       });
@@ -2064,7 +2134,7 @@
   }
 
   function loadProfileForm() {
-    var donor = window.MedDonateDB ? window.MedDonateDB.getCurrentDonor() : CURRENT_DONOR;
+    var donor = window.DB ? window.DB.getCurrentDonor(activeDonorId) : CURRENT_DONOR;
     CURRENT_DONOR = donor;
     dpPendingPhoto = donor.photo || '';
 
@@ -2103,7 +2173,7 @@
   }
 
   // Validates profile fields and notification preferences, then persists to localStorage
-  function saveProfile(e) {
+  async function saveProfile(e) {
     if (e) e.preventDefault();
     clearProfileErrors();
 
@@ -2142,8 +2212,9 @@
       monthlyImpact: !!(document.getElementById('prefMonthlyImpact') && document.getElementById('prefMonthlyImpact').checked)
     };
 
-    var saved = window.MedDonateDB
-      ? window.MedDonateDB.saveCurrentDonor({
+    var saved = window.DB
+      ? await window.DB.saveCurrentDonor({
+          id: activeDonorId,
           name: name,
           phone: phone,
           email: email,
@@ -2170,7 +2241,7 @@
     loadProfileForm();
 
     var form = document.getElementById('dpProfileForm');
-    if (form) form.addEventListener('submit', saveProfile);
+    if (form) form.addEventListener('submit', function (ev) { saveProfile(ev); });
 
     var uploadBtn = document.getElementById('dpUploadPhotoBtn');
     var photoInput = document.getElementById('dpPhotoInput');
@@ -2249,13 +2320,9 @@
   var dtFilter = 'all';
 
   // Maps batch or donation status strings to the 0-based tracker step index
-  function mapBatchStatusToStep(status, donationType) {
+  function mapBatchStatusToStep(status) {
     var key = String(status || 'Received').trim().toLowerCase();
     var idx = BATCH_STATUS_TO_STEP.hasOwnProperty(key) ? BATCH_STATUS_TO_STEP[key] : 0;
-    if (donationType === 'Money') {
-      if (key === 'utilized' || key === 'delivered') return 2;
-      return Math.min(2, idx);
-    }
     return Math.min(4, idx);
   }
 
@@ -2265,7 +2332,7 @@
     }));
   }
 
-  // Encodes live batch into the exact #batch= URL format used by ngo-dashboard.html's Scan View
+  // Encodes live batch custody payload as a URL hash fragment
   function buildBatchScanUrl(batch) {
     var payload = {
       id: batch.id,
@@ -2280,7 +2347,7 @@
       })
     };
     var b64 = utf8ToBase64UrlSafe(JSON.stringify(payload));
-    return 'ngo-dashboard.html#batch=' + encodeURIComponent(b64);
+    return '#batch=' + encodeURIComponent(b64);
   }
 
   function getTrackerExpiryBadge(expiryStr) {
@@ -2310,10 +2377,9 @@
 
   // Builds the steps array with dates and generates a human-readable "Latest update" message
   function buildTrackerProgress(donation, liveBatch) {
-    var isMoney = donation.type === 'Money';
-    var labels = isMoney ? MONEY_TRACKER_STEPS : MED_TRACKER_STEPS;
+    var labels = MED_TRACKER_STEPS;
     var activeStatus = (liveBatch && liveBatch.status) ? liveBatch.status : (donation.status || 'Received');
-    var currentIdx = mapBatchStatusToStep(activeStatus, donation.type);
+    var currentIdx = mapBatchStatusToStep(activeStatus);
 
     // Collect history dates keyed by normalized status
     var dateByStatus = {};
@@ -2338,7 +2404,6 @@
       if (state !== 'pending') {
         stepDate = dateByStatus[norm] || dateByStatus['in stock'] || donation.date || '';
         if (idx === 1 && !dateByStatus['verified']) {
-          // Verification occurs alongside receipt/stocking in NGO batch flow
           stepDate = dateByStatus['in stock'] || dateByStatus['received'] || donation.date || '';
         }
       }
@@ -2348,19 +2413,13 @@
     // Latest update sentence
     var latestDate = steps[currentIdx] ? steps[currentIdx].date : donation.date;
     var dateSuffix = latestDate ? ' on ' + formatShortDay(latestDate) : '';
+    var targetCampaign = donation.campaign || 'Partner Clinic';
     var latestMsg = '';
-    if (isMoney) {
-      if (currentIdx === 0) latestMsg = 'Contribution received at NGO account' + dateSuffix;
-      else if (currentIdx === 1) latestMsg = 'Verified for ' + (donation.campaign || 'NGO Relief') + dateSuffix;
-      else latestMsg = 'Funds utilized for ' + (donation.campaign || 'Clinic Operations') + dateSuffix;
-    } else {
-      var targetCampaign = donation.campaign || 'Partner Clinic';
-      if (currentIdx === 0) latestMsg = 'Received & logged into inventory' + dateSuffix;
-      else if (currentIdx === 1) latestMsg = 'Quality & expiry verified by pharmacist' + dateSuffix;
-      else if (currentIdx === 2) latestMsg = 'Stored in NGO cold-chain stock' + dateSuffix;
-      else if (currentIdx === 3) latestMsg = 'Dispatched to ' + targetCampaign + dateSuffix;
-      else latestMsg = 'Delivered safely to ' + targetCampaign + dateSuffix;
-    }
+    if (currentIdx === 0) latestMsg = 'Received & logged into inventory' + dateSuffix;
+    else if (currentIdx === 1) latestMsg = 'Quality & expiry verified by pharmacist' + dateSuffix;
+    else if (currentIdx === 2) latestMsg = 'Stored in NGO cold-chain stock' + dateSuffix;
+    else if (currentIdx === 3) latestMsg = 'Dispatched to ' + targetCampaign + dateSuffix;
+    else latestMsg = 'Delivered safely to ' + targetCampaign + dateSuffix;
 
     var isCompleted = currentIdx >= labels.length - 1;
     return {
@@ -2377,7 +2436,7 @@
     var container = document.getElementById('dtTrackerContainer');
     if (!container) return;
 
-    var allDonations = window.MedDonateDB ? window.MedDonateDB.getDonations() : [];
+    var allDonations = window.DB ? window.DB.getDonationsForUser(activeDonorId) : [];
     var cardsData = allDonations.map(function (d) {
       var liveBatch = (d.type === 'Medicine' && d.batchId && window.MedDonateDB)
         ? window.MedDonateDB.getBatchById(d.batchId)
@@ -2404,28 +2463,22 @@
       var d = item.donation;
       var b = item.batch;
       var prog = item.progress;
-      var isMoney = d.type === 'Money';
 
-      var title = isMoney
-        ? 'Monetary Contribution · ' + formatRupees(d.amount)
-        : (b && b.medicine ? b.medicine : (d.medicine || 'Medicine Donation'));
-
+      var title = (b && b.medicine) ? b.medicine : (d.medicine || 'Medicine Donation');
       var qtyText = b && b.quantity ? (b.quantity + ' units') : (d.quantity || '');
       var expiryVal = (b && b.expiry) ? b.expiry : d.expiry;
-      var expiryHtml = !isMoney ? getTrackerExpiryBadge(expiryVal) : '';
+      var expiryHtml = getTrackerExpiryBadge(expiryVal);
 
       var batchTag = d.batchId
         ? '<span class="dt-batch-pill">Batch ' + escapeHtml(d.batchId) + '</span>'
         : '';
 
-      var qrBtn = (!isMoney && b)
-        ? '<a href="' + escapeHtml(buildBatchScanUrl(b)) + '" target="_blank" rel="noopener" class="btn btn-ghost btn-sm dt-view-qr-btn" title="Open live batch QR scan view">📱 View QR</a>'
+      var qrBtn = b
+        ? '<button type="button" class="btn btn-ghost btn-sm dt-view-qr-btn" data-batch-custody="' + escapeHtml(b.id) + '" title="View batch custody details">📦 Batch Log</button>'
         : '';
 
-      var metaSub = isMoney
-        ? 'Used for: <strong>' + escapeHtml(d.campaign || 'General Medical Relief') + '</strong>'
-        : (qtyText ? '<strong>' + escapeHtml(qtyText) + '</strong> · ' : '') +
-          'Campaign: ' + escapeHtml(d.campaign || 'General Relief');
+      var metaSub = (qtyText ? '<strong>' + escapeHtml(qtyText) + '</strong> · ' : '') +
+        'Campaign: ' + escapeHtml(d.campaign || 'General Relief');
 
       var stepsHtml = prog.steps.map(function (st) {
         var icon = st.state === 'done' ? '✓' : (st.state === 'current' ? '●' : '');
@@ -2442,7 +2495,7 @@
         '<div class="dt-card-top">' +
           '<div>' +
             '<div class="dt-card-badges">' +
-              (isMoney ? '<span class="badge hd-type-money">₹ Money</span>' : '<span class="badge hd-type-med">💊 Medicine</span>') +
+              '<span class="badge hd-type-med">💊 Medicine</span>' +
               batchTag +
               expiryHtml +
             '</div>' +
@@ -2455,7 +2508,7 @@
           '</div>' +
         '</div>' +
 
-        '<div class="dt-stepper ' + (isMoney ? 'dt-steps-3' : 'dt-steps-5') + '">' +
+        '<div class="dt-stepper dt-steps-5">' +
           stepsHtml +
         '</div>' +
 
@@ -2480,7 +2533,7 @@
       });
     }
 
-    // Cross-tab live sync when NGO updates batch status or donations change
+    // Cross-tab live sync when Admin or NGO updates batch status or donations change
     window.addEventListener('storage', function (e) {
       if (!e || e.key === 'meddonate_batches' || e.key === 'donations' || e.key === null) {
         renderTracker();
@@ -2489,6 +2542,42 @@
         toast('🔄 Donation status synced live!');
       }
     });
+
+    // Inline Batch Custody Modal trigger (keeps donors strictly inside Donor Portal)
+    var trackerContainer = document.getElementById('dtTrackerContainer');
+    if (trackerContainer) {
+      trackerContainer.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-batch-custody]');
+        if (!btn || !window.DB) return;
+        var batch = window.DB.getBatchById(btn.getAttribute('data-batch-custody'));
+        if (!batch) return;
+        var histHtml = (batch.history || []).map(function (h) {
+          return '<li style="padding:6px 0;border-bottom:1px solid var(--line);"><strong>' + escapeHtml(h.status) + '</strong> — ' + escapeHtml(h.date) + '</li>';
+        }).join('');
+        var existing = document.getElementById('donorBatchCustodyModal');
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        var modal = document.createElement('div');
+        modal.id = 'donorBatchCustodyModal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(15,24,19,0.58);display:flex;align-items:center;justify-content:center;padding:16px;';
+        modal.innerHTML =
+          '<div style="background:var(--surface,#fff);color:var(--ink,#1B231E);border:1px solid var(--line,#D3DBCC);border-radius:14px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,0.25);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+              '<h3 style="margin:0;font-family:var(--font-display,Georgia,serif);">Batch ' + escapeHtml(batch.id) + ' Custody Log</h3>' +
+              '<button type="button" id="dbcCloseBtn" style="border:0;background:transparent;font-size:1.2rem;cursor:pointer;color:inherit;">✕</button>' +
+            '</div>' +
+            '<p style="margin:0 0 12px;font-size:0.9rem;"><strong>' + escapeHtml(batch.medicine) + '</strong> · ' + escapeHtml(String(batch.quantity)) + ' units · Exp: ' + escapeHtml(batch.expiry) + '</p>' +
+            '<ul style="list-style:none;padding:0;margin:0 0 16px;font-size:0.86rem;">' + histHtml + '</ul>' +
+            '<button type="button" id="dbcDoneBtn" class="btn btn-primary btn-sm" style="width:100%;">Close</button>' +
+          '</div>';
+        document.body.appendChild(modal);
+        var closeModalFn = function () { if (modal.parentNode) modal.parentNode.removeChild(modal); };
+        document.getElementById('dbcCloseBtn').addEventListener('click', closeModalFn);
+        document.getElementById('dbcDoneBtn').addEventListener('click', closeModalFn);
+        modal.addEventListener('click', function (ev) { if (ev.target === modal) closeModalFn(); });
+      });
+    }
 
     renderTracker();
   }
@@ -2519,7 +2608,7 @@
     var donBadge = document.getElementById('tabBadgeDonations');
     var trkBadge = document.getElementById('tabBadgeTracker');
     if (window.MedDonateDB) {
-      var allDons = window.MedDonateDB.getDonations() || [];
+      var allDons = window.DB.getDonationsForUser(activeDonorId) || [];
       if (donBadge) {
         donBadge.textContent = allDons.length;
         donBadge.style.display = allDons.length > 0 ? 'inline-flex' : 'none';
@@ -2571,9 +2660,7 @@
       }
     });
 
-    try {
-      localStorage.setItem(STORAGE_KEY_DONOR_TAB, tabId);
-    } catch (e) {}
+    if (window.DB) window.DB.setPref(STORAGE_KEY_DONOR_TAB, tabId);
 
     if (options.updateHash !== false) {
       var targetHash = '#tab=' + tabId;
@@ -2620,8 +2707,7 @@
     });
 
     var hashTab = getDonorTabFromHash();
-    var storedTab = 'listings';
-    try { storedTab = localStorage.getItem(STORAGE_KEY_DONOR_TAB) || 'listings'; } catch (e) {}
+    var storedTab = window.DB ? window.DB.getPref(STORAGE_KEY_DONOR_TAB, 'listings') : 'listings';
     switchDonorTab(hashTab || storedTab, { updateHash: !!hashTab });
     updateDonorTabBadges();
   }
@@ -2632,8 +2718,7 @@
     if (!banner || !toggleBtn) return;
 
     var STORAGE_KEY_HERO = 'meddonate_donor_hero_expanded';
-    var expanded = false;
-    try { expanded = localStorage.getItem(STORAGE_KEY_HERO) === '1'; } catch (e) {}
+    var expanded = window.DB ? (window.DB.getPref(STORAGE_KEY_HERO, '0') === '1') : false;
 
     function sync() {
       banner.classList.toggle('hero-collapsed', !expanded);
@@ -2644,13 +2729,49 @@
     sync();
     toggleBtn.addEventListener('click', function () {
       expanded = !expanded;
-      try { localStorage.setItem(STORAGE_KEY_HERO, expanded ? '1' : '0'); } catch (e) {}
+      if (window.DB) window.DB.setPref(STORAGE_KEY_HERO, expanded ? '1' : '0');
       sync();
     });
   }
 
   initDonorTabs();
   initDonorHeroToggle();
+  if (window.MedDonateSite && window.MedDonateSite.mountPortalUserMenu) {
+    window.MedDonateSite.mountPortalUserMenu('.nav-right');
+  }
+
+  (async function bootDonorPortal() {
+    var sess = DONOR_SESSION || (DONOR_SESSION_PROMISE && typeof DONOR_SESSION_PROMISE.then === 'function' ? await DONOR_SESSION_PROMISE : null);
+    if (!sess) return;
+    DONOR_SESSION = sess;
+    activeDonorId = sess.userId || activeDonorId;
+
+    if (window.DB && window.DB.isBackendMode && window.DB.isBackendMode()) {
+      await window.DB.hydrateScope({ role: sess.role });
+      user = window.DB.getCurrentDonor(activeDonorId);
+      CURRENT_DONOR = user;
+      syncUserUI();
+      if (typeof loadProfileForm === 'function') loadProfileForm();
+      renderDonations();
+      if (typeof renderDonationTable === 'function') renderDonationTable();
+      if (typeof renderTracker === 'function') renderTracker();
+      if (typeof updateDonorTabBadges === 'function') updateDonorTabBadges();
+
+      if (window.API && window.API.subscribeEvents) {
+        var refreshDonorLive = function () {
+          window.DB.hydrateScope({ role: sess.role }).then(function () {
+            renderDonations();
+            if (typeof renderDonationTable === 'function') renderDonationTable();
+            if (typeof renderTracker === 'function') renderTracker();
+            if (typeof updateDonorTabBadges === 'function') updateDonorTabBadges();
+          });
+        };
+        window.API.subscribeEvents('donation_verified', refreshDonorLive);
+        window.API.subscribeEvents('batch_updated', refreshDonorLive);
+        window.API.subscribeEvents('notification', refreshDonorLive);
+      }
+    }
+  })();
 
 })();
 </script>
