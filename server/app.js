@@ -102,28 +102,23 @@ function createApp() {
   app.use('/api/auth', rateLimit.createAuthLimiter(config.isTest ? 200 : 20));
   app.use('/api/requests/track', rateLimit.createPublicTrackLimiter(config.isTest ? 200 : 30));
 
-  /* Mount API routes when modules exist (populated across Phases 3-4) */
+  /* Static literal require() calls so serverless bundlers (Vercel @vercel/nft) trace every route module */
   var routeMounts = [
-    ['/api/auth', './routes/auth'],
-    ['/api/users', './routes/users'],
-    ['/api/ngos', './routes/ngos'],
-    ['/api/documents', './routes/documents'],
-    ['/api/donations', './routes/donations'],
-    ['/api/donor-listings', './routes/donorListings'],
-    ['/api/ngo-listings', './routes/ngoListings'],
-    ['/api/batches', './routes/batches'],
-    ['/api/requests', './routes/requests'],
-    ['/api/inventory', './routes/inventory'],
-    ['/api/volunteer', './routes/volunteer'],
-    ['/api', './routes/platform']
+    ['/api/auth', require('./routes/auth')],
+    ['/api/users', require('./routes/users')],
+    ['/api/ngos', require('./routes/ngos')],
+    ['/api/documents', require('./routes/documents')],
+    ['/api/donations', require('./routes/donations')],
+    ['/api/donor-listings', require('./routes/donorListings')],
+    ['/api/ngo-listings', require('./routes/ngoListings')],
+    ['/api/batches', require('./routes/batches')],
+    ['/api/requests', require('./routes/requests')],
+    ['/api/inventory', require('./routes/inventory')],
+    ['/api/volunteer', require('./routes/volunteer')],
+    ['/api', require('./routes/platform')]
   ];
   routeMounts.forEach(function (pair) {
-    try {
-      var mod = require(pair[1]);
-      if (mod) app.use(pair[0], mod);
-    } catch (err) {
-      if (err && err.code !== 'MODULE_NOT_FOUND') throw err;
-    }
+    if (pair[1]) app.use(pair[0], pair[1]);
   });
 
   /* Unknown /api routes return JSON 404 */
