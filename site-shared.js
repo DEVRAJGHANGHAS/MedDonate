@@ -370,15 +370,6 @@
           '<h4>' + esc(rightColTitle) + '</h4>' +
           '<ul>' + rightColLinksHtml + '</ul>' +
         '</div>' +
-
-        '<div>' +
-          '<h4>Contact</h4>' +
-          '<ul>' +
-            '<li>📍 Plot 42, Health Mission Complex, New Delhi</li>' +
-            '<li>📞 +91 98112 34567</li>' +
-            '<li>✉️ contact@aarogyaseva.org</li>' +
-          '</ul>' +
-        '</div>' +
       '</div>' +
       '<div class="site-footer-bottom">' +
         '<span>&copy; 2026 MedDonate &middot; Give medicine a second life</span>' +
