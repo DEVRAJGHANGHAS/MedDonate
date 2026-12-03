@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — MedDonate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site-shared.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="data.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body class="auth-page">
+  <header class="auth-topbar">
+    <div class="auth-topbar-inner">
+      <a href="index.html" class="brand" title="Back to MedDonate Home">
+        <span class="mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M7 17L17 7M9.5 4.5L4.5 9.5C2.7 11.3 2.7 14.2 4.5 16C6.3 17.8 9.2 17.8 11 16L16 11C17.8 9.2 17.8 6.3 16 4.5C14.2 2.7 11.3 2.7 9.5 4.5Z" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>MedDonate</span>
+      </a>
+      <div class="auth-topbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="authThemeToggle" aria-label="Toggle dark mode">🌙 Dark</button>
+        <a href="index.html" class="btn btn-ghost btn-sm">← Home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-split">
+    <section class="auth-visual" aria-label="MedDonate Portal Welcome">
+      <div>
+        <span class="auth-visual-badge" id="visualRoleBadge">🔐 Role-Based Access Portal</span>
+        <h1 id="visualRoleHeading">Welcome Back to MedDonate</h1>
+        <p id="visualRoleDesc">Select Donor, NGO, or Admin to open your dedicated MedDonate workspace.</p>
+      </div>
+
+      <div class="auth-illustration" aria-hidden="true">
+        <svg viewBox="0 0 360 112" width="100%" height="104" fill="none">
+          <rect x="24" y="8" width="136" height="96" rx="12" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.22)"/>
+          <circle cx="92" cy="39" r="17" fill="#E3A23F" opacity="0.9"/>
+          <text x="92" y="44" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#16382F">🤝</text>
+          <rect x="52" y="67" width="80" height="8" rx="4" fill="rgba(255,255,255,0.65)"/>
+          <rect x="64" y="83" width="56" height="6" rx="3" fill="rgba(255,255,255,0.35)"/>
+
+          <path d="M168 56H192" stroke="#FBEBD2" stroke-width="2" stroke-dasharray="4 4"/>
+          <rect x="200" y="8" width="136" height="96" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.25)"/>
+          <circle cx="268" cy="39" r="17" fill="#FBEBD2"/>
+          <text x="268" y="44" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#16382F">🏢</text>
+          <rect x="228" y="67" width="80" height="8" rx="4" fill="rgba(255,255,255,0.65)"/>
+          <rect x="240" y="83" width="56" height="6" rx="3" fill="rgba(255,255,255,0.35)"/>
+        </svg>
+      </div>
+
+      <div class="auth-role-guide" id="authRoleGuide">
+        <div class="auth-role-guide-title" id="visualBenefitsTitle">What you can do here</div>
+        <ul class="role-benefits-list" id="visualRoleBenefits">
+          <li class="auth-role-guide-item">List unused sealed medicines for nearby verification</li>
+          <li class="auth-role-guide-item">Track live batch pickup and clinic delivery status</li>
+          <li class="auth-role-guide-item">Download official PDF medicine donation receipts</li>
+        </ul>
+      </div>
+
+      <div class="auth-security-note">
+        <span>🛡️</span>
+        <span>Passwords are salted and hashed locally using Web Crypto PBKDF2-SHA256. Role selection verifies both credentials and your assigned account role.</span>
+      </div>
+    </section>
+
+    <section class="auth-card" aria-labelledby="loginTitle">
+      <!-- Segmented Role Selector -->
+      <div class="role-tabs-wrap">
+        <span class="role-tabs-label">I am signing in as</span>
+        <div class="role-tabs" id="loginRoleTabs" role="tablist" aria-label="Choose your role"></div>
+        <p class="role-tabs-desc" id="roleTabDesc"></p>
+      </div>
+
+      <div class="auth-card-head">
+        <h2 id="loginTitle">Sign in as Donor</h2>
+        <p id="loginSubtitle">Access your personal donations, pickup tracker, and PDF receipts.</p>
+      </div>
+
+      <div id="cryptoErrBanner" class="auth-alert is-error" role="alert"></div>
+      <div id="loginNoticeBanner" class="auth-alert is-info" role="status" aria-live="polite"></div>
+      <div id="loginErrBanner" class="auth-alert is-error" role="alert" aria-live="assertive"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="auth-field">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" name="email" autocomplete="email" placeholder="you@example.com" required>
+          <div class="auth-field-error" id="loginEmailErr" aria-live="polite"></div>
+        </div>
+
+        <div class="auth-field">
+          <label for="loginPassword">Password</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <button type="button" class="auth-pwd-toggle" id="toggleLoginPwd" aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+          <div class="auth-field-error" id="loginPasswordErr" aria-live="polite"></div>
+        </div>
+
+        <div class="auth-row-between">
+          <label class="auth-checkbox" for="rememberMe">
+            <input type="checkbox" id="rememberMe" name="remember">
+            <span>Remember me for 7 days</span>
+          </label>
+        </div>
+
+        <button type="submit" class="auth-submit-btn" id="loginSubmitBtn">
+          <span class="auth-spinner" aria-hidden="true"></span>
+          <span id="loginBtnLabel">Sign in as Donor</span>
+        </button>
+      </form>
+
+      <div class="auth-footer-switch" id="loginRoleNotice"></div>
+
+      <!-- DEMO HELPER: Rendered dynamically from Auth.DEMO_MODE and Auth.ROLES -->
+      <details class="demo-helper-details demo-panel-card" id="demoHelperDetails">
+        <summary class="demo-panel-summary">
+          <span class="demo-summary-title">
+            <span>Try the demo</span>
+            <span class="demo-mode-badge">Demo mode</span>
+          </span>
+          <span class="demo-summary-toggle" aria-hidden="true">▾</span>
+        </summary>
+        <div class="demo-helper-body" id="demoHelperBody">
+          <p class="demo-panel-lead" id="demoHelperHint">No account needed. Pick a role to fill in demo credentials.</p>
+          <div class="demo-fill-status" id="demoFillStatus" role="status" aria-live="polite"></div>
+          <div class="demo-role-list" id="demoRoleList"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var LOGIN_ROLE_PREF_KEY = 'meddonate_login_role';
+      var NGO_LOGIN_ENABLED = !(window.Auth && window.Auth.NGO_LOGIN_ENABLED === false);
+      var ROLE_ORDER = NGO_LOGIN_ENABLED ? ['donor', 'ngo', 'admin'] : ['donor', 'admin'];
+
+      var ROLES = (window.Auth && window.Auth.ROLES) ? window.Auth.ROLES : {
+        donor: {
+          label: 'Donor',
+          icon: '🤝',
+          home: 'donor-dashboard.html',
+          canRegister: true,
+          description: 'Donate surplus unexpired medicines, track batch pickups, and download PDF receipts.',
+          benefits: [
+            'List unused sealed medicines for nearby verification',
+            'Track live batch pickup and clinic delivery status',
+            'Download official PDF medicine donation receipts'
+          ]
+        },
+        ngo: {
+          label: 'NGO',
+          icon: '🏥',
+          home: 'ngo-portal.html',
+          canRegister: false,
+          description: 'Register your organization, get approved, then accept donor listings and coordinate pickups.',
+          benefits: [
+            'Accept verified medicine listings within your NGO service radius',
+            'Manage clinic supply requests and QR-tracked batches',
+            'Maintain your verified organisation profile and UPI details'
+          ]
+        },
+        admin: {
+          label: 'Admin',
+          icon: '🛡️',
+          home: 'ngo-dashboard.html',
+          canRegister: false,
+          description: 'Approve NGOs and oversee all requests, stock, donations and the demand map.',
+          benefits: [
+            'Review NGO applications, uploaded documents, and verification state',
+            'Filter platform requests, batches, and demand maps across NGOs',
+            'Manage platform user access, audit logs, and system settings'
+          ]
+        }
+      };
+
+      var DEMO_MODE = !!(window.Auth && window.Auth.DEMO_MODE);
+      var DEMO_ACCOUNTS = (window.Auth && window.Auth.DEMO_ACCOUNTS) ? window.Auth.DEMO_ACCOUNTS : {};
+
+      var params = new URLSearchParams(window.location.search);
+      var nextParam = params.get('next') || '';
+      var reasonParam = params.get('reason') || '';
+      var roleParam = (params.get('role') || '').toLowerCase();
+      var nextRequiredRole = (nextParam && window.Auth && typeof window.Auth.getRequiredRoleForPage === 'function')
+        ? window.Auth.getRequiredRoleForPage(nextParam)
+        : null;
+
+      /* Pick initial role: explicit ?role= first, then ?next= destination's role, then saved preference. */
+      function resolveInitialRole() {
+        if (roleParam && ROLE_ORDER.indexOf(roleParam) !== -1 && ROLES[roleParam]) return roleParam;
+        if (nextRequiredRole && ROLE_ORDER.indexOf(nextRequiredRole) !== -1 && ROLES[nextRequiredRole]) return nextRequiredRole;
+        var saved = window.DB ? window.DB.getPref(LOGIN_ROLE_PREF_KEY, 'donor') : 'donor';
+        return (ROLE_ORDER.indexOf(saved) !== -1 && ROLES[saved]) ? saved : 'donor';
+      }
+
+      var selectedRole = resolveInitialRole();
+      var autoSelectedByNext = !!(nextRequiredRole && !roleParam && selectedRole === nextRequiredRole);
+
+      // Theme sync via DB
+      var themeBtn = document.getElementById('authThemeToggle');
+      function applyThemeUI(isDark) {
+        document.body.classList.toggle('dark-mode', isDark);
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        if (themeBtn) themeBtn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+      }
+      applyThemeUI(window.DB ? window.DB.getTheme() === 'dark' : false);
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var nextDark = !document.body.classList.contains('dark-mode');
+          if (window.DB) window.DB.setTheme(nextDark ? 'dark' : 'light');
+          applyThemeUI(nextDark);
+        });
+      }
+
+      // Check crypto.subtle availability (only needed when BACKEND_MODE is false)
+      var cryptoErrEl = document.getElementById('cryptoErrBanner');
+      if (window.Auth && (!window.Auth.isBackendMode || !window.Auth.isBackendMode()) && !window.Auth.isCryptoAvailable()) {
+        cryptoErrEl.textContent = 'Web Crypto API (crypto.subtle) is unavailable in this insecure browser context. Open this app via http://localhost or HTTPS to sign in safely.';
+        cryptoErrEl.classList.add('is-visible');
+      }
+
+      // If already signed in cleanly, redirect to requested ?next= (if allowed) or own ROLES[role].home
+      if (window.Auth) {
+        var checkExistingSession = function (activeSess) {
+          if (!activeSess) return;
+          var target = (nextParam && window.Auth.isSafeRelativePage(nextParam) && window.Auth.canRoleVisitPage(activeSess.role, nextParam))
+            ? nextParam
+            : (activeSess.role === 'ngo' && window.Auth.getPortalForOperator)
+              ? window.Auth.getPortalForOperator(activeSess)
+              : window.Auth.getPortalForRole(activeSess.role);
+          window.location.replace(target);
+        };
+        if (typeof window.Auth.init === 'function') {
+          window.Auth.init(false).then(checkExistingSession);
+        } else {
+          checkExistingSession(window.Auth.getSession());
+        }
+        window.Auth.ensureSeeded();
+      }
+
+      var tabsContainer = document.getElementById('loginRoleTabs');
+      var roleTabDescEl = document.getElementById('roleTabDesc');
+      var titleEl = document.getElementById('loginTitle');
+      var subtitleEl = document.getElementById('loginSubtitle');
+      var submitBtn = document.getElementById('loginSubmitBtn');
+      var btnLabel = document.getElementById('loginBtnLabel');
+      var roleNoticeEl = document.getElementById('loginRoleNotice');
+      var noticeEl = document.getElementById('loginNoticeBanner');
+      var demoDetailsEl = document.getElementById('demoHelperDetails');
+      var demoRoleListEl = document.getElementById('demoRoleList');
+      var demoStatusEl = document.getElementById('demoFillStatus');
+      var visualBadgeEl = document.getElementById('visualRoleBadge');
+      var visualHeadingEl = document.getElementById('visualRoleHeading');
+      var visualDescEl = document.getElementById('visualRoleDesc');
+      var visualBenefitsEl = document.getElementById('visualRoleBenefits');
+      var emailEl = document.getElementById('loginEmail');
+      var pwdEl = document.getElementById('loginPassword');
+      var togglePwdBtn = document.getElementById('toggleLoginPwd');
+      var errBanner = document.getElementById('loginErrBanner');
+      var loginFormEl = document.getElementById('loginForm');
+      var lockoutTimer = null;
+      var highlightTimer = null;
+
+      function esc(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function roleArticle(label) {
+        return /^([aeiou]|ngo\b)/i.test(String(label || '').trim()) ? 'an' : 'a';
+      }
+
+      /* Render friendly redirect banner for ?reason= and ?next= parameters using Auth.getPageLabel. */
+      function renderContextBanner() {
+        if (params.get('notice') === 'ngo-disabled') {
+          noticeEl.textContent = 'NGO login is currently disabled by platform settings. Sign in as Admin or Donor below.';
+          noticeEl.classList.add('is-visible');
+          return;
+        }
+        if (reasonParam === 'idle') {
+          noticeEl.textContent = 'You were automatically signed out due to inactivity. Please log in again.';
+          noticeEl.classList.add('is-visible');
+          return;
+        }
+        if (reasonParam === 'logged_out') {
+          noticeEl.textContent = 'Your session was signed out in another tab.';
+          noticeEl.classList.add('is-visible');
+          return;
+        }
+        if (!nextParam) return;
+
+        var pageLabel = (window.Auth && typeof window.Auth.getPageLabel === 'function')
+          ? window.Auth.getPageLabel(nextParam)
+          : 'the page you requested';
+        var bannerRoleKey = nextRequiredRole && ROLES[nextRequiredRole] ? nextRequiredRole : selectedRole;
+        var bannerRoleLabel = (ROLES[bannerRoleKey] && ROLES[bannerRoleKey].label) ? ROLES[bannerRoleKey].label : 'your account';
+        var primaryLine = 'Sign in as ' + roleArticle(bannerRoleLabel) + ' ' + bannerRoleLabel + ' to open ' + pageLabel + '.';
+
+        if (autoSelectedByNext && selectedRole === nextRequiredRole) {
+          var autoNote = 'We selected ' + bannerRoleLabel + ' because that page is for ' + bannerRoleLabel + 's. Not you? Switch role above.';
+          noticeEl.innerHTML = '<div>' + esc(primaryLine) + '</div><div class="auth-next-note" id="nextAutoNote">' + esc(autoNote) + '</div>';
+        } else {
+          noticeEl.textContent = primaryLine;
+        }
+        noticeEl.classList.add('is-visible');
+      }
+
+      /* Render equal-width segmented role tabs from ROLES (supports 2, 3 or 4 roles cleanly). */
+      function renderRoleTabs() {
+        var keys = ROLE_ORDER.filter(function (k) { return !!ROLES[k]; });
+        tabsContainer.style.setProperty('--role-count', String(Math.max(1, keys.length)));
+        tabsContainer.setAttribute('data-role-count', String(keys.length));
+        tabsContainer.innerHTML = keys.map(function (roleKey) {
+          var cfg = ROLES[roleKey];
+          var isSelected = roleKey === selectedRole;
+          return '<button type="button" class="role-tab-btn' + (isSelected ? ' is-active' : '') + '" ' +
+            'role="tab" id="roleTab_' + esc(roleKey) + '" data-role="' + esc(roleKey) + '" ' +
+            'aria-selected="' + (isSelected ? 'true' : 'false') + '" ' +
+            'tabindex="' + (isSelected ? '0' : '-1') + '">' +
+              '<span class="role-tab-ico" aria-hidden="true">' + esc(cfg.icon) + '</span>' +
+              '<span>' + esc(cfg.label) + '</span>' +
+            '</button>';
+        }).join('');
+      }
+
+      /* Update left visual panel, role tabs, heading, helper text, and footer notice for selectedRole. */
+      function applyRoleToLoginUI(roleKey, options) {
+        if (!ROLES[roleKey]) roleKey = 'donor';
+        selectedRole = roleKey;
+        if (window.DB && ROLE_ORDER.indexOf(roleKey) !== -1) {
+          window.DB.setPref(LOGIN_ROLE_PREF_KEY, roleKey);
+        }
+
+        var cfg = ROLES[roleKey];
+        var anyTabMatched = false;
+        tabsContainer.querySelectorAll('.role-tab-btn').forEach(function (btn, idx) {
+          var match = btn.getAttribute('data-role') === roleKey;
+          if (match) anyTabMatched = true;
+          btn.classList.toggle('is-active', match);
+          btn.setAttribute('aria-selected', match ? 'true' : 'false');
+          btn.setAttribute('tabindex', match ? '0' : '-1');
+        });
+        if (!anyTabMatched) {
+          var firstTab = tabsContainer.querySelector('.role-tab-btn');
+          if (firstTab) firstTab.setAttribute('tabindex', '0');
+        }
+
+        if (roleTabDescEl) {
+          roleTabDescEl.textContent = cfg.description || ('Sign in to open your ' + cfg.label + ' portal.');
+        }
+
+        titleEl.textContent = 'Sign in as ' + cfg.label;
+        if (cfg.canRegister) {
+          subtitleEl.textContent = 'Enter your credentials to view medicine pickups and receipts.';
+        } else if (roleKey === 'ngo') {
+          subtitleEl.textContent = 'Enter your approved NGO account credentials to open your workspace.';
+        } else {
+          subtitleEl.textContent = 'Enter your administrator credentials to access the platform dashboard.';
+        }
+        if (!submitBtn.disabled) {
+          btnLabel.textContent = 'Sign in as ' + cfg.label;
+        }
+
+        // Update left panel to stay role-aware
+        if (visualBadgeEl) {
+          visualBadgeEl.textContent = (cfg.icon || '🔐') + ' ' + cfg.label + ' Portal';
+        }
+        if (visualHeadingEl) {
+          visualHeadingEl.textContent = 'Sign in as ' + cfg.label;
+        }
+        if (visualDescEl) {
+          visualDescEl.textContent = cfg.description || ('Open your dedicated ' + cfg.label + ' workspace on MedDonate.');
+        }
+        if (visualBenefitsEl) {
+          var bullets = Array.isArray(cfg.benefits) && cfg.benefits.length
+            ? cfg.benefits.slice(0, 3)
+            : ['Verified role-based portal access', 'Protected local PBKDF2 session', 'Fast access across desktop and mobile'];
+          visualBenefitsEl.innerHTML = bullets.map(function (b) {
+            return '<li class="auth-role-guide-item">' + esc(b) + '</li>';
+          }).join('');
+        }
+
+        // Update footer registration / onboarding help per role
+        if (cfg.canRegister) {
+          var regUrl = 'register.html' + (nextParam && window.Auth && window.Auth.isSafeRelativePage(nextParam) ? '?next=' + encodeURIComponent(nextParam) : '');
+          roleNoticeEl.innerHTML = 'New here? <a href="' + regUrl + '" id="registerSwitchLink">Create a donor account</a>';
+          roleNoticeEl.classList.remove('is-staff-only');
+        } else if (roleKey === 'ngo') {
+          var ngoHtml = '<a href="register-ngo.html" class="ngo-register-secondary-btn">Register your NGO</a>';
+          ngoHtml += '<span class="staff-ngo-register">Already registered? Sign in above.</span>';
+          if (DEMO_MODE) {
+            ngoHtml += '<span class="staff-notice">Want to try an approved NGO? Use the demo panel below.</span>';
+          }
+          roleNoticeEl.innerHTML = ngoHtml;
+          roleNoticeEl.classList.add('is-staff-only');
+        } else if (roleKey === 'admin') {
+          var adminHtml = '<span class="staff-notice">Admin accounts are created by the platform owner.';
+          if (DEMO_MODE) {
+            adminHtml += ' Want to try the system? Use the demo panel below.';
+          }
+          adminHtml += '</span>';
+          roleNoticeEl.innerHTML = adminHtml;
+          roleNoticeEl.classList.add('is-staff-only');
+        } else {
+          var staffHtml = '<span class="staff-notice">Staff accounts are created by your NGO or platform Admin.';
+          if (DEMO_MODE) {
+            staffHtml += ' Want to try the system? Use the demo panel below.';
+          }
+          staffHtml += '</span>';
+          roleNoticeEl.innerHTML = staffHtml;
+          roleNoticeEl.classList.add('is-staff-only');
+        }
+
+        if (demoRoleListEl) {
+          demoRoleListEl.querySelectorAll('.demo-role-item').forEach(function (item) {
+            item.classList.toggle('is-selected', item.getAttribute('data-demo-item') === roleKey);
+          });
+        }
+
+        renderContextBanner();
+
+        if (!(options && options.keepError)) {
+          errBanner.classList.remove('is-visible');
+        }
+      }
+
+      /* Render the "Try the demo" quick-fill card strictly from Auth.DEMO_MODE and Auth.ROLES. */
+      function renderDemoPanel() {
+        if (!demoDetailsEl) return;
+        // When DEMO_MODE is false, never render the demo card at all.
+        if (!DEMO_MODE) {
+          if (demoDetailsEl.parentNode) {
+            demoDetailsEl.parentNode.removeChild(demoDetailsEl);
+          }
+          return;
+        }
+
+        var isDesktop = window.matchMedia ? window.matchMedia('(min-width: 768px)').matches : true;
+        demoDetailsEl.open = isDesktop;
+
+        var preferredOrder = ['donor', 'ngo', 'admin', 'volunteer'];
+        var roleKeys = preferredOrder.filter(function (k) {
+          return (k !== 'ngo' || NGO_LOGIN_ENABLED) && ROLES[k] && DEMO_ACCOUNTS[k];
+        });
+        Object.keys(ROLES).forEach(function (k) {
+          if (roleKeys.indexOf(k) === -1 && (k !== 'ngo' || NGO_LOGIN_ENABLED) && DEMO_ACCOUNTS[k]) {
+            roleKeys.push(k);
+          }
+        });
+        var html = roleKeys.map(function (roleKey) {
+          var cfg = ROLES[roleKey];
+          var creds = DEMO_ACCOUNTS[roleKey];
+          if (!cfg || !creds) return '';
+          var label = cfg.label || roleKey;
+          return '' +
+            '<div class="demo-role-item' + (roleKey === selectedRole ? ' is-selected' : '') + '" data-demo-item="' + esc(roleKey) + '">' +
+              '<div class="demo-role-top">' +
+                '<button type="button" class="demo-role-btn" data-demo-role="' + esc(roleKey) + '" aria-label="Fill ' + esc(label) + ' demo credentials">' +
+                  '<span class="demo-role-head">' +
+                    '<span class="demo-role-ico" aria-hidden="true">' + esc(cfg.icon || '👤') + '</span>' +
+                    '<span class="demo-role-name">' + esc(label) + '</span>' +
+                  '</span>' +
+                  '<span class="demo-role-desc">' + esc(cfg.description || ('Test the ' + label + ' workflow.')) + '</span>' +
+                '</button>' +
+                '<button type="button" class="demo-instant-btn" data-demo-instant="' + esc(roleKey) + '" aria-label="Sign in instantly as ' + esc(label) + '">Sign in instantly &rarr;</button>' +
+              '</div>' +
+              '<div class="demo-creds-row">' +
+                '<div class="demo-cred-chip">' +
+                  '<span class="demo-cred-key">Email</span>' +
+                  '<code>' + esc(creds.email) + '</code>' +
+                  '<button type="button" class="demo-copy-btn" data-copy-value="' + esc(creds.email) + '" aria-label="Copy ' + esc(label) + ' demo email">Copy</button>' +
+                '</div>' +
+                '<div class="demo-cred-chip">' +
+                  '<span class="demo-cred-key">Password</span>' +
+                  '<code>' + esc(creds.password) + '</code>' +
+                  '<button type="button" class="demo-copy-btn" data-copy-value="' + esc(creds.password) + '" aria-label="Copy ' + esc(label) + ' demo password">Copy</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        }).join('');
+
+        demoRoleListEl.innerHTML = html;
+      }
+
+      /* Fill email & password for a demo role, switch tab, highlight fields, and focus Sign in. */
+      function fillDemoCredentials(roleKey, options) {
+        if (!DEMO_MODE || !DEMO_ACCOUNTS[roleKey]) return false;
+        var creds = DEMO_ACCOUNTS[roleKey];
+        applyRoleToLoginUI(roleKey);
+
+        emailEl.value = creds.email;
+        pwdEl.value = creds.password;
+        document.getElementById('loginEmailErr').textContent = '';
+        document.getElementById('loginPasswordErr').textContent = '';
+        emailEl.removeAttribute('aria-invalid');
+        pwdEl.removeAttribute('aria-invalid');
+        clearLockCountdown();
+        errBanner.classList.remove('is-visible');
+
+        if (highlightTimer) clearTimeout(highlightTimer);
+        emailEl.classList.remove('is-demo-filled');
+        pwdEl.classList.remove('is-demo-filled');
+        void emailEl.offsetWidth;
+        emailEl.classList.add('is-demo-filled');
+        pwdEl.classList.add('is-demo-filled');
+        highlightTimer = setTimeout(function () {
+          emailEl.classList.remove('is-demo-filled');
+          pwdEl.classList.remove('is-demo-filled');
+        }, 1200);
+
+        if (demoStatusEl) {
+          demoStatusEl.textContent = 'Demo credentials filled in. Click Sign in to continue.';
+          demoStatusEl.classList.add('is-visible');
+        }
+
+        if (!(options && options.submitNow)) {
+          submitBtn.focus();
+        }
+        return true;
+      }
+
+      function copyCredential(value, btnEl) {
+        if (!value) return;
+        function showCopied() {
+          if (!btnEl) return;
+          var prev = btnEl.textContent;
+          btnEl.textContent = 'Copied!';
+          btnEl.classList.add('is-copied');
+          setTimeout(function () {
+            btnEl.textContent = prev || 'Copy';
+            btnEl.classList.remove('is-copied');
+          }, 1400);
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(value).then(showCopied).catch(function () {
+            fallbackCopy(value, showCopied);
+          });
+        } else {
+          fallbackCopy(value, showCopied);
+        }
+      }
+
+      function fallbackCopy(value, onDone) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = value;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          onDone();
+        } catch (err) {}
+      }
+
+      renderRoleTabs();
+      renderDemoPanel();
+      applyRoleToLoginUI(selectedRole, { keepError: true });
+
+      tabsContainer.addEventListener('click', function (e) {
+        var btn = e.target.closest('.role-tab-btn');
+        if (!btn) return;
+        applyRoleToLoginUI(btn.getAttribute('data-role'));
+      });
+
+      // Keyboard Left / Right arrow switching across role tabs
+      tabsContainer.addEventListener('keydown', function (e) {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var btns = Array.prototype.slice.call(tabsContainer.querySelectorAll('.role-tab-btn'));
+        if (!btns.length) return;
+        var curIdx = btns.findIndex(function (b) { return b.getAttribute('data-role') === selectedRole; });
+        e.preventDefault();
+        var nextIdx = curIdx === -1
+          ? 0
+          : (e.key === 'ArrowRight' ? (curIdx + 1) % btns.length : (curIdx - 1 + btns.length) % btns.length);
+        btns[nextIdx].focus();
+        applyRoleToLoginUI(btns[nextIdx].getAttribute('data-role'));
+      });
+
+      if (demoDetailsEl) {
+        demoDetailsEl.addEventListener('click', function (e) {
+          var fillBtn = e.target.closest('[data-demo-role]');
+          if (fillBtn) {
+            fillDemoCredentials(fillBtn.getAttribute('data-demo-role'));
+            return;
+          }
+          var instantBtn = e.target.closest('[data-demo-instant]');
+          if (instantBtn) {
+            var rKey = instantBtn.getAttribute('data-demo-instant');
+            if (fillDemoCredentials(rKey, { submitNow: true })) {
+              if (typeof loginFormEl.requestSubmit === 'function') {
+                loginFormEl.requestSubmit();
+              } else {
+                loginFormEl.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+              }
+            }
+            return;
+          }
+          var copyBtn = e.target.closest('[data-copy-value]');
+          if (copyBtn) {
+            copyCredential(copyBtn.getAttribute('data-copy-value'), copyBtn);
+          }
+        });
+      }
+
+      togglePwdBtn.addEventListener('click', function () {
+        var showing = pwdEl.type === 'text';
+        pwdEl.type = showing ? 'password' : 'text';
+        togglePwdBtn.textContent = showing ? 'Show' : 'Hide';
+        togglePwdBtn.setAttribute('aria-pressed', showing ? 'false' : 'true');
+        togglePwdBtn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+        pwdEl.focus();
+      });
+
+      function clearLockCountdown() {
+        if (lockoutTimer) {
+          clearInterval(lockoutTimer);
+          lockoutTimer = null;
+        }
+      }
+
+      function startLockCountdown(lockedUntilMs) {
+        clearLockCountdown();
+        function renderRemaining() {
+          var diff = lockedUntilMs - Date.now();
+          if (diff <= 0) {
+            clearLockCountdown();
+            errBanner.textContent = 'Lockout ended. You may try signing in again.';
+            errBanner.className = 'auth-alert is-info is-visible';
+            return;
+          }
+          var totalSec = Math.ceil(diff / 1000);
+          var mins = Math.floor(totalSec / 60);
+          var secs = totalSec % 60;
+          errBanner.textContent = 'Too many attempts, try again in ' + mins + ':' + (secs < 10 ? '0' + secs : secs);
+          errBanner.className = 'auth-alert is-error is-visible';
+        }
+        renderRemaining();
+        lockoutTimer = setInterval(renderRemaining, 1000);
+      }
+
+      function setLoading(loading) {
+        submitBtn.disabled = loading;
+        submitBtn.classList.toggle('is-loading', loading);
+        var cfg = ROLES[selectedRole] || { label: 'Account' };
+        btnLabel.textContent = loading ? 'Signing in…' : ('Sign in as ' + cfg.label);
+      }
+
+      document.getElementById('loginForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        clearLockCountdown();
+        errBanner.classList.remove('is-visible');
+        document.getElementById('loginEmailErr').textContent = '';
+        document.getElementById('loginPasswordErr').textContent = '';
+        emailEl.removeAttribute('aria-invalid');
+        pwdEl.removeAttribute('aria-invalid');
+
+        var email = emailEl.value.trim();
+        var password = pwdEl.value;
+        var remember = document.getElementById('rememberMe').checked;
+
+        if (!email) {
+          document.getElementById('loginEmailErr').textContent = 'Please enter your email address.';
+          emailEl.setAttribute('aria-invalid', 'true');
+          emailEl.focus();
+          return;
+        }
+        if (!password) {
+          document.getElementById('loginPasswordErr').textContent = 'Please enter your password.';
+          pwdEl.setAttribute('aria-invalid', 'true');
+          pwdEl.focus();
+          return;
+        }
+
+        setLoading(true);
+        try {
+          var res = await window.Auth.login(email, password, remember, selectedRole);
+          if (!res.ok) {
+            setLoading(false);
+            if (res.lockedUntil) {
+              startLockCountdown(res.lockedUntil);
+            } else {
+              errBanner.textContent = res.error || 'Invalid email or password';
+              errBanner.className = 'auth-alert is-error is-visible';
+            }
+            pwdEl.focus();
+            return;
+          }
+
+          var sess = res.session;
+          /* For NGO accounts, check approval status to pick workspace or pending screen */
+          var dest = (sess.role === 'ngo' && window.Auth.getPortalForOperator)
+            ? window.Auth.getPortalForOperator(sess)
+            : window.Auth.getPortalForRole(sess.role);
+          if (nextParam && window.Auth.isSafeRelativePage(nextParam) && window.Auth.canRoleVisitPage(sess.role, nextParam)) {
+            dest = nextParam;
+          }
+          window.location.replace(dest);
+        } catch (err) {
+          setLoading(false);
+          errBanner.textContent = err && err.message ? err.message : 'Unable to sign in.';
+          errBanner.className = 'auth-alert is-error is-visible';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

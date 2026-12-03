@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donor Registration — MedDonate</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site-shared.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="data.js"></script>
+  <script src="js/auth.js"></script>
+</head>
+<body class="auth-page">
+  <header class="auth-topbar">
+    <div class="auth-topbar-inner">
+      <a href="index.html" class="brand" title="Back to MedDonate Home">
+        <span class="mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M7 17L17 7M9.5 4.5L4.5 9.5C2.7 11.3 2.7 14.2 4.5 16C6.3 17.8 9.2 17.8 11 16L16 11C17.8 9.2 17.8 6.3 16 4.5C14.2 2.7 11.3 2.7 9.5 4.5Z" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>MedDonate</span>
+      </a>
+      <div class="auth-topbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="regThemeToggle" aria-label="Toggle dark mode">🌙 Dark</button>
+        <a href="index.html" class="btn btn-ghost btn-sm">← Home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-split">
+    <section class="auth-visual" aria-label="Join as a Donor">
+      <div>
+        <span class="auth-visual-badge">💚 Donor Account Registration</span>
+        <h1>Donate Unused Medicines &amp; Track Impact</h1>
+        <p>Create your personal Donor account to pledge sealed, unexpired medicines, download verified receipts, and watch every batch travel from pickup to clinic delivery.</p>
+      </div>
+
+      <div class="auth-illustration">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:1.5rem;">📦</span>
+          <div>
+            <strong style="display:block;color:#fff;font-size:0.95rem;">Live QR Batch Tracking</strong>
+            <span style="font-size:0.84rem;color:rgba(244,248,245,0.82);">Follow your donation through verification, stock, and rural clinic delivery.</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:1.5rem;">🧾</span>
+          <div>
+            <strong style="display:block;color:#fff;font-size:0.95rem;">Private Scoped Portal</strong>
+            <span style="font-size:0.84rem;color:rgba(244,248,245,0.82);">Your donations, receipts, and contact preferences are kept strictly scoped to your account.</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span style="font-size:1.5rem;">🏥</span>
+          <div>
+            <strong style="display:block;color:#fff;font-size:0.95rem;">Admin or NGO Account?</strong>
+            <span style="font-size:0.84rem;color:rgba(244,248,245,0.82);">NGO accounts register via the NGO onboarding form; Admin accounts are managed by the platform owner.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-security-note">
+        <span>🔒</span>
+        <span>Self-registration creates a Donor account only. Password hashed locally with unique random salt via PBKDF2-SHA256.</span>
+      </div>
+    </section>
+
+    <section class="auth-card" aria-labelledby="registerTitle">
+      <div class="auth-card-head">
+        <h2 id="registerTitle">Create a Donor account</h2>
+        <p>Already registered? Sign in with your email and password instead.</p>
+      </div>
+
+      <div id="regCryptoBanner" class="auth-alert is-error" role="alert"></div>
+      <div id="regErrBanner" class="auth-alert is-error" role="alert" aria-live="assertive"></div>
+
+      <form id="registerForm" novalidate>
+        <div class="auth-field">
+          <label for="regName">Full Name *</label>
+          <input type="text" id="regName" name="name" autocomplete="name" placeholder="e.g. Aarav Sharma" required>
+          <div class="auth-field-error" id="regNameErr" aria-live="polite"></div>
+        </div>
+
+        <div class="auth-field">
+          <label for="regEmail">Email Address *</label>
+          <input type="email" id="regEmail" name="email" autocomplete="email" placeholder="you@example.com" required>
+          <div class="auth-field-error" id="regEmailErr" aria-live="polite"></div>
+        </div>
+
+        <div class="auth-field">
+          <label for="regPhone">10-Digit Mobile Number *</label>
+          <input type="tel" id="regPhone" name="phone" autocomplete="tel" inputmode="numeric" maxlength="10" placeholder="9876543210" required>
+          <div class="auth-field-error" id="regPhoneErr" aria-live="polite"></div>
+        </div>
+
+        <div class="auth-field">
+          <label for="regPassword">Password *</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="regPassword" name="password" autocomplete="new-password" placeholder="Min. 8 chars with letter &amp; number" required>
+            <button type="button" class="auth-pwd-toggle" id="toggleRegPwd" aria-pressed="false" aria-label="Show password">Show</button>
+          </div>
+          <div class="pwd-meter" aria-live="polite">
+            <div class="pwd-bars" aria-hidden="true">
+              <span class="pwd-bar" id="bar1"></span>
+              <span class="pwd-bar" id="bar2"></span>
+              <span class="pwd-bar" id="bar3"></span>
+              <span class="pwd-bar" id="bar4"></span>
+            </div>
+            <div class="pwd-meta-row">
+              <span>Password strength</span>
+              <strong id="pwdStrengthText">Enter a password</strong>
+            </div>
+            <ul class="pwd-checklist">
+              <li id="chkLen">○ At least 8 characters</li>
+              <li id="chkCase">○ Upper &amp; lower case</li>
+              <li id="chkNum">○ At least 1 number</li>
+              <li id="chkSym">○ Symbol (!@#$…)</li>
+            </ul>
+          </div>
+          <div class="auth-field-error" id="regPasswordErr" aria-live="polite"></div>
+        </div>
+
+        <div class="auth-field">
+          <label for="regConfirm">Confirm Password *</label>
+          <input type="password" id="regConfirm" name="confirmPassword" autocomplete="new-password" placeholder="Re-enter password" required>
+          <div class="auth-field-error" id="regConfirmErr" aria-live="polite"></div>
+        </div>
+
+        <button type="submit" class="auth-submit-btn" id="regSubmitBtn">
+          <span class="auth-spinner" aria-hidden="true"></span>
+          <span id="regBtnLabel">Create Donor Account</span>
+        </button>
+      </form>
+
+      <div class="auth-footer-switch">
+        <div>Already have an account? <a href="login.html" id="loginSwitchLink">Sign In</a></div>
+        <div style="margin-top:8px;">Are you an Admin? <a href="login.html?role=admin">Admin sign in</a></div>
+        <div style="margin-top:8px;">Are you an NGO? <a href="register-ngo.html">Register your NGO here</a></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var params = new URLSearchParams(window.location.search);
+      var nextParam = params.get('next') || '';
+
+      var loginLink = document.getElementById('loginSwitchLink');
+      if (loginLink && nextParam && window.Auth && window.Auth.isSafeRelativePage(nextParam)) {
+        loginLink.href = 'login.html?next=' + encodeURIComponent(nextParam);
+      }
+
+      // Theme sync via DB
+      var themeBtn = document.getElementById('regThemeToggle');
+      function applyThemeUI(isDark) {
+        document.body.classList.toggle('dark-mode', isDark);
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        if (themeBtn) themeBtn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+      }
+      var savedTheme = window.DB ? window.DB.getTheme() : '';
+      applyThemeUI(savedTheme === 'dark');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', function () {
+          var nextDark = !document.body.classList.contains('dark-mode');
+          if (window.DB) window.DB.setTheme(nextDark ? 'dark' : 'light');
+          applyThemeUI(nextDark);
+        });
+      }
+
+      if (window.Auth && (!window.Auth.isBackendMode || !window.Auth.isBackendMode()) && !window.Auth.isCryptoAvailable()) {
+        var cryptoEl = document.getElementById('regCryptoBanner');
+        cryptoEl.textContent = 'Web Crypto API (crypto.subtle) is unavailable in this insecure context. Open over http://localhost or HTTPS to create an account.';
+        cryptoEl.classList.add('is-visible');
+      }
+
+      if (window.Auth) {
+        var checkRegSess = function (existingSess) {
+          if (existingSess) {
+            window.location.replace(window.Auth.getPortalForRole(existingSess.role));
+          }
+        };
+        if (typeof window.Auth.init === 'function') {
+          window.Auth.init(false).then(checkRegSess);
+        } else {
+          checkRegSess(window.Auth.getSession());
+        }
+        window.Auth.ensureSeeded();
+      }
+
+      var nameEl = document.getElementById('regName');
+      var emailEl = document.getElementById('regEmail');
+      var phoneEl = document.getElementById('regPhone');
+      var pwdEl = document.getElementById('regPassword');
+      var confirmEl = document.getElementById('regConfirm');
+      var togglePwd = document.getElementById('toggleRegPwd');
+      var submitBtn = document.getElementById('regSubmitBtn');
+      var btnLabel = document.getElementById('regBtnLabel');
+      var errBanner = document.getElementById('regErrBanner');
+
+      phoneEl.addEventListener('input', function () {
+        phoneEl.value = phoneEl.value.replace(/\D/g, '').slice(0, 10);
+      });
+
+      togglePwd.addEventListener('click', function () {
+        var showing = pwdEl.type === 'text';
+        pwdEl.type = showing ? 'password' : 'text';
+        togglePwd.textContent = showing ? 'Show' : 'Hide';
+        togglePwd.setAttribute('aria-pressed', showing ? 'false' : 'true');
+        pwdEl.focus();
+      });
+
+      function updateStrengthMeter(val) {
+        var hasLen = val.length >= 8;
+        var hasCase = /[a-z]/.test(val) && /[A-Z]/.test(val);
+        var hasNum = /\d/.test(val);
+        var hasSym = /[^A-Za-z0-9]/.test(val);
+
+        var score = (hasLen ? 1 : 0) + (hasCase ? 1 : 0) + (hasNum ? 1 : 0) + (hasSym ? 1 : 0);
+        var clsList = ['', 'is-weak', 'is-fair', 'is-good', 'is-strong'];
+        var labels = ['Enter a password', 'Weak', 'Fair', 'Good', 'Strong'];
+
+        ['bar1', 'bar2', 'bar3', 'bar4'].forEach(function (id, idx) {
+          var bar = document.getElementById(id);
+          bar.className = 'pwd-bar' + (val && idx < score ? ' ' + clsList[score] : '');
+        });
+
+        document.getElementById('pwdStrengthText').textContent = val ? labels[score] : labels[0];
+
+        function markChk(id, met, label) {
+          var el = document.getElementById(id);
+          el.classList.toggle('is-met', met);
+          el.textContent = (met ? '✓ ' : '○ ') + label;
+        }
+        markChk('chkLen', hasLen, 'At least 8 characters');
+        markChk('chkCase', hasCase, 'Upper & lower case');
+        markChk('chkNum', hasNum, 'At least 1 number');
+        markChk('chkSym', hasSym, 'Symbol (!@#$…)');
+      }
+
+      pwdEl.addEventListener('input', function () {
+        updateStrengthMeter(pwdEl.value);
+      });
+
+      function setErr(inputEl, errId, msg) {
+        var errEl = document.getElementById(errId);
+        if (errEl) errEl.textContent = msg || '';
+        if (msg) {
+          inputEl.setAttribute('aria-invalid', 'true');
+        } else {
+          inputEl.removeAttribute('aria-invalid');
+        }
+      }
+
+      function setLoading(loading) {
+        submitBtn.disabled = loading;
+        submitBtn.classList.toggle('is-loading', loading);
+        btnLabel.textContent = loading ? 'Creating account…' : 'Create Donor Account';
+      }
+
+      document.getElementById('registerForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        errBanner.classList.remove('is-visible');
+
+        var name = nameEl.value.trim();
+        var email = emailEl.value.trim();
+        var phone = phoneEl.value.replace(/\D/g, '');
+        var password = pwdEl.value;
+        var confirm = confirmEl.value;
+
+        var firstInvalid = null;
+        setErr(nameEl, 'regNameErr', '');
+        setErr(emailEl, 'regEmailErr', '');
+        setErr(phoneEl, 'regPhoneErr', '');
+        setErr(pwdEl, 'regPasswordErr', '');
+        setErr(confirmEl, 'regConfirmErr', '');
+
+        if (name.length < 2) {
+          setErr(nameEl, 'regNameErr', 'Please enter your full name.');
+          firstInvalid = firstInvalid || nameEl;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+          setErr(emailEl, 'regEmailErr', 'Please enter a valid email address.');
+          firstInvalid = firstInvalid || emailEl;
+        }
+        if (!/^\d{10}$/.test(phone)) {
+          setErr(phoneEl, 'regPhoneErr', 'Phone number must be exactly 10 digits.');
+          firstInvalid = firstInvalid || phoneEl;
+        }
+        if (password.length < 8 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
+          setErr(pwdEl, 'regPasswordErr', 'Password must be at least 8 characters and include a letter and a number.');
+          firstInvalid = firstInvalid || pwdEl;
+        }
+        if (confirm !== password) {
+          setErr(confirmEl, 'regConfirmErr', 'Passwords do not match.');
+          firstInvalid = firstInvalid || confirmEl;
+        }
+
+        if (firstInvalid) {
+          firstInvalid.focus();
+          return;
+        }
+
+        setLoading(true);
+        try {
+          var res = await window.Auth.register({
+            name: name,
+            email: email,
+            phone: phone,
+            password: password
+          });
+          if (!res.ok) {
+            setLoading(false);
+            errBanner.textContent = res.error || 'Could not register account.';
+            errBanner.classList.add('is-visible');
+            emailEl.focus();
+            return;
+          }
+
+          var dest = 'donor-dashboard.html';
+          if (nextParam && window.Auth.isSafeRelativePage(nextParam) && window.Auth.canRoleVisitPage('donor', nextParam)) {
+            dest = nextParam;
+          }
+          window.location.replace(dest);
+        } catch (err) {
+          setLoading(false);
+          errBanner.textContent = err && err.message ? err.message : 'Registration failed.';
+          errBanner.classList.add('is-visible');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

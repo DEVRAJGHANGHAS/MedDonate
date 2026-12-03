@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MedDonate — Volunteer Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,680&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site-shared.css">
+  <link rel="stylesheet" href="ngo-dashboard.css">
+  <link rel="stylesheet" href="animations.css">
+  <style>
+    .vol-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+    }
+    .vol-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 18px 0 24px;
+    }
+    .vol-stat-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      padding: 16px 18px;
+    }
+    .vol-stat-val {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--green-700);
+    }
+    .vol-stat-lbl {
+      font-size: 0.8rem;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+    .vol-shifts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .vol-shift-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .vol-shift-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .vol-slot-bar {
+      height: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 5px;
+    }
+    .vol-slot-fill {
+      height: 100%;
+      background: var(--green-700);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .vol-slot-fill.is-full {
+      background: var(--red-600);
+    }
+    .vol-two-col {
+      display: grid;
+      grid-template-columns: 0.95fr 1.25fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 28px;
+    }
+    .vol-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      padding: 20px;
+    }
+    .vol-table-wrap {
+      overflow-x: auto;
+    }
+    .vol-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+    .vol-table th,
+    .vol-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .vol-table th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      background: var(--surface-2);
+    }
+    @media (max-width: 860px) {
+      .vol-stats, .vol-shifts-grid, .vol-two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <script>document.documentElement.classList.add('auth-checking');</script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="data.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    var VOLUNTEER_SESSION_PROMISE = window.Auth.requireRole(['volunteer', 'admin']);
+    var VOLUNTEER_SESSION = null;
+    if (VOLUNTEER_SESSION_PROMISE && typeof VOLUNTEER_SESSION_PROMISE.then === 'function') {
+      VOLUNTEER_SESSION_PROMISE.then(function (s) { VOLUNTEER_SESSION = s; });
+    } else {
+      VOLUNTEER_SESSION = VOLUNTEER_SESSION_PROMISE;
+    }
+  </script>
+</head>
+<body>
+  <div id="shell">
+    <header class="top">
+      <a href="index.html" class="brand" title="Back to MedDonate Home">
+        <span class="mark">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M7 17L17 7M9.5 4.5L4.5 9.5C2.7 11.3 2.7 14.2 4.5 16C6.3 17.8 9.2 17.8 11 16L16 11C17.8 9.2 17.8 6.3 16 4.5C14.2 2.7 11.3 2.7 9.5 4.5Z" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </span>
+        MedDonate · Volunteer
+      </a>
+      <div class="nav-right" id="volHeaderRight" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost btn-sm" id="volDarkToggle">🌙 Dark</button>
+      </div>
+    </header>
+
+    <main class="vol-container">
+      <div class="site-readonly-banner">
+        <span>🙋 <strong>Volunteer Coordination Hub:</strong> Sign up for camp shifts, log your field hours, and view pending clinic requests (donations &amp; batch records remain read-only for safety compliance).</span>
+      </div>
+
+      <section class="vol-stats" aria-label="Volunteer summary">
+        <div class="vol-stat-card">
+          <div class="vol-stat-val" id="vStatShifts">0</div>
+          <div class="vol-stat-lbl">My Signed-Up Shifts</div>
+        </div>
+        <div class="vol-stat-card">
+          <div class="vol-stat-val" id="vStatHours">0 hrs</div>
+          <div class="vol-stat-lbl">Total Logged Hours</div>
+        </div>
+        <div class="vol-stat-card">
+          <div class="vol-stat-val" id="vStatUpcoming">0</div>
+          <div class="vol-stat-lbl">Upcoming Camps</div>
+        </div>
+        <div class="vol-stat-card">
+          <div class="vol-stat-val" id="vStatRequests">0</div>
+          <div class="vol-stat-lbl">Pending Requests (View Only)</div>
+        </div>
+      </section>
+
+      <!-- 1. Upcoming Events & Camps + Shift Sign-Up -->
+      <section aria-labelledby="volShiftsTitle">
+        <div class="section-header" style="margin-bottom:12px;">
+          <h2 id="volShiftsTitle">⛺ Upcoming Events, Camps &amp; Shift Sign-Up</h2>
+          <span style="font-size:0.84rem;color:var(--ink-soft);">Slots are capacity-limited per camp</span>
+        </div>
+        <div class="vol-shifts-grid" id="volShiftsGrid"></div>
+      </section>
+
+      <!-- 2. Logged Hours -->
+      <section class="vol-two-col" aria-labelledby="volHoursTitle">
+        <div class="vol-card">
+          <h2 id="volHoursTitle" style="font-size:1.15rem;margin-bottom:6px;">⏱️ Log Volunteer Hours</h2>
+          <p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:16px;">Record hours completed for pickups, camps, or inventory sorting.</p>
+          <form id="volLogHoursForm" novalidate>
+            <div class="form-group">
+              <label for="vhDate">Date *</label>
+              <input type="date" id="vhDate" required>
+            </div>
+            <div class="form-group">
+              <label for="vhActivity">Camp / Route Activity *</label>
+              <input type="text" id="vhActivity" placeholder="e.g. Rohini Health Camp Logistics" required>
+            </div>
+            <div class="form-group">
+              <label for="vhHours">Hours Worked *</label>
+              <input type="number" id="vhHours" min="0.5" max="16" step="0.5" value="2.5" required>
+            </div>
+            <div class="form-group">
+              <label for="vhNotes">Notes (optional)</label>
+              <textarea id="vhNotes" rows="2" placeholder="Summary of packs picked up or patients assisted..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Save Hours Entry</button>
+          </form>
+        </div>
+
+        <div class="vol-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;">
+            <h3 style="font-size:1.1rem;margin:0;">📋 My Logged Hours History</h3>
+            <span class="badge badge-accepted" id="vhCountBadge">0 entries</span>
+          </div>
+          <div class="vol-table-wrap">
+            <table class="vol-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Activity</th>
+                  <th>Hours</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="volHoursBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Pending Requests (Read-Only) -->
+      <section class="vol-card" aria-labelledby="volReqTitle">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+          <div>
+            <h2 id="volReqTitle" style="font-size:1.15rem;margin-bottom:2px;">🏥 Clinic Medicine Requests (Read-Only)</h2>
+            <p style="font-size:0.84rem;color:var(--ink-soft);margin:0;">View active medicine demands to prioritize camp routes. Volunteers cannot alter batches, donations, or approvals.</p>
+          </div>
+          <span class="badge badge-pending">🔒 Read-Only</span>
+        </div>
+        <div class="vol-table-wrap">
+          <table class="vol-table">
+            <thead>
+              <tr>
+                <th>Medicine</th>
+                <th>Qty</th>
+                <th>Area</th>
+                <th>Urgency</th>
+                <th>Requester</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="volRequestsBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="site-shared.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      if (!VOLUNTEER_SESSION) return;
+
+      var DB = window.DB;
+      var esc = DB.escapeHtml;
+
+      function toast(msg, type) {
+        if (window.MedDonateSite && window.MedDonateSite.siteToast) {
+          window.MedDonateSite.siteToast(msg, type);
+        }
+      }
+
+      // Mount unified user menu & Logout into header
+      document.addEventListener('DOMContentLoaded', function () {
+        if (window.MedDonateSite && window.MedDonateSite.mountPortalUserMenu) {
+          window.MedDonateSite.mountPortalUserMenu('#volHeaderRight');
+        }
+      });
+
+      // Dark mode sync
+      var darkBtn = document.getElementById('volDarkToggle');
+      function syncDarkUI(isDark) {
+        document.body.classList.toggle('dark-mode', isDark);
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        if (darkBtn) darkBtn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+      }
+      syncDarkUI(DB.getTheme() === 'dark');
+      if (darkBtn) {
+        darkBtn.addEventListener('click', function () {
+          var nextDark = !document.body.classList.contains('dark-mode');
+          DB.setTheme(nextDark ? 'dark' : 'light');
+          syncDarkUI(nextDark);
+          toast(nextDark ? '🌙 Dark mode enabled' : '☀️ Light mode enabled');
+        });
+      }
+
+      // Default date on hours form
+      var dateInput = document.getElementById('vhDate');
+      if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+
+      function renderAll() {
+        var sess = window.Auth.getSession();
+        if (!sess) return;
+
+        var shifts = DB.getVolunteerShifts();
+        var myHours = DB.getVolunteerHours(sess.userId);
+        var requests = DB.getRequests();
+        var pendingReqs = requests.filter(function (r) {
+          return String(r.status || 'Pending').toLowerCase() === 'pending';
+        });
+
+        var myShiftCount = shifts.filter(function (s) {
+          return Array.isArray(s.signups) && s.signups.some(function (u) { return u.userId === sess.userId; });
+        }).length;
+        var totalHrs = myHours.reduce(function (acc, h) { return acc + (Number(h.hours) || 0); }, 0);
+
+        document.getElementById('vStatShifts').textContent = String(myShiftCount);
+        document.getElementById('vStatHours').textContent = totalHrs.toFixed(1).replace(/\.0$/, '') + ' hrs';
+        document.getElementById('vStatUpcoming').textContent = String(shifts.length);
+        document.getElementById('vStatRequests').textContent = String(pendingReqs.length);
+
+        renderShifts(shifts, sess);
+        renderHours(myHours);
+        renderRequests(requests);
+      }
+
+      function renderShifts(shifts, sess) {
+        var grid = document.getElementById('volShiftsGrid');
+        if (!grid) return;
+        grid.innerHTML = shifts.map(function (s) {
+          var signups = Array.isArray(s.signups) ? s.signups : [];
+          var filled = signups.length;
+          var max = Number(s.maxSlots || 1);
+          var pct = Math.min(100, Math.round((filled / max) * 100));
+          var isJoined = signups.some(function (u) { return u.userId === sess.userId; });
+          var isFull = filled >= max;
+          var canSignup = window.Auth.can('signup_shift');
+
+          var btnHtml = '';
+          if (isJoined) {
+            btnHtml = '<button type="button" class="btn btn-ghost btn-sm" data-shift-toggle="' + esc(s.id) + '" ' + (canSignup ? '' : 'disabled') + '>Cancel Sign-Up</button>';
+          } else if (isFull) {
+            btnHtml = '<button type="button" class="btn btn-ghost btn-sm" disabled>Shift Full (' + filled + '/' + max + ')</button>';
+          } else {
+            btnHtml = '<button type="button" class="btn btn-primary btn-sm" data-shift-toggle="' + esc(s.id) + '" ' + (canSignup ? '' : 'disabled') + '>Sign Up for Shift</button>';
+          }
+
+          return '' +
+            '<article class="vol-shift-card">' +
+              '<div>' +
+                '<div class="vol-shift-head">' +
+                  '<h3 style="margin:0;font-size:1.03rem;">' + esc(s.title) + '</h3>' +
+                  '<span class="badge ' + (isJoined ? 'badge-accepted' : (isFull ? 'badge-rejected' : 'badge-new')) + '">' +
+                    (isJoined ? '✓ Joined' : (isFull ? 'Full' : (max - filled) + ' slots left')) +
+                  '</span>' +
+                '</div>' +
+                '<div style="font-size:0.84rem;color:var(--ink-soft);margin-top:6px;">📅 ' + esc(s.date) + ' · 🕒 ' + esc(s.time) + '</div>' +
+                '<div style="font-size:0.84rem;color:var(--ink-soft);margin-top:3px;">📍 ' + esc(s.location) + '</div>' +
+                '<div style="font-size:0.82rem;margin-top:6px;"><strong>Role:</strong> ' + esc(s.roleNeeded) + '</div>' +
+                '<div class="vol-slot-bar"><div class="vol-slot-fill ' + (isFull ? 'is-full' : '') + '" style="width:' + pct + '%;"></div></div>' +
+                '<div style="font-size:0.78rem;color:var(--ink-soft);">' + filled + ' / ' + max + ' volunteers registered</div>' +
+              '</div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+                btnHtml +
+              '</div>' +
+            '</article>';
+        }).join('');
+      }
+
+      function renderHours(list) {
+        var tbody = document.getElementById('volHoursBody');
+        var badge = document.getElementById('vhCountBadge');
+        if (badge) badge.textContent = list.length + (list.length === 1 ? ' entry' : ' entries');
+        if (!tbody) return;
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--ink-soft);padding:20px;">No hours logged yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(function (h) {
+          return '<tr>' +
+            '<td>' + esc(h.date) + '</td>' +
+            '<td><strong>' + esc(h.activity) + '</strong></td>' +
+            '<td>' + esc(String(h.hours)) + ' hrs</td>' +
+            '<td>' + esc(h.notes || '—') + '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function renderRequests(requests) {
+        var tbody = document.getElementById('volRequestsBody');
+        if (!tbody) return;
+        if (!requests.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--ink-soft);padding:20px;">No medicine requests recorded.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = requests.slice().reverse().map(function (r) {
+          var st = String(r.status || 'Pending');
+          var badgeCls = st.toLowerCase() === 'approved' ? 'badge-accepted' : (st.toLowerCase() === 'rejected' ? 'badge-rejected' : 'badge-pending');
+          return '<tr>' +
+            '<td><strong>' + esc(r.medicine) + '</strong></td>' +
+            '<td>' + esc(String(r.qty)) + '</td>' +
+            '<td>' + esc(r.area || 'Delhi NCR') + '</td>' +
+            '<td>' + esc(r.urgency || 'Medium') + '</td>' +
+            '<td>' + esc(r.requester || 'Partner Clinic') + '</td>' +
+            '<td><span class="badge ' + badgeCls + '">' + esc(st) + '</span></td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      document.getElementById('volShiftsGrid').addEventListener('click', async function (e) {
+        var btn = e.target.closest('[data-shift-toggle]');
+        if (!btn) return;
+        if (!window.Auth.can('signup_shift')) {
+          toast('You do not have permission to sign up for shifts.', 'error');
+          return;
+        }
+        var shiftId = btn.getAttribute('data-shift-toggle');
+        var sess = window.Auth.getSession();
+        if (window.API) window.API.setBusy(btn, true, 'Updating…');
+        try {
+          var res = await DB.toggleVolunteerShift(shiftId, sess);
+          if (!res || !res.ok) {
+            toast((res && res.error) || 'Could not update shift.', 'error');
+            return;
+          }
+          DB.addAuditEvent({
+            color: res.signedUp ? 'green' : 'gold',
+            actorEmail: sess.email,
+            actorRole: sess.role,
+            action: 'volunteer_shift',
+            text: sess.name + (res.signedUp ? ' signed up for shift ' : ' cancelled shift ') + shiftId
+          });
+          toast(res.signedUp ? '✓ Signed up for camp shift!' : 'Shift sign-up cancelled.');
+          renderAll();
+        } finally {
+          if (window.API) window.API.setBusy(btn, false);
+        }
+      });
+
+      document.getElementById('volLogHoursForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!window.Auth.can('log_hours')) {
+          toast('Permission denied.', 'error');
+          return;
+        }
+        var sess = window.Auth.getSession();
+        var date = document.getElementById('vhDate').value;
+        var activity = document.getElementById('vhActivity').value.trim();
+        var hours = Number(document.getElementById('vhHours').value || 0);
+        var notes = document.getElementById('vhNotes').value.trim();
+
+        if (!date || !activity || !(hours > 0)) {
+          toast('Please fill date, activity, and hours (> 0).', 'error');
+          return;
+        }
+
+        var subBtn = this.querySelector('button[type="submit"]');
+        if (window.API) window.API.setBusy(subBtn, true, 'Saving…');
+        try {
+          var hRes = await DB.addVolunteerHours({
+            userId: sess.userId,
+            userName: sess.name,
+            date: date,
+            activity: activity,
+            hours: hours,
+            notes: notes
+          });
+          if (hRes && hRes.ok === false) {
+            toast(hRes.error || 'Could not log hours.', 'error');
+            return;
+          }
+          DB.addAuditEvent({
+            color: 'green',
+            actorEmail: sess.email,
+            actorRole: sess.role,
+            action: 'volunteer_hours',
+            text: sess.name + ' logged ' + hours + ' volunteer hrs (' + activity + ')'
+          });
+          this.reset();
+          document.getElementById('vhDate').value = new Date().toISOString().split('T')[0];
+          toast('✅ Volunteer hours logged!');
+          renderAll();
+        } finally {
+          if (window.API) window.API.setBusy(subBtn, false);
+        }
+      });
+
+      window.addEventListener('storage', function (e) {
+        if (DB.isBackendMode && DB.isBackendMode()) return;
+        if (!e || e.key === DB.KEYS.VOLUNTEER_SHIFTS || e.key === DB.KEYS.REQUESTS || e.key === DB.KEYS.VOLUNTEER_HOURS) {
+          renderAll();
+        }
+      });
+
+      (async function bootVolunteerPortal() {
+        var sess = VOLUNTEER_SESSION || (VOLUNTEER_SESSION_PROMISE && typeof VOLUNTEER_SESSION_PROMISE.then === 'function' ? await VOLUNTEER_SESSION_PROMISE : null);
+        if (!sess) return;
+        VOLUNTEER_SESSION = sess;
+        if (DB.isBackendMode && DB.isBackendMode()) {
+          await DB.hydrateScope({ role: sess.role });
+          if (window.API && window.API.subscribeEvents) {
+            window.API.subscribeEvents('request_updated', function () {
+              DB.hydrateScope({ role: sess.role }).then(renderAll);
+            });
+          }
+        }
+        renderAll();
+      })();
+    })();
+  </script>
+</body>
+</html>

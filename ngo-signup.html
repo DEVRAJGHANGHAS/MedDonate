@@ -432,7 +432,7 @@
   }
 
   /* ============================================================
-     STEP 3: APPLICATION UNDER ADMIN VERIFICATION
+     STEP 3: APPLICATION UNDER VERIFICATION
      ============================================================ */
   function renderStep3(){
     var o = state.org;
@@ -440,7 +440,7 @@
 
     return '' +
     stepTrack(3, 3) +
-    pageHead('Application Status &middot; Step 3 of 3', isApproved ? 'Organisation verified &amp; approved' : 'Application under admin verification') +
+    pageHead('Application Status &middot; Step 3 of 3', isApproved ? 'Organisation verified &amp; approved' : 'Application under verification') +
 
     '<div class="card review-card">' +
       '<div class="review-icon-circle" style="' + (isApproved ? 'background:var(--green-100); color:var(--green-700);' : '') + '">' +
@@ -451,19 +451,19 @@
       '</div>' +
 
       '<h2 style="font-size:1.45rem; margin-bottom:6px;">' +
-        (isApproved ? esc(o.name) + ' is Verified!' : 'Submitted for Admin Verification') +
+        (isApproved ? esc(o.name) + ' is Verified!' : 'Submitted for Verification') +
       '</h2>' +
 
       '<p style="max-width:540px; margin:0 auto 16px;">' +
         (isApproved
           ? 'Congratulations! Your healthcare credentials and premises have been vetted and verified by the MedDonate Trust Safety Team. Your organisation can now claim unexpired medicines.'
-          : 'Thank you for submitting your healthcare facility details. Your application has been assigned to our Verification Officers to cross-reference registered NGO and clinical databases.') +
+          : 'Thank you for submitting your healthcare facility details. Your application has been assigned to an Admin to cross-reference registered NGO and clinical databases.') +
       '</p>' +
 
       '<div style="display:inline-flex; align-items:center; gap:8px; margin-bottom:18px;">' +
         (isApproved
           ? '<span class="badge badge-approved" style="font-size:0.85rem; padding:6px 14px;">&#10003; MedDonate Verified Partner</span>'
-          : '<span class="badge badge-review" style="font-size:0.85rem; padding:6px 14px;">&#9203; In Admin Verification Queue (Est. 12&ndash;24 hrs)</span>'
+          : '<span class="badge badge-review" style="font-size:0.85rem; padding:6px 14px;">&#9203; In Verification Queue (Est. 12&ndash;24 hrs)</span>'
         ) +
       '</div>' +
 
@@ -773,7 +773,7 @@
         state.org.adminStatus = 'under_review';
         saveState();
         render();
-        toast('Status reset to Under Admin Verification queue');
+        toast('Status reset to Under Verification queue');
       } else {
         state.org.adminStatus = 'approved';
         saveState();

@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en" class="auth-checking">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NGO Approval Status — MedDonate</title>
+  <link rel="stylesheet" href="site-shared.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <style>
+    .pending-main {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 18px 52px;
+      flex: 1;
+    }
+
+    .pending-hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .pending-hero h1 {
+      font-size: clamp(1.45rem, 3vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .pending-sub {
+      font-size: 0.92rem;
+      color: var(--ink-soft);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      border: 1.5px solid transparent;
+      white-space: nowrap;
+    }
+
+    .status-pill.pending {
+      background: var(--gold-50);
+      border-color: var(--gold-500);
+      color: var(--gold-700);
+    }
+
+    .status-pill.under_review {
+      background: var(--blue-50);
+      border-color: var(--blue-500);
+      color: var(--blue-600);
+    }
+
+    .status-pill.needs_info {
+      background: var(--gold-50);
+      border-color: var(--gold-600);
+      color: var(--gold-700);
+    }
+
+    .status-pill.approved {
+      background: var(--green-50);
+      border-color: var(--green-500);
+      color: var(--green-800);
+    }
+
+    .status-pill.rejected,
+    .status-pill.suspended {
+      background: var(--red-50);
+      border-color: var(--red-500);
+      color: var(--red-700);
+    }
+
+    [data-theme="dark"] .status-pill.pending,
+    [data-theme="dark"] .status-pill.needs_info,
+    body.dark-mode .status-pill.pending,
+    body.dark-mode .status-pill.needs_info {
+      background: rgba(217, 119, 6, 0.18);
+      color: #fde68a;
+    }
+
+    [data-theme="dark"] .status-pill.under_review,
+    body.dark-mode .status-pill.under_review {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+    }
+
+    [data-theme="dark"] .status-pill.approved,
+    body.dark-mode .status-pill.approved {
+      background: rgba(16, 185, 129, 0.18);
+      color: #a7f3d0;
+    }
+
+    [data-theme="dark"] .status-pill.rejected,
+    [data-theme="dark"] .status-pill.suspended,
+    body.dark-mode .status-pill.rejected,
+    body.dark-mode .status-pill.suspended {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+    }
+
+    .pending-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pending-card h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+
+    /* Timeline */
+    .timeline-ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .timeline-step {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .timeline-step.is-done {
+      border-color: var(--green-500);
+      background: var(--green-50);
+    }
+
+    .timeline-step.is-active {
+      border-color: var(--blue-500);
+      background: var(--blue-50);
+    }
+
+    .timeline-step.is-warn {
+      border-color: var(--gold-500);
+      background: var(--gold-50);
+    }
+
+    .timeline-step.is-danger {
+      border-color: var(--red-500);
+      background: var(--red-50);
+    }
+
+    [data-theme="dark"] .timeline-step.is-done,
+    body.dark-mode .timeline-step.is-done {
+      background: rgba(16, 185, 129, 0.15);
+    }
+
+    [data-theme="dark"] .timeline-step.is-active,
+    body.dark-mode .timeline-step.is-active {
+      background: rgba(59, 130, 246, 0.15);
+    }
+
+    [data-theme="dark"] .timeline-step.is-warn,
+    body.dark-mode .timeline-step.is-warn {
+      background: rgba(217, 119, 6, 0.15);
+    }
+
+    [data-theme="dark"] .timeline-step.is-danger,
+    body.dark-mode .timeline-step.is-danger {
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    .timeline-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .timeline-desc {
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      line-height: 1.4;
+    }
+
+    /* Callout boxes & action row */
+    .status-callout {
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .status-callout.success {
+      border-color: var(--green-500);
+      background: var(--green-50);
+      color: var(--green-900);
+    }
+
+    .status-callout.warn {
+      border-color: var(--gold-500);
+      background: var(--gold-50);
+      color: var(--gold-700);
+    }
+
+    .status-callout.danger {
+      border-color: var(--red-500);
+      background: var(--red-50);
+      color: var(--red-700);
+    }
+
+    [data-theme="dark"] .status-callout.success,
+    body.dark-mode .status-callout.success {
+      background: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+    }
+
+    [data-theme="dark"] .status-callout.warn,
+    body.dark-mode .status-callout.warn {
+      background: rgba(217, 119, 6, 0.14);
+      color: #fde68a;
+    }
+
+    [data-theme="dark"] .status-callout.danger,
+    body.dark-mode .status-callout.danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .two-col-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .comp-bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      margin: 8px 0 12px;
+    }
+
+    .comp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green-500), var(--green-700));
+      border-radius: 999px;
+    }
+
+    .clean-list {
+      margin: 0;
+      padding-inline-start: 18px;
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+      line-height: 1.55;
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 0.84rem;
+    }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .history-date {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    /* Demo Admin Helper Card */
+    .demo-admin-card {
+      border: 2px dashed var(--gold-500);
+      background: var(--gold-50);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-top: 20px;
+    }
+
+    [data-theme="dark"] .demo-admin-card,
+    body.dark-mode .demo-admin-card {
+      background: rgba(217, 119, 6, 0.12);
+    }
+
+    .demo-admin-card h2 {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--gold-700);
+      margin-bottom: 6px;
+    }
+
+    [data-theme="dark"] .demo-admin-card h2,
+    body.dark-mode .demo-admin-card h2 {
+      color: #fde68a;
+    }
+
+    .demo-admin-note {
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+      margin-bottom: 12px;
+    }
+
+    dialog#demoActionDialog {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 22px;
+      max-width: 460px;
+      width: calc(100vw - 32px);
+      box-shadow: var(--shadow-lg);
+      margin: auto;
+    }
+
+    dialog#demoActionDialog::backdrop {
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    dialog#demoActionDialog h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .dialog-textarea {
+      width: 100%;
+      min-height: 90px;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      margin: 8px 0 6px;
+    }
+
+    .dialog-error {
+      color: var(--red-600);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .ngo-toast {
+      position: fixed;
+      inset-block-end: 20px;
+      inset-inline-end: 20px;
+      z-index: 9999;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: var(--green-800);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      max-width: calc(100vw - 32px);
+    }
+
+    @media (max-width: 780px) {
+      .timeline-ol,
+      .two-col-cards {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .pending-main {
+        padding: 14px 12px 36px;
+      }
+      .pending-card {
+        padding: 16px 14px;
+      }
+    }
+  </style>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="data.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    (function () {
+      var roles = ['ngo', 'admin'];
+      if (window.Auth && window.Auth.ROLES) {
+        Object.keys(window.Auth.ROLES).forEach(function (k) {
+          if (/platform|super/i.test(k) && roles.indexOf(k) === -1) roles.push(k);
+        });
+      }
+      window._pendingSessionPromise = window.Auth.requireRole(roles);
+      window._pendingSession = null;
+      if (window._pendingSessionPromise && typeof window._pendingSessionPromise.then === 'function') {
+        window._pendingSessionPromise.then(function (s) { window._pendingSession = s; });
+      } else {
+        window._pendingSession = window._pendingSessionPromise;
+      }
+    })();
+  </script>
+</head>
+<body class="auth-page">
+  <header class="auth-topbar">
+    <a href="index.html" class="auth-brand">
+      <span class="brand-badge" aria-hidden="true">💊</span>
+      <span>MedDonate</span>
+    </a>
+    <div class="auth-top-actions">
+      <button type="button" id="themeToggleBtn" class="btn btn-ghost btn-sm" aria-pressed="false" aria-label="Toggle dark theme">🌙 Dark</button>
+      <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm">Sign Out</button>
+    </div>
+  </header>
+
+  <main id="main-content" class="pending-main">
+    <div id="pendingAppRoot"></div>
+  </main>
+
+  <dialog id="demoActionDialog" aria-labelledby="demoDialogTitle">
+    <h2 id="demoDialogTitle">Simulate admin decision</h2>
+    <p id="demoDialogDesc" class="pending-sub" style="margin-bottom:8px;"></p>
+    <label for="demoDialogReason" style="font-size:0.84rem;font-weight:700;display:block;">Reason / message for the NGO</label>
+    <textarea id="demoDialogReason" class="dialog-textarea" placeholder="Write a brief review reason…"></textarea>
+    <div id="demoDialogError" class="dialog-error" hidden></div>
+    <div class="action-row" style="justify-content:flex-end;margin-top:10px;">
+      <button type="button" id="demoDialogCancelBtn" class="btn btn-ghost btn-sm">Cancel</button>
+      <button type="button" id="demoDialogConfirmBtn" class="btn btn-primary btn-sm">Confirm</button>
+    </div>
+  </dialog>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STATUS_LABELS = {
+        pending:      'Pending review',
+        under_review: 'Under review',
+        needs_info:   'Needs more info',
+        approved:     'Approved',
+        rejected:     'Rejected',
+        suspended:    'Suspended'
+      };
+
+      /* ---------------- Theme & Sign out ---------------- */
+      function applyTheme(theme) {
+        var dark = theme === 'dark';
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.body.classList.toggle('dark-mode', dark);
+        var btn = document.getElementById('themeToggleBtn');
+        if (btn) {
+          btn.setAttribute('aria-pressed', String(dark));
+          btn.textContent = dark ? '☀️ Light' : '🌙 Dark';
+        }
+      }
+
+      applyTheme(window.DB ? window.DB.getTheme() : 'light');
+      document.getElementById('themeToggleBtn').addEventListener('click', function () {
+        var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        if (window.DB) window.DB.setTheme(next);
+        applyTheme(next);
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', function () {
+        if (window.Auth) window.Auth.logout({ reason: 'signed_out' });
+      });
+
+      function showToast(msg) {
+        var old = document.querySelector('.ngo-toast');
+        if (old) old.remove();
+        var el = document.createElement('div');
+        el.className = 'ngo-toast';
+        el.setAttribute('role', 'status');
+        el.textContent = msg;
+        document.body.appendChild(el);
+        setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3400);
+      }
+
+      function esc(s) {
+        return window.DB && window.DB.escapeHtml ? window.DB.escapeHtml(s) : String(s || '');
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '—';
+        try {
+          return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        } catch (e) {
+          return String(iso);
+        }
+      }
+
+      /* ---------------- Resolve Target NGO + Access Control ---------------- */
+      function isPlatformAdminRole(roleKey) {
+        return /platform|super/i.test(String(roleKey || ''));
+      }
+
+      function hasPlatformAdminDefined() {
+        if (!window.Auth || !window.Auth.ROLES) return false;
+        return Object.keys(window.Auth.ROLES).some(isPlatformAdminRole);
+      }
+
+      async function resolveAuthorizedNgo() {
+        var sess = window._pendingSession;
+        if (!sess && window._pendingSessionPromise && typeof window._pendingSessionPromise.then === 'function') {
+          sess = await window._pendingSessionPromise;
+          window._pendingSession = sess;
+        }
+        if (!sess && window.Auth) sess = window.Auth.getSession();
+        if (!sess || !window.DB) return { error: 'Not signed in.', ngo: null, sess: sess };
+
+        var params = new URLSearchParams(window.location.search || '');
+        var reqNgoId = params.get('ngo');
+
+        if (window.API && window.API.isBackendMode()) {
+          var targetNgoApi = null;
+          if (reqNgoId) {
+            var r1 = await window.API.get('/ngos/' + encodeURIComponent(reqNgoId), { redirectOn401: false });
+            if (r1.ok && r1.data) targetNgoApi = r1.data.ngo;
+            else if (r1.status === 403) return { error: 'Access denied: you can only view the approval status of your own NGO.', ngo: null, sess: sess };
+          } else {
+            var rList = await window.API.get('/ngos', { redirectOn401: false });
+            if (rList.ok && rList.data && Array.isArray(rList.data.items) && rList.data.items.length > 0) {
+              targetNgoApi = rList.data.items[0];
+            }
+          }
+          if (!targetNgoApi) {
+            return {
+              error: reqNgoId ? 'We could not find the requested NGO application.' : 'No NGO registration is linked to your account yet.',
+              ngo: null,
+              sess: sess
+            };
+          }
+          if (sess.role === 'ngo' && window.Auth && window.Auth.updateCachedNgo) {
+            window.Auth.updateCachedNgo(targetNgoApi);
+          }
+          return { error: null, ngo: targetNgoApi, sess: sess };
+        }
+
+        var ownedNgo = window.DB.getNgoForUser(sess.userId);
+        var targetNgo = reqNgoId ? window.DB.getNgoById(reqNgoId) : ownedNgo;
+
+        if (!targetNgo) {
+          return {
+            error: reqNgoId
+              ? 'We could not find the requested NGO application.'
+              : 'No NGO registration is linked to your account yet.',
+            ngo: null,
+            sess: sess
+          };
+        }
+
+        var isAdmin = sess.role === 'admin' || isPlatformAdminRole(sess.role);
+        var isOwner = targetNgo.ownerUserId === sess.userId || (ownedNgo && ownedNgo.id === targetNgo.id);
+        if (!isAdmin && !isOwner) {
+          return {
+            error: 'Access denied: you can only view the approval status of your own NGO.',
+            ngo: null,
+            sess: sess
+          };
+        }
+
+        return { error: null, ngo: targetNgo, sess: sess };
+      }
+
+      /* ---------------- Demo Helper Modal Handling ---------------- */
+      var pendingDemoAction = null;
+      var dialog = document.getElementById('demoActionDialog');
+      var dialogTitle = document.getElementById('demoDialogTitle');
+      var dialogDesc = document.getElementById('demoDialogDesc');
+      var dialogReason = document.getElementById('demoDialogReason');
+      var dialogError = document.getElementById('demoDialogError');
+
+      function openDemoDialog(action) {
+        pendingDemoAction = action;
+        dialogError.hidden = true;
+        if (action === 'approved') {
+          dialogTitle.textContent = 'Approve NGO application';
+          dialogDesc.textContent = 'Sets status to Approved and unlocks the NGO Portal.';
+          dialogReason.value = 'Application and documents reviewed and approved.';
+        } else if (action === 'needs_info') {
+          dialogTitle.textContent = 'Request more information';
+          dialogDesc.textContent = 'Sets status to Needs info so the NGO can edit details and resubmit.';
+          dialogReason.value = '';
+        } else {
+          dialogTitle.textContent = 'Reject NGO application';
+          dialogDesc.textContent = 'Sets status to Rejected and enables the NGO to reapply with a fresh draft.';
+          dialogReason.value = '';
+        }
+        dialog.showModal();
+        dialogReason.focus();
+      }
+
+      document.getElementById('demoDialogCancelBtn').addEventListener('click', function () {
+        pendingDemoAction = null;
+        dialog.close();
+      });
+
+      document.getElementById('demoDialogConfirmBtn').addEventListener('click', async function () {
+        var reason = dialogReason.value.trim();
+        if (!reason) {
+          dialogError.textContent = 'Please enter a reason or message for the NGO.';
+          dialogError.hidden = false;
+          dialogReason.focus();
+          return;
+        }
+        var res = await resolveAuthorizedNgo();
+        if (!res.ngo || !window.DB) {
+          dialog.close();
+          return;
+        }
+        var ngo = res.ngo;
+        var now = new Date().toISOString();
+        var action = pendingDemoAction;
+        var updated = Object.assign({}, ngo, {
+          status: action,
+          decidedAt: (action === 'approved' || action === 'rejected') ? now : ngo.decidedAt,
+          verificationLevel: action === 'approved' ? 'basic' : ngo.verificationLevel,
+          reviewHistory: (ngo.reviewHistory || []).concat([{
+            date: now,
+            by: 'demo-platform-admin',
+            action: action,
+            reason: reason
+          }]),
+          messages: (ngo.messages || []).concat([{
+            date: now,
+            from: 'Platform admin reviewer',
+            text: reason
+          }])
+        });
+        window.DB.saveNgo(updated);
+        window.DB.addAuditEvent({
+          color: action === 'approved' ? 'green' : action === 'needs_info' ? 'gold' : 'red',
+          actorEmail: 'demo-platform-admin',
+          actorRole: 'platform_admin',
+          action: 'ngo_status_' + action,
+          text: 'Demo admin set NGO "' + updated.name + '" status to ' + action + ': ' + reason
+        });
+        dialog.close();
+        pendingDemoAction = null;
+        showToast('NGO status updated to ' + (STATUS_LABELS[action] || action) + '.');
+        render();
+      });
+
+      /* ---------------- Resubmit / Reapply Handlers ---------------- */
+      async function handleReapply(ngo) {
+        var docMetas = {};
+        var docIds = Array.isArray(ngo.documents) ? ngo.documents : [];
+        for (var i = 0; i < docIds.length; i++) {
+          var rec = await window.DB.getDocument(docIds[i]);
+          if (rec) {
+            var slotKey = rec.slot || 'otherProof';
+            docMetas[slotKey] = {
+              id: rec.id,
+              slot: slotKey,
+              slotLabel: rec.slotLabel || slotKey,
+              name: rec.name || 'Document',
+              size: rec.size || 0,
+              type: rec.type || 'application/octet-stream',
+              uploadedAt: rec.uploadedAt || ''
+            };
+          }
+        }
+        window.DB.saveNgoRegDraft({
+          savedAt: new Date().toISOString(),
+          currentStep: 1,
+          maxVisitedStep: 6,
+          isReapply: true,
+          profile: Object.assign({}, ngo.profile || {}),
+          docMetas: docMetas
+        });
+        window.location.href = 'register-ngo.html?reapply=1';
+      }
+
+      async function handleResubmit(ngo, sess) {
+        if (window.API && window.API.isBackendMode()) {
+          var apiRes = await window.API.post('/ngos/' + encodeURIComponent(ngo.id) + '/resubmit', {});
+          if (!apiRes.ok) {
+            showToast((apiRes.error && apiRes.error.message) || 'Could not resubmit application.');
+            return;
+          }
+          showToast('Application resubmitted for review.');
+          render();
+          return;
+        }
+        var now = new Date().toISOString();
+        var updated = Object.assign({}, ngo, {
+          status: 'pending',
+          riskFlags: window.DB.computeRiskFlags(ngo.profile || {}, ngo.id, (ngo.documents || []).length),
+          reviewHistory: (ngo.reviewHistory || []).concat([{
+            date: now,
+            by: sess ? sess.email : 'ngo',
+            action: 'resubmitted',
+            reason: 'NGO representative resubmitted application for Admin review.'
+          }])
+        });
+        window.DB.saveNgo(updated);
+        window.DB.addAuditEvent({
+          color: 'blue',
+          actorEmail: sess ? sess.email : 'ngo',
+          actorRole: (sess && sess.role) || 'ngo',
+          action: 'ngo_resubmitted',
+          text: 'NGO "' + updated.name + '" resubmitted for review.'
+        });
+        showToast('Application resubmitted for review.');
+        render();
+      }
+
+      /* ---------------- Main Render ---------------- */
+      async function render() {
+        var root = document.getElementById('pendingAppRoot');
+        root.innerHTML = '<div class="pending-card"><p class="pending-sub">Loading application status…</p></div>';
+        var res = await resolveAuthorizedNgo();
+
+        if (res.error || !res.ngo) {
+          root.innerHTML =
+            '<div class="pending-card">' +
+              '<h1>NGO Application Status</h1>' +
+              '<p class="status-callout warn" style="margin-top:12px;">' + esc(res.error || 'NGO application unavailable.') + '</p>' +
+              '<div class="action-row">' +
+                '<a href="register-ngo.html" class="btn btn-primary btn-sm">Register your NGO</a>' +
+                '<a href="index.html" class="btn btn-ghost btn-sm">Return Home</a>' +
+              '</div>' +
+            '</div>';
+          return;
+        }
+
+        var ngo = res.ngo;
+        var st = ngo.status || 'pending';
+        var comp = window.DB.calcNgoCompleteness(ngo);
+        var history = Array.isArray(ngo.reviewHistory) ? ngo.reviewHistory.slice().sort(function (a, b) {
+          return (Date.parse(b && b.date) || 0) - (Date.parse(a && a.date) || 0);
+        }) : [];
+        var messages = Array.isArray(ngo.messages) ? ngo.messages.slice().sort(function (a, b) {
+          return (Date.parse(b && b.date) || 0) - (Date.parse(a && a.date) || 0);
+        }) : [];
+        var flags = Array.isArray(ngo.riskFlags) ? ngo.riskFlags : [];
+
+        // Timeline step classes
+        var s1Cls = 'is-done';
+        var s2Cls = st === 'under_review' ? 'is-active' : st === 'needs_info' ? 'is-warn' : (st === 'pending' ? '' : 'is-done');
+        var s3Cls = st === 'approved' ? 'is-done' : (st === 'rejected' || st === 'suspended') ? 'is-danger' : '';
+
+        var s2Desc = st === 'under_review' ? 'Currently being reviewed by the platform admin.'
+          : st === 'needs_info' ? 'Reviewer requested updates before approval.'
+          : st === 'pending' ? 'Queued for platform admin review.'
+          : 'Initial review finished.';
+        var s3Desc = st === 'approved' ? 'Verified! Dashboard access unlocked.'
+          : st === 'rejected' ? 'Application was not approved.'
+          : st === 'suspended' ? 'NGO access is currently suspended.'
+          : 'Waiting for final decision.';
+
+        // Latest rejection/suspension reason lookup
+        var latestReasonEntry = history.find(function (h) {
+          if (!h || !h.reason) return false;
+          var act = String(h.action || '').toLowerCase();
+          return act === st ||
+            (st === 'rejected' && act.indexOf('reject') !== -1) ||
+            (st === 'needs_info' && act.indexOf('info') !== -1) ||
+            (st === 'suspended' && act.indexOf('suspend') !== -1);
+        });
+        var latestMsg = messages[0];
+        var reasonText = (latestReasonEntry && latestReasonEntry.reason) || (latestMsg && latestMsg.text) || '';
+
+        // Status Callout + Primary Actions
+        var calloutHtml = '';
+        if (st === 'pending') {
+          calloutHtml =
+            '<div class="status-callout">' +
+              '<strong>Submitted &amp; awaiting review.</strong> Your NGO application is in the queue for platform admin verification. You can still update your profile or supporting documents while waiting.' +
+              '<div class="action-row">' +
+                '<a href="register-ngo.html?edit=' + encodeURIComponent(ngo.id) + '" class="btn btn-primary btn-sm">Edit profile and documents</a>' +
+              '</div>' +
+            '</div>';
+        } else if (st === 'under_review') {
+          calloutHtml =
+            '<div class="status-callout">' +
+              '<strong>Currently under review.</strong> The platform admin is checking your registration details and uploaded documents. We will post any questions here.' +
+            '</div>';
+        } else if (st === 'needs_info') {
+          calloutHtml =
+            '<div class="status-callout warn">' +
+              '<strong>More information requested.</strong> ' +
+              (reasonText ? 'Reviewer feedback: ' + esc(reasonText) : 'Please review reviewer messages below, update your profile or documents, and resubmit.') +
+              '<div class="action-row">' +
+                '<a href="register-ngo.html?edit=' + encodeURIComponent(ngo.id) + '" class="btn btn-ghost btn-sm">Edit profile and documents</a>' +
+                '<button type="button" id="resubmitBtn" class="btn btn-primary btn-sm">Resubmit for review</button>' +
+              '</div>' +
+            '</div>';
+        } else if (st === 'approved') {
+          var canOpenNgoPortal = !window.Auth || window.Auth.NGO_LOGIN_ENABLED !== false;
+          calloutHtml =
+            '<div class="status-callout success">' +
+              '<strong>Congratulations! Your NGO has been approved.</strong> You now have full access to accept donor listings, coordinate pickups, and track batches.' +
+              (canOpenNgoPortal
+                ? '<div class="action-row"><a href="ngo-portal.html" class="btn btn-primary btn-sm">Open NGO Portal</a></div>'
+                : '') +
+            '</div>';
+        } else if (st === 'rejected') {
+          calloutHtml =
+            '<div class="status-callout danger">' +
+              '<strong>Application rejected.</strong> ' +
+              (reasonText ? 'Reason: ' + esc(reasonText) : 'See reviewer feedback below for details.') +
+              '<div class="action-row">' +
+                '<button type="button" id="reapplyBtn" class="btn btn-primary btn-sm">Reapply</button>' +
+              '</div>' +
+            '</div>';
+        } else if (st === 'suspended') {
+          calloutHtml =
+            '<div class="status-callout danger">' +
+              '<strong>Organization access suspended.</strong> ' +
+              (reasonText ? 'Reason: ' + esc(reasonText) + ' ' : '') +
+              'Please contact the platform administrator at support@meddonate.org for assistance or reinstatement review.' +
+            '</div>';
+        }
+
+        // Missing profile items breakdown
+        var missingListHtml = comp.missing.length === 0
+          ? '<p style="font-size:0.86rem;color:var(--green-700);font-weight:700;">All required and optional profile items are complete.</p>'
+          : '<ul class="clean-list">' + comp.missing.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>';
+
+        // Reviewer messages & history
+        var messagesHtml = messages.length === 0
+          ? '<p style="font-size:0.85rem;color:var(--ink-soft);">No messages from reviewers yet.</p>'
+          : '<ul class="history-list">' + messages.map(function (m) {
+              return '<li class="history-item"><div class="history-top"><span>' + esc(m.from || 'Reviewer') + '</span><span class="history-date">' + esc(formatDate(m.date)) + '</span></div><div>' + esc(m.text) + '</div></li>';
+            }).join('') + '</ul>';
+
+        var historyHtml = history.length === 0
+          ? '<p style="font-size:0.85rem;color:var(--ink-soft);">No review history recorded yet.</p>'
+          : '<ul class="history-list">' + history.map(function (h) {
+              return '<li class="history-item"><div class="history-top"><span>' + esc(h.action) + ' · ' + esc(h.by || 'system') + '</span><span class="history-date">' + esc(formatDate(h.date)) + '</span></div>' + (h.reason ? '<div>' + esc(h.reason) + '</div>' : '') + '</li>';
+            }).join('') + '</ul>';
+
+        // Risk flags (exclude subtle incomplete_optional if 100%, show meaningful ones)
+        var flagsHtml = flags.length === 0
+          ? ''
+          : '<div class="pending-card"><h2>Automated Review Notes</h2><ul class="clean-list">' +
+              flags.map(function (f) { return '<li>' + esc(f.text) + '</li>'; }).join('') +
+            '</ul></div>';
+
+        /* DEMO-ONLY HELPER: Delete this helper card once a real platform_admin role is added to Auth.ROLES. */
+        var showDemoHelper = Boolean((!window.API || !window.API.isBackendMode()) && window.Auth && window.Auth.DEMO_MODE && !hasPlatformAdminDefined());
+        var demoCardHtml = !showDemoHelper ? '' : (
+          '<section class="demo-admin-card" aria-labelledby="demoAdminHeading">' +
+            '<h2 id="demoAdminHeading">Demo only: simulate the platform admin</h2>' +
+            '<p class="demo-admin-note">Since no dedicated platform admin portal exists yet in this demo build, use these controls to simulate a reviewer decision and test status transitions.</p>' +
+            '<div class="action-row">' +
+              '<button type="button" class="btn btn-primary btn-sm" data-demo-action="approved">Approve</button>' +
+              '<button type="button" class="btn btn-gold btn-sm" data-demo-action="needs_info">Request more info</button>' +
+              '<button type="button" class="btn btn-ghost btn-sm" data-demo-action="rejected">Reject</button>' +
+            '</div>' +
+          '</section>'
+        );
+
+        root.innerHTML =
+          '<div class="pending-hero">' +
+            '<div>' +
+              '<h1>' + esc(ngo.name) + '</h1>' +
+              '<p class="pending-sub">Submitted ' + esc(formatDate(ngo.submittedAt)) + ' · Category: ' + esc((ngo.profile && ngo.profile.category) || 'NGO') + ' · Documents: ' + (ngo.documents ? ngo.documents.length : 0) + '</p>' +
+            '</div>' +
+            '<span class="status-pill ' + esc(st) + '">' + esc(STATUS_LABELS[st] || st) + '</span>' +
+          '</div>' +
+
+          calloutHtml +
+
+          '<section class="pending-card" aria-labelledby="timelineHeading">' +
+            '<h2 id="timelineHeading">Verification timeline</h2>' +
+            '<ol class="timeline-ol">' +
+              '<li class="timeline-step ' + s1Cls + '"><span class="timeline-title">1. Submitted</span><span class="timeline-desc">Received on ' + esc(formatDate(ngo.submittedAt)) + '</span></li>' +
+              '<li class="timeline-step ' + s2Cls + '"><span class="timeline-title">2. Under review</span><span class="timeline-desc">' + esc(s2Desc) + '</span></li>' +
+              '<li class="timeline-step ' + s3Cls + '"><span class="timeline-title">3. Decision</span><span class="timeline-desc">' + esc(s3Desc) + '</span></li>' +
+            '</ol>' +
+          '</section>' +
+
+          '<div class="two-col-cards">' +
+            '<section class="pending-card" aria-labelledby="compHeading">' +
+              '<h2 id="compHeading">Profile completeness (' + comp.pct + '%)</h2>' +
+              '<div class="comp-bar-track" aria-hidden="true"><div class="comp-bar-fill" style="width:' + comp.pct + '%"></div></div>' +
+              missingListHtml +
+            '</section>' +
+
+            '<section class="pending-card" aria-labelledby="msgHeading">' +
+              '<h2 id="msgHeading">Reviewer messages</h2>' +
+              messagesHtml +
+            '</section>' +
+          '</div>' +
+
+          flagsHtml +
+
+          '<section class="pending-card" aria-labelledby="histHeading">' +
+            '<h2 id="histHeading">Review history</h2>' +
+            historyHtml +
+          '</section>' +
+
+          demoCardHtml;
+
+        // Wire action buttons
+        var resubmitBtn = document.getElementById('resubmitBtn');
+        if (resubmitBtn) {
+          resubmitBtn.addEventListener('click', function () { handleResubmit(ngo, res.sess); });
+        }
+        var reapplyBtn = document.getElementById('reapplyBtn');
+        if (reapplyBtn) {
+          reapplyBtn.addEventListener('click', function () { handleReapply(ngo); });
+        }
+        root.querySelectorAll('[data-demo-action]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openDemoDialog(btn.dataset.demoAction);
+          });
+        });
+      }
+
+      render();
+      if (window.API && window.API.isBackendMode()) {
+        window.API.subscribeEvents('ngo_status', function () {
+          render();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

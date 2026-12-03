@@ -1,0 +1,14 @@
+# Dependencies & Runtime Secrets
+node_modules/
+.env
+.env.*
+!.env.example
+
+# User uploads & generated backups/logs (never commit)
+uploads/
+backups/
+*.log
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
